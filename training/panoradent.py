@@ -15,7 +15,9 @@ vérifient. Décisions (training/class_mapping.md) :
   même dent donnent une seule boîte, comme dans DENTEX. Une anomalie qui ne se
   rattache à aucune dent écarte son cliché du jeu combiné : on ne mélange pas
   les deux conventions.
-- La dent incluse est déjà encadrée sur la dent dans les deux jeux : gardée telle quelle.
+- La dent incluse est encadrée sur la dent dans les deux jeux, mais plus
+  serrée dans PanoraDent (avant l'apex) : elle prend la boîte de la dent
+  `dents-v1` qui la recouvre le mieux (IoU ≥ 0,3), sinon garde la sienne.
 """
 import importlib.util
 from dataclasses import dataclass, field
@@ -45,6 +47,9 @@ CORRESPONDANCE = {
 
 #: Classes converties en boîte de dent pour le jeu combiné (choix A1).
 CONVERTIES = ("caries", "periapical_lesion")
+#: Dent incluse : la boîte PanoraDent est déjà sur la dent, mais plus serrée
+#: (elle s'arrête avant l'apex) ; elle prend celle de `dents-v1` au-delà de cette IoU.
+SEUIL_INCLUSE = 0.3
 
 assert set(CORRESPONDANCE) == set(NOMS_SOURCE)
 assert {v for v in CORRESPONDANCE.values() if v} == set(CLASSES_PANORADENT)
@@ -131,12 +136,15 @@ class Conversion:
     boites: list[Boite]                       # boîtes du jeu combiné (classes CLASSES_COMBINE)
     non_rattachees: dict[str, int]            # classe → anomalies sans dent hôte
     fusionnees: dict[str, int]                # classe → anomalies réunies sur une dent déjà comptée
+    gardees: dict[str, int] = field(default_factory=dict)  # classe → boîtes d'origine gardées (dent non retrouvée)
 
 
 def convertir(c: Cliche, dents_px: list[list[float]]) -> Conversion:
     """Boîtes du jeu combiné pour un cliché, à partir des dents détectées
     (`dents_px` : [x, y, w, h] en pixels). Caries et lésions → boîte de leur
-    dent ; dent incluse gardée ; classes absentes de DENTEX ignorées."""
+    dent ; dent incluse → boîte de la dent détectée qui la recouvre le mieux
+    (boîte d'origine si aucune ne la recouvre assez) ; classes absentes de
+    DENTEX ignorées."""
     L, H = c.largeur, c.hauteur
     dets = [{"label": "tooth", "confidence": 1.0, "bbox": list(b)} for b in dents_px]
     anomalies = []
@@ -160,11 +168,22 @@ def convertir(c: Cliche, dents_px: list[list[float]]) -> Conversion:
         x, y, w, h = dents_px[a["dent"]]
         x0, y0, x1, y1 = max(0.0, x), max(0.0, y), min(float(L), x + w), min(float(H), y + h)
         sorties.append(Boite(a["label"], x0 / L, y0 / H, (x1 - x0) / L, (y1 - y0) / H))
+    gardees = {}
     for b in c.boites:
-        if b.classe == "impacted_tooth":
+        if b.classe != "impacted_tooth":
+            continue
+        px = [b.x * L, b.y * H, b.w * L, b.h * H]
+        recouvrements = [iou(px, d) for d in dents_px]
+        k = max(range(len(dents_px)), key=recouvrements.__getitem__) if dents_px else None
+        if k is None or recouvrements[k] < SEUIL_INCLUSE:
+            gardees["impacted_tooth"] = gardees.get("impacted_tooth", 0) + 1
             sorties.append(b)
+            continue
+        x, y, w, h = dents_px[k]
+        x0, y0, x1, y1 = max(0.0, x), max(0.0, y), min(float(L), x + w), min(float(H), y + h)
+        sorties.append(Boite("impacted_tooth", x0 / L, y0 / H, (x1 - x0) / L, (y1 - y0) / H))
     assert all(b.classe in CLASSES_COMBINE for b in sorties)
-    return Conversion(sorties, non_rattachees, fusionnees)
+    return Conversion(sorties, non_rattachees, fusionnees, gardees)
 
 
 def ligne_yolo(index: int, b: Boite) -> str:

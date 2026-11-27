@@ -230,6 +230,8 @@ def jeu_combine(cliches, affectation, sig, dents, args, journal: Counter) -> dic
             journal[f"conversion A1 : « {k} » sans dent hôte"] += n
         for k, n in conv.fusionnees.items():
             journal[f"conversion A1 : « {k} » réunies sur une dent déjà encadrée"] += n
+        for k, n in conv.gardees.items():
+            journal[f"conversion A1 : « {k} » gardées avec leur boîte d'origine (dent non retrouvée)"] += n
         if conv.non_rattachees:
             journal["conversion A1 : clichés écartés du jeu combiné (anomalie sans dent)"] += 1
             continue

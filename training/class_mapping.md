@@ -15,7 +15,7 @@ listes dans `training/config.py` (`CLASSES_PANORADENT`, `CLASSES_COMBINE`).
 |---|---|---|---|---|---|
 | `caries` | caries + deep_caries | Dental Caries (2) | ✅ boîte d'origine | ✅ boîte de la dent atteinte | Fusion demandée de carie et carie profonde ; PanoraDent ne distingue pas la profondeur |
 | `periapical_lesion` | periapical_lesion | Periapical Lesion (7) | ✅ boîte d'origine | ✅ boîte de la dent atteinte | Même définition (zone radio-claire à l'apex) |
-| `impacted_tooth` | impacted_tooth | Impacted Third Molar (4) | ✅ | ✅ boîte d'origine | Sûre : dans DENTEX, les 644 dents incluses sont toutes des 3es molaires (rang 8) |
+| `impacted_tooth` | impacted_tooth | Impacted Third Molar (4) | ✅ | ✅ boîte de la dent détectée | Sûre : dans DENTEX, les 644 dents incluses sont toutes des 3es molaires (rang 8) |
 | `missing_tooth` | — | Missing Tooth (5) | ✅ | — | Nouvelle classe, absente de DENTEX |
 | `endodontic_treatment` | — | Endodontically Treated Tooth (3) | ✅ | — | Nouvelle classe |
 | `retained_root` | — | Retained Root (9) | ✅ | — | Nouvelle classe |
@@ -33,7 +33,7 @@ Mesuré sur les deux jeux (taille médiane, en fraction de l'image) :
 |---|---|---|---|
 | carie | 0,058 × 0,215 | 0,027 × 0,053 | DENTEX : la dent entière ; PanoraDent : la lésion (≈ 8× plus petite) |
 | lésion péri-apicale | 0,067 × 0,223 | 0,060 × 0,117 | DENTEX : dent + apex ; PanoraDent : la zone radio-claire |
-| dent incluse | 0,067 × 0,159 | 0,058 × 0,108 | la dent, dans les deux |
+| dent incluse | 0,067 × 0,159 | 0,058 × 0,108 | la dent, dans les deux ; plus serrée dans PanoraDent (avant l'apex) |
 
 Pour une même carie, les deux boîtes se recouvrent à IoU ≈ 0,1–0,2 : mélangées
 telles quelles, elles apprendraient deux formes à une même classe, et
@@ -54,6 +54,13 @@ l'application :
 - la qualité du modèle des dents sur PanoraDent est contrôlée sur les classes
   que PanoraDent encadre déjà sur la dent entière (traitement endodontique,
   dent incluse).
+
+**Dent incluse (décidé le 27/11, après mesure).** anomalies-v1 n'obtient que
+0,358 de mAP@0,50 sur les dents incluses PanoraDent, contre 0,894 sur DENTEX :
+l'écart vient de la convention (IoU médiane 0,51 avec `dents-v1`), pas de
+dents manquées. Dans le jeu `combine`, chaque dent incluse prend donc la boîte
+de la dent `dents-v1` qui la recouvre le mieux (IoU ≥ 0,3) ; à défaut, elle
+garde sa boîte d'origine (nombre donné dans `rapport_panoradent.md`).
 
 Le jeu `panoradent` garde les boîtes d'origine (lésion).
 
