@@ -44,3 +44,6 @@ runs/
 .*.log
 # Paquets modèle (poids) : jamais dans le dépôt.
 paquets-modeles/
+
+# Captures de comparaison visuelle (refonte shadcn) : propres à chaque machine, non versionnées.
+frontend/e2e/*-snapshots/
