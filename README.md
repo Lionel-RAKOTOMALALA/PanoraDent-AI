@@ -654,6 +654,35 @@ les tests reproductibles.
    versions suivantes se publient et s'activent **sans redéploiement** ; les
    analyses déjà en file gardent leur version.
 
+**Un modèle d'anomalies à classes réduites** (ex. `dentex-2026.11c`, sans carie
+profonde : elle est fusionnée dans la carie) se publie comme les autres. Deux
+règles de `publish_model.py` le permettent, sans jamais ouvrir la porte aux
+autres jeux d'essai : ses classes sont le contrat **ou** le contrat sans la
+carie profonde (liste fermée), et son découpage est accepté s'il diffère de
+celui des dents **seulement** quand son `split.json` déclare `decoupage_dentex`
+= l'empreinte du modèle des dents (les clichés DENTEX y ont les mêmes
+partitions, les autres n'ont jamais été vus par les dents). L'empreinte publiée
+reste celle des dents ; celle du jeu combiné est gardée dans les mesures
+(`decoupage_anomalies`).
+
+**L'application s'adapte aux classes du modèle.** La publication enregistre
+`classes_anomalies` dans les mesures ; `GET /api/v1/model/versions` les renvoie
+(le contrat complet pour une version plus ancienne, sans liste). À l'écran :
+
+- **page d'analyse** : couches du visualiseur, choix du type à l'ajout ou à la
+  correction, lignes du résumé, légende du schéma dentaire et de son export =
+  les classes du modèle **qui a fait l'analyse** (retrouvé par son nom dans le
+  registre), plus celles déjà présentes dans ses détections : une ancienne
+  analyse n'est jamais amputée ;
+- **historique** : filtres par type = ceux du modèle actif, plus les `types_presents`
+  renvoyés par `GET /api/v1/historique` (les types réellement présents dans les
+  analyses visibles) ;
+- **performance et compte rendu** s'adaptent déjà : ils suivent les classes
+  présentes dans les mesures et dans l'analyse ;
+- sans liste connue (version introuvable, rôle sans `model:read`), toutes les
+  classes sont proposées : l'écran ne cache rien par défaut. Le serveur, lui,
+  accepte toute classe du contrat pour un verdict.
+
 **`MODEL_STRICT=1` est le réglage qui compte.** Par défaut, des poids illisibles
 font retomber le service en mock **sans lever d'erreur** (message `échec du
 chargement du modèle` dans les logs) : on sert alors des détections factices en

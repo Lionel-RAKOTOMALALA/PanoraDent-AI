@@ -230,7 +230,8 @@ dent, un cadre). Sur la validation, avec `rangs-v1` : 92,3 % de dents bien
 numérotées au lieu de 89,0 %, deux fois moins de doublons.
 
 ```powershell
-training\.venv\Scripts\python training\mesure_numerotation.py --modele runsangs-v1\weightsest.pt --split val --conf 0.10 --nms-agnostique --device 0
+training\.venv\Scripts\python training\mesure_numerotation.py --modele runs
+angs-v1\weightsest.pt --split val --conf 0.10 --nms-agnostique --device 0
 ```
 
 ### 6. Publier la paire
@@ -243,7 +244,10 @@ training\.venv\Scripts\python training\publish_model.py --version dentex-2026.11
 
 Copie les deux `best.pt` sous `inference/weights/<version>/` (`dents.pt`,
 `anomalies.pt`) avec leur sha256, et inscrit la version au registre, **non
-active**. Refusé si les deux modèles n'ont pas le même découpage, si l'ordre
+active**. Un modèle d'anomalies entraîné sur le jeu combiné (3 classes, sans
+carie profonde) est publiable : son découpage doit déclarer
+`decoupage_dentex` = celui des dents, et ses classes (`classes_anomalies`) sont
+enregistrées : l'application s'y adapte quand la version est active. Refusé si les deux modèles n'ont pas le même découpage, si l'ordre
 des classes diffère, si le test interne n'a pas été évalué (`--partition val`
 pour un essai), ou si le nom de version existe déjà avec d'autres poids (une
 version publiée ne change plus). L'activation se fait depuis
