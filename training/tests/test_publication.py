@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import create_engine, text
 
 import publish_model as pm
-from config import CLASSES
+from config import CLASSES, CLASSES_COMBINE, CLASSES_PANORADENT
 
 TABLE = """CREATE TABLE model_versions (
     id TEXT PRIMARY KEY, version TEXT UNIQUE, created_at TIMESTAMP, dataset TEXT,
@@ -14,11 +14,16 @@ TABLE = """CREATE TABLE model_versions (
     actif BOOLEAN, active_le TIMESTAMP, seuils JSON)"""
 
 
-def faux_run(dossier, poids=b"poids", empreinte="e" * 64, classes=CLASSES, externe=False):
+def faux_run(dossier, poids=b"poids", empreinte="e" * 64, classes=CLASSES, externe=False, split=None):
+    """`split` : contenu du split.json du jeu (un jeu combiné y déclare `decoupage_dentex`)."""
     (dossier / "weights").mkdir(parents=True)
     (dossier / "weights" / "best.pt").write_bytes(poids)
+    decoupage = {"empreinte": empreinte}
+    if split is not None:
+        (dossier / "split.json").write_text(json.dumps(split))
+        decoupage["fichier"] = str(dossier / "split.json")
     (dossier / "run.json").write_text(json.dumps(
-        {"classes": classes, "decoupage": {"empreinte": empreinte}, "git_commit": "abc1234"}))
+        {"classes": classes, "decoupage": decoupage, "git_commit": "abc1234"}))
     for nom in ["evaluation_test"] + (["evaluation_externe_test"] if externe else []):
         (dossier / nom).mkdir()
         (dossier / nom / "metrics.json").write_text(json.dumps({
@@ -127,3 +132,50 @@ def test_seuils_d_autres_poids_ou_du_test_refuses(tmp_path, base, sha, split, me
     with pytest.raises(pm.PublicationRefusee, match=message):
         publier(tmp_path, base, anomalies=anomalies)
     assert lignes(base) == []
+
+
+# --- Modèle d'anomalies à classes réduites (jeu combiné DENTEX + PanoraDent) -------------------
+
+def run_combine(tmp_path, declare="e" * 64, classes=CLASSES_COMBINE):
+    return faux_run(tmp_path / "combine", b"poids-combine", empreinte="c" * 64, classes=classes,
+                    split={"empreinte": "c" * 64, "decoupage_dentex": declare})
+
+
+def test_classes_d_anomalies_du_contrat_enregistrees(tmp_path, base):
+    publier(tmp_path, base)
+    [l] = lignes(base)
+    assert json.loads(l["metrics_json"])["classes_anomalies"] == [c for c in CLASSES if c != "tooth"]
+
+
+def test_modele_combine_publiable_avec_ses_classes(tmp_path, base):
+    publier(tmp_path, base, anomalies=run_combine(tmp_path))
+    [l] = lignes(base)
+    metrics = json.loads(l["metrics_json"])
+    assert metrics["classes_anomalies"] == ["caries", "periapical_lesion", "impacted_tooth"]
+    assert l["empreinte_decoupage"] == "e" * 64            # celle des dents, partagée
+    assert metrics["decoupage_anomalies"] == "c" * 64      # celle du jeu combiné, gardée à côté
+    assert not l["actif"]
+
+
+@pytest.mark.parametrize("declare", [None, "autre" * 12])
+def test_jeu_combine_sans_decoupage_dentex_identique_refuse(tmp_path, base, declare):
+    with pytest.raises(pm.PublicationRefusee, match="même découpage"):
+        publier(tmp_path, base, anomalies=run_combine(tmp_path, declare=declare))
+    assert lignes(base) == []
+
+
+def test_jeu_combine_sans_fichier_de_decoupage_refuse(tmp_path, base):
+    sans_fichier = faux_run(tmp_path / "sans", b"x", empreinte="c" * 64, classes=CLASSES_COMBINE)
+    with pytest.raises(pm.PublicationRefusee, match="même découpage"):
+        publier(tmp_path, base, anomalies=sans_fichier)
+
+
+def test_autres_jeux_d_essai_toujours_non_publiables(tmp_path, base):
+    with pytest.raises(pm.PublicationRefusee, match="ordre de classes"):
+        publier(tmp_path, base, anomalies=run_combine(tmp_path, classes=CLASSES_PANORADENT))
+
+
+def test_classes_reduites_refusees_pour_le_modele_des_dents(tmp_path, base):
+    dents = faux_run(tmp_path / "dents", b"d", classes=CLASSES_COMBINE)
+    with pytest.raises(pm.PublicationRefusee, match="ordre de classes"):
+        publier(tmp_path, base, dents=dents)

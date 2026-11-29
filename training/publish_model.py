@@ -7,7 +7,14 @@ service d'inférence reçoivent ensemble :
   `anomalies.pt`, avec leur empreinte sha256 — le service d'inférence la
   vérifie au chargement : un fichier remplacé après publication est refusé ;
 - l'empreinte du découpage (identique pour les deux modèles, sinon refus :
-  un modèle mesuré sur des clichés que l'autre a appris fausserait tout) ;
+  un modèle mesuré sur des clichés que l'autre a appris fausserait tout). Un
+  modèle d'anomalies entraîné sur un jeu COMBINÉ (DENTEX + un autre jeu) a sa
+  propre empreinte : il est accepté seulement si son `split.json` déclare
+  `decoupage_dentex` = l'empreinte du modèle des dents (les clichés DENTEX y
+  ont les mêmes partitions ; les autres clichés n'ont jamais été vus par les
+  dents) ;
+- les classes d'anomalies du modèle (`classes_anomalies`) : l'application
+  adapte ses libellés, filtres et couches à celles de la version active ;
 - les mesures : celles du test interne de chaque modèle, et le test externe
   s'il a été évalué ;
 - les seuils d'exploitation par classe (`seuils_exploitation.json` du run des
@@ -33,7 +40,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from config import CLASSES, CLASSES_RANGS, REPO_ROOT
+from config import CLASSES, CLASSES_COMBINE, CLASSES_RANGS, REPO_ROOT
 
 DOSSIER_POIDS = REPO_ROOT / "inference" / "weights"
 VERSION_VALIDE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")   # = service d'inférence
@@ -102,6 +109,27 @@ def lire_seuils(run_dir: Path, sha_anomalies: str) -> dict | None:
     return s
 
 
+def empreinte_commune(runs: dict) -> str:
+    """Empreinte du découpage que les deux modèles partagent, ou refus.
+
+    Identiques : c'est elle. Différentes : seul un jeu combiné qui déclare le
+    découpage DENTEX des dents est accepté (voir l'en-tête du module)."""
+    emp = {role: r["run"].get("decoupage", {}).get("empreinte") for role, r in runs.items()}
+    if None in emp.values():
+        raise PublicationRefusee(f"Les deux modèles n'ont pas été entraînés sur le même découpage : {emp}.")
+    if emp["dents"] == emp["anomalies"]:
+        return emp["dents"]
+    fichier = runs["anomalies"]["run"].get("decoupage", {}).get("fichier")
+    declare = None
+    if fichier and Path(fichier).is_file():
+        declare = json.loads(Path(fichier).read_text(encoding="utf-8")).get("decoupage_dentex")
+    if declare != emp["dents"]:
+        raise PublicationRefusee(
+            f"Les deux modèles n'ont pas été entraînés sur le même découpage : {emp}. Un jeu combiné n'est "
+            "accepté que si son split.json déclare `decoupage_dentex` = l'empreinte du modèle des dents.")
+    return emp["dents"]
+
+
 def resume(metrics_anomalies: dict) -> dict:
     g = metrics_anomalies["detection"]["global"]
     return {"map50": g["mAP50"], "precision": g["precision"], "recall": g["rappel"],
@@ -113,12 +141,11 @@ def preparer(args) -> dict:
     if not VERSION_VALIDE.match(args.version):
         raise PublicationRefusee(f"Nom de version invalide : {args.version!r} (lettres, chiffres, . _ -).")
     # Le modèle dents peut être un modèle « rangs » (sprint 7, numérotation hybride).
-    admises = {"dents": (CLASSES, CLASSES_RANGS), "anomalies": (CLASSES,)}
+    # Liste fermée : le contrat, ou le contrat sans la carie profonde (jeu combiné). Les autres
+    # jeux d'essai (PanoraDent à 7 classes…) restent non publiables.
+    admises = {"dents": (CLASSES, CLASSES_RANGS), "anomalies": (CLASSES, CLASSES_COMBINE)}
     runs = {role: lire_run(getattr(args, role), args.partition, admises[role]) for role in ROLES}
-    empreintes = {role: r["run"].get("decoupage", {}).get("empreinte") for role, r in runs.items()}
-    if None in empreintes.values() or len(set(empreintes.values())) != 1:
-        raise PublicationRefusee(
-            f"Les deux modèles n'ont pas été entraînés sur le même découpage : {empreintes}.")
+    empreinte = empreinte_commune(runs)
     sha = {role: sha256_de(r["poids"]) for role, r in runs.items()}
     detail_seuils = lire_seuils(args.anomalies, sha["anomalies"])
     seuils = ({nom: c["seuil"] for nom, c in detail_seuils["par_classe"].items()}
@@ -129,11 +156,14 @@ def preparer(args) -> dict:
         "dents": runs["dents"]["metrics"],
         "anomalies": runs["anomalies"]["metrics"],
         "externe": runs["anomalies"]["externe"],
+        # Classes d'anomalies de CE modèle : l'application s'y adapte quand la version est active.
+        "classes_anomalies": [c for c in runs["anomalies"]["run"]["classes"] if c != CLASSES[0]],
+        "decoupage_anomalies": runs["anomalies"]["run"]["decoupage"]["empreinte"],
         "seuils_exploitation": detail_seuils,
         "runs": {role: {"dossier": str(getattr(args, role)), "git_commit": r["run"].get("git_commit"),
                         "hyperparametres": r["run"].get("hyperparametres")} for role, r in runs.items()},
     }
-    return {"runs": runs, "sha": sha, "empreinte": empreintes["dents"], "metrics": metrics, "seuils": seuils}
+    return {"runs": runs, "sha": sha, "empreinte": empreinte, "metrics": metrics, "seuils": seuils}
 
 
 def deposer_poids(args, prep: dict) -> dict:
