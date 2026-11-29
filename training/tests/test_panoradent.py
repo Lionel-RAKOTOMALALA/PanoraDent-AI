@@ -59,7 +59,17 @@ def test_anomalie_sans_dent_signalee_et_inclusion_gardee():
     conv = pd_.convertir(c, dents)
     assert conv.non_rattachees == {"caries": 1}
     assert conv.boites == [incluse]                       # dent absente : hors jeu combiné (B1)
+    assert conv.gardees == {"impacted_tooth": 1}          # aucune dent détectée ne la recouvre
     assert all(b.classe in CLASSES_COMBINE for b in conv.boites)
+
+
+def test_inclusion_prend_la_boite_de_sa_dent():
+    """Boîte PanoraDent plus serrée (avant l'apex) : remplacée par la dent détectée."""
+    dents = [[900, 200, 90, 250], [1690, 560, 140, 200]]
+    conv = pd_.convertir(cliche([boite("impacted_tooth", 1700, 600, 120, 110)]), dents)
+    b = conv.boites[0]
+    assert b.classe == "impacted_tooth" and conv.gardees == {}
+    assert (b.x * L, b.y * H, b.w * L, b.h * H) == pytest.approx((1690, 560, 140, 200))
 
 
 def test_correspondance_dentex_carie_profonde_fusionnee():
