@@ -133,12 +133,12 @@ const EXPORT = {
  * Schéma autonome en SVG (styles en ligne), pour l'export en image : il ne
  * dépend ni du thème ni des feuilles de style de la page.
  */
-export function toSvgString(states, { title = "Schéma dentaire (FDI)" } = {}) {
+export function toSvgString(states, { title = "Schéma dentaire (FDI)", labels = ANOMALY_LABELS } = {}) {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const h = VIEWBOX.height + 28;
   const marque = (label, cx, cy, r) => `<path d="${markPath(label, cx, cy, r)}" fill="${detectionType(label).color}" stroke="#0B1220" stroke-width="0.8"/>`;
   // Légende des marques : forme, abréviation et nom, lisible imprimée en gris.
-  const legende = ANOMALY_LABELS.map((label, i) => {
+  const legende = labels.map((label, i) => {
     const x = 8 + i * 150;
     return `${marque(label, x + 4, h + 8, 4)}<text x="${x + 12}" y="${h + 12}" font-family="sans-serif" font-size="10" fill="${EXPORT.texte}">${esc(`${detectionType(label).abbr} = ${detectionType(label).label}`)}</text>`;
   }).join("");

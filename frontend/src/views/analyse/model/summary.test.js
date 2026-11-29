@@ -52,3 +52,17 @@ describe("filtres de la liste", () => {
     expect(filtersText({ tooth: 36, quadrant: 3 })).toBe("dent 36");
   });
 });
+
+
+describe("résumé selon les classes du modèle", () => {
+  it("une ligne par type proposé : pas de ligne pour une classe que le modèle ne produit pas", () => {
+    const labels = ["caries", "periapical_lesion", "impacted_tooth"];
+    const s = anomalySummary(dets.filter((d) => d.label !== "deep_caries"), { threshold: 50, labels });
+    expect(s.rows.map((r) => r.label).sort()).toEqual([...labels].sort());
+    expect(s.total).toBe(4);
+  });
+
+  it("sans liste : tous les types, comme avant", () => {
+    expect(anomalySummary(dets, { threshold: 50 }).rows).toHaveLength(4);
+  });
+});

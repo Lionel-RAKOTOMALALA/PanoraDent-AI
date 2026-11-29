@@ -1,3 +1,4 @@
+import { invalidateModelVersions } from "../model/versions-cache";
 import { httpClient } from "@/shared/api";
 
 /**
@@ -17,6 +18,8 @@ export function normalizeModelVersion(dto) {
     servable: Boolean(dto.servable),
     splitHash: dto.empreinte_decoupage ?? null,
     sha256: { teeth: dto.sha256?.dents ?? null, anomalies: dto.sha256?.anomalies ?? null },
+    // Classes d'anomalies que sait produire cette version (le contrat complet pour les plus anciennes).
+    anomalyClasses: Array.isArray(dto.classes_anomalies) ? dto.classes_anomalies : null,
   };
 }
 
@@ -43,6 +46,7 @@ export async function fetchModelVersions() {
  */
 export async function activateModelVersion(version, motif) {
   const { data } = await httpClient.post(`/model/versions/${encodeURIComponent(version)}/activer`, { motif });
+  invalidateModelVersions();
   return normalizeModelVersion(data);
 }
 

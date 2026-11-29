@@ -59,6 +59,8 @@ export function normalizeHistoryPage(dto) {
     total: dto.total ?? 0,
     next: dto.suivant ?? null,
     depositors: (dto.deposants ?? []).map((d) => ({ id: d.id, name: d.nom || "—" })),
+    // Types d'anomalies présents dans les analyses visibles (filtres : jamais amputés des anciens modèles).
+    typesPresent: dto.types_presents ?? [],
     // Lecteurs à qui des analyses sont confiées (filtre « Confiée à ») ; vide pour un lecteur.
     readers: (dto.lecteurs ?? []).map((d) => ({ id: d.id, name: d.nom || "—" })),
   };

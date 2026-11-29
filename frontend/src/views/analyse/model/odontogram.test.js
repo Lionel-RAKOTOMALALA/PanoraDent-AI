@@ -87,3 +87,18 @@ describe("export", () => {
     expect(odontogramFileName("../a b")).toBe("odontogramme-___a_b.png");
   });
 });
+
+
+describe("légende de l'export selon les classes du modèle", () => {
+  it("ne légende que les types proposés", () => {
+    const etats = toothStates({ teeth: [], dets: [], absentTeeth: [] });
+    const svg = toSvgString(etats, { labels: ["caries", "periapical_lesion", "impacted_tooth"] });
+    expect(svg).toContain("Carie");
+    expect(svg).toContain("Lésion péri-apicale");
+    expect(svg).not.toContain("Carie profonde");
+  });
+
+  it("sans liste : les quatre types", () => {
+    expect(toSvgString(toothStates({ teeth: [], dets: [], absentTeeth: [] }))).toContain("Carie profonde");
+  });
+});

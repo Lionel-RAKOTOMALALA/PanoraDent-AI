@@ -32,11 +32,12 @@ export const TYPES_BY_URGENCY = [...ANOMALY_LABELS].sort((a, b) => URGENCY[anoma
  * Tableau type × quadrant des anomalies retenues. `unnumbered` compte celles
  * sans numéro de dent valide (rattachement impossible).
  */
-export function anomalySummary(dets, { threshold = null, thresholds = null } = {}) {
+export function anomalySummary(dets, { threshold = null, thresholds = null, labels = ANOMALY_LABELS } = {}) {
   const kept = dets.filter((d) => ANOMALY_LABELS.includes(d.label) && retained(d, { threshold, thresholds }));
   const empty = () => ({ 1: 0, 2: 0, 3: 0, 4: 0 });
   const byQuadrant = empty();
-  const rows = TYPES_BY_URGENCY.map((label) => ({ label, counts: empty(), unnumbered: 0, total: 0 }));
+  // Une ligne par type que le modèle sait produire (ou déjà présent), jamais de ligne vide pour les autres.
+  const rows = TYPES_BY_URGENCY.filter((label) => labels.includes(label)).map((label) => ({ label, counts: empty(), unnumbered: 0, total: 0 }));
   for (const d of kept) {
     const row = rows.find((r) => r.label === d.label);
     const q = quadrantOf(d.fdi);

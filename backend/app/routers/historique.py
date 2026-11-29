@@ -261,7 +261,13 @@ def historique(
     voit_tout = attributions.voit_tout(utilisateur)
     lecteurs = db.execute(select(Utilisateur).where(Utilisateur.id.in_(select(Attribution.lecteur_id).distinct()))
                           ).unique().scalars().all() if voit_tout else []
+    # Types d'anomalies présents dans les analyses visibles (les filtres proposent aussi ceux des
+    # analyses faites avec un ancien modèle, même si le modèle actif ne les produit plus).
+    presents = db.scalars(attributions.filtrer(
+        select(Detection.label).join(Analysis, Analysis.id == Detection.analysis_id)
+        .where(Detection.label != LABEL_DENT).distinct(), utilisateur)).all()
     return {
+        "types_presents": [l for l in LABELS if l in set(presents)],
         "elements": [resume_analyse(a, numero, lecteurs=voit_tout) for a, numero in lignes],
         "total": total,
         "suivant": _curseur(lignes[-1][0], cles) if suite and lignes else None,
