@@ -22,7 +22,8 @@ import {
   queryToFilters,
   saveHistoryView,
 } from "@/entities/analysis";
-import { ANOMALY_LABELS, DETECTION_TYPES, TypeChip } from "@/entities/detection";
+import { ANOMALY_LABELS, DETECTION_TYPES, TypeChip, anomalyLabelsFor } from "@/entities/detection";
+import { activeVersion, useModelVersions } from "@/entities/model-version";
 import { Permission, useCurrentUser } from "@/entities/session";
 import { toAppError } from "@/shared/api";
 import { formatDate } from "@/shared/lib";
@@ -49,7 +50,7 @@ const sortValue = (k) => (k ? `${k.field}:${k.desc ? "desc" : "asc"}` : "");
 const sortKey = (v) => (v ? { field: v.split(":")[0], desc: v.endsWith(":desc") } : null);
 const STATUS_FILTER = { queued: "En file d’attente", running: "Analyse en cours", pending: "À relire", inprogress: "Relecture en cours", closed: "Clôturée", failed: "Échec" };
 const isProcessing = (r) => r.status === AnalysisStatus.QUEUED || r.status === AnalysisStatus.RUNNING;
-const EMPTY_PAGE = { items: [], total: 0, next: null, depositors: [], readers: [] };
+const EMPTY_PAGE = { items: [], total: 0, next: null, depositors: [], readers: [], typesPresent: [] };
 
 function saveBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
@@ -81,6 +82,7 @@ export function HistoriquePage() {
   const readOnly = !can(Permission.DETECTION_REVIEW);
   // Lecteur : il ne voit que les analyses qui lui sont confiées ; les autres voient à qui elles le sont.
   const seesAll = can(Permission.ANALYSIS_READ_ALL);
+  const versions = useModelVersions();
   const [f, setF] = useState(EMPTY_HISTORY_FILTERS);
   // Petit écran : filtres repliés sous la recherche (sans effet sur ordinateur, voir historique.css).
   const [filtresOuverts, setFiltresOuverts] = useState(false);
@@ -197,6 +199,9 @@ export function HistoriquePage() {
   const set = (patch) => setF((v) => ({ ...v, ...patch }));
   const ownerLabel = (o) => (o === "mine" ? "Mes analyses" : `Déposées par ${page.depositors.find((d) => d.id === o)?.name ?? "un praticien"}`);
 
+  // Types proposés au filtre : ceux du modèle actif, plus ceux déjà présents dans les analyses (anciens
+  // modèles) et ceux choisis : un filtre n'est jamais retiré à qui en a besoin.
+  const typeFilterLabels = anomalyLabelsFor(activeVersion(versions)?.anomalyClasses, [...page.typesPresent, ...f.types]);
   const chips = [];
   if (f.q.trim()) chips.push(["q", `Recherche : ${f.q.trim()}`, { q: "" }]);
   if (f.owner !== "all") chips.push(["owner", ownerLabel(f.owner), { owner: "all" }]);
@@ -648,7 +653,7 @@ export function HistoriquePage() {
         </div>
         <fieldset className="types">
           <legend>Type d’anomalie</legend>
-          {ANOMALY_LABELS.map((k) => (
+          {typeFilterLabels.map((k) => (
             <label key={k} className="check">
               <input
                 type="checkbox"

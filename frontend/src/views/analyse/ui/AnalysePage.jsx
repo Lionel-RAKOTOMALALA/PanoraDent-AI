@@ -3,7 +3,8 @@ import { useRouter } from "next/router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Processing, declareToothAbsent, postVerdict, withdrawToothAbsent } from "@/entities/analysis";
-import { Verdict, detectionType } from "@/entities/detection";
+import { AnomalyLabelsProvider, Verdict, anomalyLabelsFor, detectionType } from "@/entities/detection";
+import { classesOfVersion, useModelVersions } from "@/entities/model-version";
 import { Permission, displayName, useCurrentUser } from "@/entities/session";
 import { appendToConclusion } from "@/entities/assistant";
 import { AppError, ErrorCode, toAppError } from "@/shared/api";
@@ -90,6 +91,12 @@ export function AnalysePage() {
   // Sprint 7 : dent dont on choisit le nouveau numéro dans le schéma.
   const [choosing, setChoosing] = useState(null); // { toothId, fdi }
   const review = useMemo(() => makeReview(vm, reviewerName), [vm, reviewerName]);
+  // Libellés, filtres et couches : les classes du modèle qui a fait cette analyse (+ celles déjà présentes).
+  const versions = useModelVersions();
+  const labels = useMemo(
+    () => anomalyLabelsFor(classesOfVersion(versions, vm?.modelVersion), dets.map((d) => d.label)),
+    [versions, vm?.modelVersion, dets],
+  );
 
   // Réponse de l'assistant insérée dans la conclusion (sprint 10) : ajoutée à
   // la suite, marquée, enregistrée ; le praticien la relit et la réécrit.
@@ -298,7 +305,7 @@ export function AnalysePage() {
   const exportOdontogram = async () => {
     if (!vm) return;
     try {
-      const svg = toSvgString(states, { title: `Schéma dentaire (FDI) · ${vm.ref || "démonstration"}` });
+      const svg = toSvgString(states, { title: `Schéma dentaire (FDI) · ${vm.ref || "démonstration"}`, labels });
       const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
       const img = new Image();
       await new Promise((ok, ko) => {
@@ -450,6 +457,7 @@ export function AnalysePage() {
   );
 
   return (
+    <AnomalyLabelsProvider value={labels}>
     <AppShell
       page="historique"
       title={`Analyse n° ${number}`}
@@ -683,5 +691,6 @@ export function AnalysePage() {
       </section>
       )}
     </AppShell>
+    </AnomalyLabelsProvider>
   );
 }

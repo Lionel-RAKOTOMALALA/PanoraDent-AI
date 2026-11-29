@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { ANOMALY_LABELS, DETECTION_TYPES, anomalyTypology, detectionType, typeTooltip } from "@/entities/detection";
+import { ANOMALY_LABELS, DETECTION_TYPES, anomalyTypology, detectionType, typeTooltip, useAnomalyLabels } from "@/entities/detection";
 import { Icon } from "@/shared/ui";
 
 import { STATUS_LABEL, aboveThreshold, isDashed, isProposed, pct, sortDetections, thresholdFor } from "@/widgets/analysis-workspace";
@@ -49,12 +49,13 @@ const fdiOptions = (teeth) =>
 
 /** Formulaire type + dent (ajout ou correction). */
 function TypeToothFields({ prefix, label, fdi, teeth, onChange }) {
+  const labels = useAnomalyLabels();
   return (
     <div className="two">
       <label className="vfield">
         Type d&apos;anomalie
         <select className="vinput" id={`${prefix}Type`} value={label} onChange={(e) => onChange({ label: e.target.value })}>
-          {ANOMALY_LABELS.map((k) => (
+          {labels.map((k) => (
             <option key={k} value={k}>
               {DETECTION_TYPES[k].label}
             </option>
@@ -114,7 +115,7 @@ export function DetectionsPane({ vm, state, actions, canReview, reviewerName }) 
   const seuil = { threshold, thresholds };
   // Seuils du modèle suivis (curseur non réglé) : affichage par classe.
   const parClasse = threshold == null && Boolean(thresholds);
-  const summary = anomalySummary(dets, seuil);
+  const summary = anomalySummary(dets, { ...seuil, labels: useAnomalyLabels() });
   const activeFilters = filtersText(filters, (l) => detectionType(l).label);
   const current = dets.find((d) => d.id === sel);
   const locked = closed || !canReview;

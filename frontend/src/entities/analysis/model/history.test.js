@@ -111,3 +111,11 @@ describe("historique : analyses confiées à un lecteur", () => {
     expect(normalizeHistoryPage({}).readers).toEqual([]);
   });
 });
+
+
+describe("historique : types présents", () => {
+  it("lus dans la réponse, vides sans eux", () => {
+    expect(normalizeHistoryPage({ types_presents: ["caries", "deep_caries"] }).typesPresent).toEqual(["caries", "deep_caries"]);
+    expect(normalizeHistoryPage({}).typesPresent).toEqual([]);
+  });
+});

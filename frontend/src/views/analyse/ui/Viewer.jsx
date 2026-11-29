@@ -1,11 +1,10 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 
-import { DETECTION_TYPES, SimulatedPanoImage, detectionType, typeTooltip } from "@/entities/detection";
+import { DETECTION_TYPES, SimulatedPanoImage, detectionType, typeTooltip, useAnomalyLabels } from "@/entities/detection";
 import { Icon } from "@/shared/ui";
 
 import { boxFromPoints, isDashed, moveBox, pct, renderAnnotatedPng, resizeBox, screenToImage, zoomAround } from "@/widgets/analysis-workspace";
 
-const LAYERS = ["tooth", "caries", "deep_caries", "periapical_lesion", "impacted_tooth"];
 
 /**
  * Visionneuse : barre d'outils, scène zoomable (molette, glisser), réglages
@@ -17,6 +16,8 @@ export const Viewer = forwardRef(function Viewer(
   { vm, dets, visible, show, onToggleLayer, onToggleAll, onExport, exporting, sel, hover, onHover, onSelect, mode, draft, onDraft, onDrawEnd, onBoxChange, focusTooth, onPickTooth, canReview = true, hint, panelClosed, onTogglePanel, loading, error, onRetry, children },
   ref,
 ) {
+  // Couches proposées : les dents, et les anomalies que sait produire le modèle de cette analyse.
+  const LAYERS = ["tooth", ...useAnomalyLabels()];
   const stageRef = useRef(null);
   const wsRef = useRef(null);
   const imageSvgRef = useRef(null);

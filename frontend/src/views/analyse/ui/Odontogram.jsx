@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { ANOMALY_LABELS, TypeMark, detectionType, markPath, typeTooltip } from "@/entities/detection";
+import { TypeMark, detectionType, markPath, typeTooltip, useAnomalyLabels } from "@/entities/detection";
 import { Icon } from "@/shared/ui";
 
 import { ToothState, VIEWBOX, nextTooth, toothKind, toothLabel } from "../model/odontogram";
@@ -70,6 +70,7 @@ function Tooth({ s, selected, focusable, choosing, onActivate, onKey, setRef }) 
  *   (barrée), non détectée (atténuée) ; contour orange : numéro à vérifier.
  */
 export function Odontogram({ states, positions, selectedTooth, onPick, choosing, onChoose, onCancelChoose, onExport, exporting }) {
+  const anomalyLabels = useAnomalyLabels();
   const [focus, setFocus] = useState(selectedTooth ?? 11);
   const refs = useRef({});
 
@@ -155,7 +156,7 @@ export function Odontogram({ states, positions, selectedTooth, onPick, choosing,
           </li>
         </ul>
         <ul className="odonto-legend odonto-types" aria-label="Marques des anomalies">
-          {ANOMALY_LABELS.map((label) => (
+          {anomalyLabels.map((label) => (
             <li key={label} title={typeTooltip(label)}>
               <TypeMark label={label} /> {detectionType(label).label}
             </li>

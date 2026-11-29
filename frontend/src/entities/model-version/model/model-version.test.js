@@ -50,3 +50,16 @@ describe("registre des modèles", () => {
       .toEqual({ at: "t", from: null, to: "v1", reason: "m", author: "Dr R" });
   });
 });
+
+
+describe("classes d'anomalies d'une version", () => {
+  it("lues dans la réponse du registre ; null pour une version qui ne les déclare pas", () => {
+    expect(normalizeModelVersion(dto({ classes_anomalies: ["caries", "periapical_lesion", "impacted_tooth"] })).anomalyClasses).toEqual([
+      "caries",
+      "periapical_lesion",
+      "impacted_tooth",
+    ]);
+    expect(normalizeModelVersion(dto()).anomalyClasses).toBeNull();
+    expect(normalizeModelVersion(dto({ classes_anomalies: "caries" })).anomalyClasses).toBeNull();
+  });
+});

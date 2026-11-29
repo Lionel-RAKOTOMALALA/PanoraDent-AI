@@ -17,6 +17,7 @@ export {
   toFractionBox,
   typeTooltip,
 } from "./model/detection";
+export { AnomalyLabelsProvider, anomalyLabelsFor, useAnomalyLabels } from "./model/anomaly-labels";
 export { markPath } from "./lib/marks";
 export { PANO_H, PANO_TEETH, PANO_W, panoBoxFor } from "./lib/pano-geometry";
 export { DetectionBox } from "./ui/DetectionBox";
