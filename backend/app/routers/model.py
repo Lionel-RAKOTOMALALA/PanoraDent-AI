@@ -18,7 +18,7 @@ from .. import journal
 from ..auth_deps import exiger
 from ..auth_models import Utilisateur
 from ..database import get_db
-from ..models import BasculeModele, ModelVersion
+from ..models import BasculeModele, ModelVersion, classes_anomalies
 from ..permissions import MODEL_MANAGE, MODEL_READ
 from ..schemas import _nom
 from ..services import registre_modeles
@@ -27,11 +27,14 @@ router = APIRouter(prefix="/model", tags=["model"])
 
 
 def version_out(m: ModelVersion) -> dict:
+    metrics = json.loads(m.metrics_json or "{}")
     return {
         "id": m.id,
         "version": m.version,
         "dataset": m.dataset,
-        "metrics": json.loads(m.metrics_json or "{}"),
+        "metrics": metrics,
+        # Classes que cette version sait produire : libellés, filtres et couches de l'application s'y adaptent.
+        "classes_anomalies": classes_anomalies(metrics),
         "notes": m.notes,
         "created_at": m.created_at,
         "actif": bool(m.actif),

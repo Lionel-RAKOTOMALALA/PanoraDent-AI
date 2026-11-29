@@ -48,6 +48,20 @@ ETAT_DE_L_ACTION = {
 # Classes du modèle ; « tooth » (numérotation) sert de repère et n'exige pas de verdict.
 LABELS = ("tooth", "caries", "deep_caries", "periapical_lesion", "impacted_tooth")
 LABEL_DENT = "tooth"
+# Classes d'anomalies du contrat : celles d'une version publiée avant que la liste soit enregistrée.
+ANOMALIES_CONTRAT = tuple(l for l in LABELS if l != LABEL_DENT)
+
+
+def classes_anomalies(metrics: dict | None) -> list[str]:
+    """Classes d'anomalies que sait produire une version (`classes_anomalies` des mesures
+    publiées) : l'interface s'y adapte. Une version sans cette liste a le contrat complet ;
+    les noms inconnus sont écartés, une liste vide retombe sur le contrat."""
+    declarees = (metrics or {}).get("classes_anomalies")
+    if isinstance(declarees, list):
+        gardees = [c for c in ANOMALIES_CONTRAT if c in declarees]
+        if gardees:
+            return gardees
+    return list(ANOMALIES_CONTRAT)
 
 
 class Analysis(Base):
