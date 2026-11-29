@@ -59,8 +59,10 @@ async function capturer(page, chemin, nom, { sombre = false } = {}) {
     });
     await page.waitForTimeout(200);
   }
-  // Masquées : dates et heures relatives, qui changent d'une prise à l'autre.
-  await expect(page).toHaveScreenshot(`${nom}.png`, { ...CAPTURE, mask: [page.locator("time")] });
+  // Masqués : ce qui change d'une prise à l'autre (heures, sessions du journal, ligne
+  // « analysée le … à … » de la visionneuse, aperçu du PDF).
+  const masques = ["time", ".sess", ".sess-day", ".trace", "iframe", "embed", "object"];
+  await expect(page).toHaveScreenshot(`${nom}.png`, { ...CAPTURE, mask: masques.map((s) => page.locator(s)) });
 }
 
 let analyse = null;
