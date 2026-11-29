@@ -1,0 +1,8 @@
+/* Tailwind CSS (base de shadcn/ui), chargé APRÈS l'ancien CSS (index.css).
+   `preflight` est coupé dans tailwind.config.js tant que l'ancien CSS coexiste :
+   `@tailwind base` ne pose donc que les variables internes de Tailwind. */
+@import "../../shared/ui/styles/shadcn-theme.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

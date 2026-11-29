@@ -26,3 +26,7 @@
 /* Styles propres à chaque écran : chacun est confiné sous la classe racine
    de sa vue (`.v-<nom>`), pour qu'aucune règle locale ne déborde ailleurs. */
 @import "./views.css";
+
+/* Tailwind CSS et variables de shadcn/ui (refonte) : chargés en dernier, pour que
+   les utilitaires l'emportent sur l'ancien CSS là où un composant les emploie. */
+@import "./tailwind.css";
