@@ -1,6 +1,5 @@
+import { isDashed, pct } from "@/entities/analysis";
 import { detectionType } from "@/entities/detection";
-
-import { isDashed, pct } from "../model/view-model";
 
 /**
  * Formes à dessiner sur l'export : ce que montre la visionneuse (calques
@@ -126,16 +125,4 @@ export async function renderAnnotatedPng(vm, shapes, { source, filter = "none" }
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Export impossible."))), "image/png");
   });
-}
-
-/** Déclenche le téléchargement d'un Blob. */
-export function downloadBlob(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

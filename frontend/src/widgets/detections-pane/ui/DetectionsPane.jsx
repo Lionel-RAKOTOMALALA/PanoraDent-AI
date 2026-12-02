@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 
+import { STATUS_LABEL, aboveThreshold, isDashed, isProposed, pct, sortDetections, thresholdFor, useAnalysisWorkspace } from "@/entities/analysis";
 import { ANOMALY_LABELS, DETECTION_TYPES, anomalyTypology, detectionType, typeTooltip, useAnomalyLabels } from "@/entities/detection";
 import { Icon } from "@/shared/ui";
-
-import { STATUS_LABEL, aboveThreshold, isDashed, isProposed, pct, sortDetections, thresholdFor } from "@/widgets/analysis-workspace";
 
 import { QUADRANTS, anomalySummary, filtersText, matchesFilters } from "../model/summary";
 import { AnomalySummary } from "./AnomalySummary";
@@ -107,9 +107,11 @@ function NewDetection({ near, teeth, onCancel, onSave, busy }) {
 
 /**
  * Onglet « Détections » : seuil, tri, liste (au-dessus / sous le seuil),
- * détail de la détection sélectionnée et actions de revue.
+ * détail de la détection sélectionnée et actions de revue. L'état vient de
+ * l'espace de lecture (store) ; `actions` : gestes de relecture.
  */
-export function DetectionsPane({ vm, state, actions, canReview, reviewerName }) {
+export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
+  const state = useAnalysisWorkspace(useShallow((s) => ({ ...s.ui, dets: s.dets })));
   const { dets, sel, hover, threshold, thresholds, sort, onlyPending, tooth, quadrant, type, show, mode, closed, autoNext, draft, busy } = state;
   const filters = { tooth, quadrant, type };
   const seuil = { threshold, thresholds };
