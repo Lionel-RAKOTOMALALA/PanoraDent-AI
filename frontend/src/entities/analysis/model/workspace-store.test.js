@@ -34,3 +34,39 @@ describe("espace de lecture d'une analyse (store)", () => {
     expect(etat().ui).toEqual(WORKSPACE_UI_INITIAL);
   });
 });
+
+describe("gestes communs de l'espace de lecture", () => {
+  beforeEach(() => etat().reset());
+
+  it("couches : une seule, puis toutes masquées ou toutes affichées", () => {
+    etat().toggleLayer("caries");
+    expect(etat().ui.show.caries).toBe(false);
+    etat().toggleAllLayers();
+    expect(etat().ui.show).toEqual(NO_LAYER);
+    etat().toggleAllLayers();
+    expect(Object.values(etat().ui.show).every(Boolean)).toBe(true);
+  });
+
+  it("run : occupé pendant le geste, un seul à la fois, erreur affichée sans exception", async () => {
+    let fini;
+    const geste = etat().run(() => new Promise((ok) => (fini = ok)));
+    expect(etat().ui.busy).toBe(true);
+    expect(await etat().run(async () => {})).toBe(false);
+    fini();
+    expect(await geste).toBe(true);
+    expect(etat().ui.busy).toBe(false);
+    expect(await etat().run(async () => Promise.reject(new Error("refusé")))).toBe(false);
+    expect(etat().toast.text).toBeTruthy();
+    expect(etat().ui.busy).toBe(false);
+  });
+
+  it("clôture fusionnée ; reset efface clôture et message", () => {
+    etat().setClosure({ conclusion: "RAS" });
+    etat().setClosure({ closedBy: "Dr X" });
+    expect(etat().closure).toMatchObject({ conclusion: "RAS", closedBy: "Dr X" });
+    etat().showToast("ok", () => {});
+    etat().reset();
+    expect(etat().closure.conclusion).toBe("");
+    expect(etat().toast).toBeNull();
+  });
+});
