@@ -10,4 +10,4 @@ export {
   relativeTime,
   streamUrl,
 } from "./model/notification";
-export { NotificationsContext, useNotificationCenter, useNotifications } from "./model/use-notifications";
+export { useNotificationCenter, useNotificationStore, useNotificationStream } from "./model/use-notifications";
