@@ -33,10 +33,10 @@ shared       socle sans connaissance du métier : API, lib, design system, démo
 | Couche | Slices |
 |---|---|
 | `app` | `providers/`, `styles/` |
-| `views` | `racine`, `accueil`, `connexion`, `mentions`, `tableau-de-bord`, `nouvelle-analyse`, `analyse`, `compte-rendu`, `historique`, `profil`, `performance`, `admin-comptes`, `admin-roles`, `admin-audit`, `admin-supervision`, `design-system` |
-| `widgets` | `app-shell` (bandeau, barre latérale, barre du haut, garde de session, 403), `analysis-workspace` (modèle de lecture d'une analyse, réelle ou de démonstration) |
-| `features` | `request-access`, `generate-report`, `manage-users`, `manage-roles` |
-| `entities` | `analysis`, `detection`, `session`, `user`, `role`, `model-version`, `system-status` |
+| `views` | `racine`, `accueil`, `connexion`, `ancienne-connexion` (`/login`), `mot-de-passe-oublie`, `nouveau-mot-de-passe`, `premiere-connexion`, `mentions`, `tableau-de-bord`, `nouvelle-analyse`, `analyse`, `compte-rendu`, `historique`, `profil`, `performance`, `admin-accueil` (`/admin`), `admin-comptes`, `admin-roles`, `admin-audit`, `admin-supervision`, `admin-cabinet`, `admin-documents`, `admin-demandes-acces`, `admin-modeles`, `design-system` |
+| `widgets` | `app-shell` (bandeau, barre latérale, barre du haut, garde de session, 403), `analysis-workspace` (modèle de lecture d'une analyse, réelle ou de démonstration), `auth-card` (cadre des écrans de connexion) |
+| `features` | `request-access`, `generate-report`, `manage-users`, `manage-roles`, `set-password`, `assign-readers` |
+| `entities` | `analysis`, `detection`, `session`, `user`, `role`, `model-version`, `system-status`, `access-request`, `activity`, `administration`, `assistant`, `audit`, `cabinet`, `document`, `notification` |
 | `shared` | `api`, `config`, `lib`, `ui` (design system), `demo` (données de démonstration) |
 
 ### Pourquoi `views` et pas `pages`
@@ -70,7 +70,8 @@ export { HistoriquePage as default } from "@/views/historique";
 | `/admin/audit` | `admin-audit.html` | `user:manage` |
 | `/admin/supervision` | `admin-supervision.html` | `user:manage` |
 
-`/login` et `/admin` redirigent vers leurs nouvelles adresses.
+`/login` et `/admin` redirigent vers leurs nouvelles adresses ; comme toute page,
+leur logique est dans une vue (`ancienne-connexion`, `admin-accueil`).
 La barre latérale n'affiche que les entrées permises par les **permissions
 réelles** du rôle (rôles personnalisés compris), pas une liste figée par rôle ;
 toute la section Administration exige en plus `user:manage`.
@@ -96,7 +97,21 @@ import { fetchAnalyses } from "@/entities/analysis/api/analysis-api"; // ❌
 
 L'alias `@/` pointe vers `src/` ([jsconfig.json](jsconfig.json)). Deux imports
 transverses (`@x`) existent : `entities/detection/@x/analysis.js`
-(`normalizeDetection`) et `entities/analysis/@x/system-status.js` (`InferenceMode`).
+(`normalizeDetection`), lu par l'entité `analysis`, et `entities/session/@x/user.js`, lu par l'entité `user`.
+
+### Contrôle automatique
+
+[`src/architecture.test.js`](src/architecture.test.js) vérifie ces règles à
+chaque `npm test` (et donc en intégration continue) : sens des couches, aucun
+import entre deux slices d'une même couche hors `@x`, entrée par l'API publique,
+entrée dans `shared` par un segment, un `index.js` par slice, et `pages/` réduit
+à des réexportations d'une ligne. Il se vérifie lui-même sur des violations
+fabriquées.
+
+Steiger, le vérificateur officiel de FSD, n'est pas utilisé : il ne lit les
+alias que dans `tsconfig.json` (le projet est en JavaScript, avec
+`jsconfig.json`) et ne connaît pas la couche `views`. Faute d'alias, ses règles
+d'import ne voient aucun import entre slices.
 
 ---
 
