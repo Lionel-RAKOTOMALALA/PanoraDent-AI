@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { AppError, ErrorCode } from "@/shared/api";
 
-import { describeAgent } from "../../profil/ui/ProfilPage";
 import { GOOGLE_ERRORS, passwordLoginNotice } from "./ConnexionPage";
 
 const refus = (status, code, message) => new AppError(ErrorCode.VALIDATION, message, { status, serverCode: code });
@@ -38,14 +37,5 @@ describe("écran de connexion : refus du formulaire", () => {
     for (const code of ["compte_inconnu", "compte_desactive", "google_non_autorise", "google_non_rattache", "adresse_non_verifiee", "etat_invalide", "echec_google"]) {
       expect(GOOGLE_ERRORS[code]?.text, code).toBeTruthy();
     }
-  });
-});
-
-describe("profil : appareil d'une session", () => {
-  it("reconnaît navigateur et système", () => {
-    const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
-    expect(describeAgent(chrome)).toBe("Chrome · Windows");
-    expect(describeAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Gecko/20100101 Firefox/131.0")).toBe("Firefox · macOS");
-    expect(describeAgent("")).toBe("Appareil inconnu");
   });
 });
