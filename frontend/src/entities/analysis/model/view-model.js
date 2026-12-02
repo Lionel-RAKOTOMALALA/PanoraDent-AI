@@ -1,7 +1,8 @@
-import { Processing, formatAnalysisNumber } from "@/entities/analysis";
-import { DetectionLabel, PANO_H, PANO_TEETH, PANO_W, panoBoxFor } from "@/entities/detection";
+import { DetectionLabel, PANO_H, PANO_TEETH, PANO_W, panoBoxFor } from "@/entities/detection/@x/analysis";
 import { demoAnalysis, demoDetections } from "@/shared/demo";
 import { formatDate, formatTime } from "@/shared/lib";
+
+import { Processing, formatNumber as formatAnalysisNumber } from "./analysis";
 
 /**
  * Forme commune à l'analyse réelle et à la démonstration, consommée par la
@@ -207,4 +208,25 @@ export function sortDetections(list, sort) {
     a.sort((x, y) => o[x.status] - o[y.status] || (x.fdi ?? 0) - (y.fdi ?? 0));
   } else a.sort((x, y) => (x.fdi ?? 0) - (y.fdi ?? 0) || (y.confidence ?? 0) - (x.confidence ?? 0));
   return a;
+}
+
+/**
+ * Décompte pour l'écran de clôture. `pending` : détections PROPOSÉES encore
+ * sans verdict (elles bloquent la clôture) ; `optional` : restées sous le seuil
+ * de leur classe sans verdict (non exigé, exclues du compte rendu) ;
+ * `retained` : celles qui iront au compte rendu.
+ */
+export function reviewSummary(dets, thresholds = null) {
+  const count = (s) => dets.filter((d) => d.status === s).length;
+  const pending = dets.filter((d) => awaitsVerdict(d, thresholds)).length;
+  return {
+    total: dets.length,
+    pending,
+    optional: count("pending") - pending,
+    retained: dets.filter((d) => forReport(d, thresholds)).length,
+    validated: count("validated"),
+    corrected: count("corrected"),
+    rejected: count("rejected"),
+    added: count("added"),
+  };
 }

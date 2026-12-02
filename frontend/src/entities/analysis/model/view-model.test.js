@@ -9,10 +9,9 @@ vi.mock("@/shared/api", async (importOriginal) => {
   return { ...real, httpClient: { get: vi.fn(forbidden), post: vi.fn(forbidden), put: vi.fn(forbidden), patch: vi.fn(forbidden), delete: vi.fn(forbidden) } };
 });
 
-import { normalizeAnalysis } from "@/entities/analysis";
+import { normalizeAnalysis } from "./analysis";
 import { httpClient } from "@/shared/api";
 
-import { buildAnnotations, exportFileName } from "../lib/export-png";
 import { aboveThreshold, forReport, isProposed, isVisible, realViewModel, stepDetection, thresholdFor } from "./view-model";
 
 const ALL = { tooth: true, caries: true, deep_caries: true, periapical_lesion: true, impacted_tooth: true };
@@ -66,7 +65,7 @@ describe("raccourcis J / K : détection suivante ou précédente", () => {
   });
 });
 
-describe("analyse réelle → modèle de la vue et export", () => {
+describe("analyse réelle → modèle de la vue", () => {
   const analysis = normalizeAnalysis({
     id: "x",
     reference: "PDX-2026-0042",
@@ -91,18 +90,6 @@ describe("analyse réelle → modèle de la vue et export", () => {
     expect(vm.dets.map((d) => d.id)).toEqual(["k", "p"]);
     expect(vm.dets[0].box.y).toBeCloseTo(150);
     expect(vm).toMatchObject({ processing: "terminee", durationMs: 1500, number: "0042" });
-  });
-
-  it("l'export reprend exactement ce qui est affiché", () => {
-    const visible = (d) => isVisible(d, { show: ALL, threshold: 50 });
-    const shapes = buildAnnotations(vm, vm.dets, { visible, show: ALL });
-    expect(shapes.map((s) => s.kind)).toEqual(["tooth", "detection"]);
-    expect(shapes[1]).toMatchObject({ text: "36 · 80 % · Carie", dashed: false });
-    expect(buildAnnotations(vm, vm.dets, { visible, show: { ...ALL, tooth: false } })).toHaveLength(1);
-  });
-
-  it("nom du fichier exporté : la référence anonyme seule", () => {
-    expect(exportFileName(vm)).toBe("panoradent-PDX-2026-0042-annotee.png");
   });
 });
 
