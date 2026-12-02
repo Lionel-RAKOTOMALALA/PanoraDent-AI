@@ -13,7 +13,7 @@
   "aliases": {
     "components": "@/shared/ui",
     "ui": "@/shared/ui/shadcn",
-    "utils": "@/shared/lib/cn",
+    "utils": "@/shared/lib",
     "lib": "@/shared/lib",
     "hooks": "@/shared/lib"
   }
