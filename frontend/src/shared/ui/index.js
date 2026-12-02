@@ -19,7 +19,7 @@ export {
   formatNumber,
   lastMonths,
 } from "./chart";
-export { Alert, Avatar, Badge, Card, Modal, Skeleton, ToastProvider, UserPhoto, alertVariants, badgeVariants, useToast } from "./feedback";
+export { Alert, Avatar, Badge, Card, Modal, Skeleton, ToastProvider, UserPhoto, alertVariants, badgeVariants, useToast, useToastStore } from "./feedback";
 export { Field, Input, Label, Select, Textarea } from "./field";
 export { ConfirmDialog } from "./confirm-dialog";
 export { Icon } from "./icon";
