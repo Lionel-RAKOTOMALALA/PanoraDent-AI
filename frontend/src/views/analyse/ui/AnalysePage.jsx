@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 
-import { Processing, declareToothAbsent, postVerdict, withdrawToothAbsent } from "@/entities/analysis";
-import { AnomalyLabelsProvider, Verdict, anomalyLabelsFor, detectionType } from "@/entities/detection";
+import {
+  ALL_LAYERS, NO_LAYER, Processing, declareToothAbsent, postVerdict, useAnalysisWorkspace, withdrawToothAbsent,
+} from "@/entities/analysis";
+import { Verdict, anomalyLabelsFor, detectionType, setAnomalyLabels } from "@/entities/detection";
 import { classesOfVersion, useModelVersions } from "@/entities/model-version";
 import { Permission, displayName, useCurrentUser } from "@/entities/session";
 import { appendToConclusion } from "@/entities/assistant";
@@ -40,8 +43,6 @@ import { Odontogram } from "./Odontogram";
 import { ProcessingState } from "./ProcessingState";
 import { Viewer } from "./Viewer";
 
-const ALL_LAYERS = { tooth: true, caries: true, deep_caries: true, periapical_lesion: true, impacted_tooth: true };
-const NO_LAYER = Object.fromEntries(Object.keys(ALL_LAYERS).map((k) => [k, false]));
 
 
 /** Durée de traitement lisible (« 3,2 s »). */
@@ -59,29 +60,15 @@ export function AnalysePage() {
   const { vm, loading, error, reload } = useAnalysisViewModel(id, router.isReady);
   const viewerRef = useRef(null);
 
-  const [dets, setDets] = useState([]);
-  const [ui, setUi] = useState({
-    sel: null,
-    hover: null,
-    threshold: 50,
-    // Seuils d'exploitation par classe (fractions) de l'analyse ; `threshold` null : on les suit.
-    thresholds: null,
-    sort: "tooth",
-    onlyPending: false,
-    tooth: null,
-    // Filtres de la liste (sprint 7) : quadrant FDI et type d'anomalie.
-    quadrant: null,
-    type: null,
-    show: ALL_LAYERS,
-    mode: null,
-    draft: null,
-    closed: false,
-    busy: false,
-    autoNext: true,
-    hint: "",
-    tab: "det",
-    panelClosed: false,
-  });
+  // État d'écran et détections affichées : store partagé de l'espace de lecture.
+  const { dets, ui, setDets, setUi, patch, reset } = useAnalysisWorkspace(
+    useShallow((s) => ({ dets: s.dets, ui: s.ui, setDets: s.setDets, setUi: s.setUi, patch: s.patch, reset: s.reset })),
+  );
+  // Une autre analyse, ou la sortie de la page : l'espace repart de zéro.
+  useEffect(() => {
+    reset();
+    return reset;
+  }, [id, reset]);
   const [modal, setModal] = useState(null); // "close" | "reopen"
   const [reopenWhy, setReopenWhy] = useState("");
   const [toast, setToast] = useState(null); // { text, undo }
@@ -97,6 +84,11 @@ export function AnalysePage() {
     () => anomalyLabelsFor(classesOfVersion(versions, vm?.modelVersion), dets.map((d) => d.label)),
     [versions, vm?.modelVersion, dets],
   );
+  // Partagées avec la visionneuse, le schéma et les filtres ; toutes les classes en sortant.
+  useEffect(() => {
+    setAnomalyLabels(labels);
+    return () => setAnomalyLabels(null);
+  }, [labels]);
 
   // Réponse de l'assistant insérée dans la conclusion (sprint 10) : ajoutée à
   // la suite, marquée, enregistrée ; le praticien la relit et la réécrit.
@@ -134,7 +126,6 @@ export function AnalysePage() {
 
   useEffect(() => writeResume(vm?.id, ui.sel), [vm?.id, ui.sel]);
 
-  const patch = useCallback((p) => setUi((u) => ({ ...u, ...(typeof p === "function" ? p(u) : p) })), []);
   const showToast = useCallback((text, undo) => {
     clearTimeout(toastTimer.current);
     setToast({ text, undo });
@@ -457,7 +448,6 @@ export function AnalysePage() {
   );
 
   return (
-    <AnomalyLabelsProvider value={labels}>
     <AppShell
       page="historique"
       title={`Analyse n° ${number}`}
@@ -691,6 +681,5 @@ export function AnalysePage() {
       </section>
       )}
     </AppShell>
-    </AnomalyLabelsProvider>
   );
 }

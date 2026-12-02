@@ -47,3 +47,4 @@ export {
   normalizeTimeline, normalizeView, parseSort, periodBounds, queryToFilters, viewToFilters,
 } from "./model/history";
 export { POLL_MS, useAnalysisProgress } from "./model/use-analysis-progress";
+export { ALL_LAYERS, NO_LAYER, WORKSPACE_UI_INITIAL, useAnalysisWorkspace } from "./model/workspace-store";
