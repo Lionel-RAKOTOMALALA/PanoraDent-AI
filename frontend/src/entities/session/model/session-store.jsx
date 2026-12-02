@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo } from "react";
+import { create } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 
 import { setSessionExpiredHandler } from "@/shared/api";
 
@@ -16,36 +18,65 @@ export const SessionEndReason = {
   SIGNED_OUT: "deconnecte",
 };
 
-const SessionContext = createContext(null);
+/**
+ * Session de toute l'application (store Zustand). La session vit dans des
+ * cookies `httpOnly` invisibles du JavaScript : `SessionProvider` demande
+ * simplement `GET /moi` au montage — le client HTTP tente seul un
+ * rafraîchissement sur 401. Réponse → `authenticated`, échec → `anonymous`.
+ */
+export const useSessionStore = create((set, get) => ({
+  status: SessionStatus.LOADING,
+  user: null,
+  endReason: null,
+
+  setAnonymous: (endReason = null) => set({ status: SessionStatus.ANONYMOUS, user: null, endReason }),
+
+  /** Connexion par mot de passe. Les erreurs (401, 423, 403) remontent telles quelles à l'écran. */
+  login: async (email, password) => {
+    const user = await loginWithPassword(email, password);
+    set({ status: SessionStatus.AUTHENTICATED, user, endReason: null });
+    return user;
+  },
+
+  /** Relit `/moi` : après une première connexion ou une réinitialisation, les cookies sont déjà posés. */
+  reload: async () => {
+    const user = await fetchMe();
+    set({ status: SessionStatus.AUTHENTICATED, user, endReason: null });
+    return user;
+  },
+
+  logout: async () => {
+    try {
+      await requestLogout();
+    } catch {
+      /* le serveur répond toujours 204 ; en cas de panne réseau, on vide quand même le client */
+    }
+    get().setAnonymous(SessionEndReason.SIGNED_OUT);
+  },
+
+  /** Remplace le profil courant (après un changement de photo, par exemple). */
+  setUser: (user) => set((s) => (s.status === SessionStatus.AUTHENTICATED ? { user } : s)),
+}));
 
 /**
- * Détient la session pour toute l'application. La session vit dans des
- * cookies `httpOnly` invisibles du JavaScript : au montage, on demande
- * simplement `GET /moi` — le client HTTP tente seul un rafraîchissement sur
- * 401. Réponse → `authenticated`, échec → `anonymous`.
+ * Amorce la session au montage de l'application : charge `/moi`, et branche
+ * l'expiration du client HTTP sur le store. L'état lui-même vit dans
+ * `useSessionStore` ; ce composant ne fournit aucun contexte.
  */
 export function SessionProvider({ children }) {
-  const [state, setState] = useState({ status: SessionStatus.LOADING, user: null, endReason: null });
-  const statusRef = useRef(state.status);
-  statusRef.current = state.status;
-
-  const setAnonymous = useCallback(
-    (endReason = null) => setState({ status: SessionStatus.ANONYMOUS, user: null, endReason }),
-    [],
-  );
-
   useEffect(() => {
+    const { setAnonymous } = useSessionStore.getState();
     // Rafraîchissement impossible en cours de route : la garde de route renvoie
     // vers /connexion, qui annonce l'expiration. Au démarrage (pas encore de
     // session connue), ce n'est pas une expiration : simple visiteur anonyme.
     setSessionExpiredHandler(() => {
-      if (statusRef.current === SessionStatus.AUTHENTICATED) setAnonymous(SessionEndReason.EXPIRED);
+      if (useSessionStore.getState().status === SessionStatus.AUTHENTICATED) setAnonymous(SessionEndReason.EXPIRED);
     });
 
     let cancelled = false;
     fetchMe()
       .then((user) => {
-        if (!cancelled) setState({ status: SessionStatus.AUTHENTICATED, user, endReason: null });
+        if (!cancelled) useSessionStore.setState({ status: SessionStatus.AUTHENTICATED, user, endReason: null });
       })
       .catch(() => {
         if (!cancelled) setAnonymous();
@@ -54,57 +85,8 @@ export function SessionProvider({ children }) {
       cancelled = true;
       setSessionExpiredHandler(null);
     };
-  }, [setAnonymous]);
-
-  /**
-   * Connexion par mot de passe. Les erreurs (401, 423, 403) remontent telles
-   * quelles à l'écran de connexion, qui les affiche.
-   */
-  const login = useCallback(async (email, password) => {
-    const user = await loginWithPassword(email, password);
-    setState({ status: SessionStatus.AUTHENTICATED, user, endReason: null });
-    return user;
   }, []);
-
-  /**
-   * Relit `/moi` : après une première connexion ou une réinitialisation, le
-   * serveur a déjà posé les cookies de session ; on charge l'utilisateur.
-   */
-  const reload = useCallback(async () => {
-    const user = await fetchMe();
-    setState({ status: SessionStatus.AUTHENTICATED, user, endReason: null });
-    return user;
-  }, []);
-
-  const logout = useCallback(async () => {
-    try {
-      await requestLogout();
-    } catch {
-      /* le serveur répond toujours 204 ; en cas de panne réseau, on vide quand même le client */
-    }
-    setAnonymous(SessionEndReason.SIGNED_OUT);
-  }, [setAnonymous]);
-
-  /** Remplace le profil courant (après un changement de photo, par exemple). */
-  const setUser = useCallback(
-    (user) => setState((prev) => (prev.status === SessionStatus.AUTHENTICATED ? { ...prev, user } : prev)),
-    [],
-  );
-
-  const value = useMemo(() => {
-    const permissions = state.user?.permissions ?? [];
-    return {
-      ...state,
-      login,
-      reload,
-      logout,
-      setUser,
-      can: (code) => permissions.includes(code),
-      canAny: (codes) => codes.some((code) => permissions.includes(code)),
-    };
-  }, [state, login, reload, logout, setUser]);
-
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return children;
 }
 
 /**
@@ -112,9 +94,29 @@ export function SessionProvider({ children }) {
  * setUser, can, canAny }`, avec `user = { email, nom, prenom, fullName, role,
  * roleId, permissions, preferences, … }` (null hors session). La connexion
  * Google n'est pas un appel mais une navigation (`startGoogleSignIn`).
+ *
+ * `can` et `canAny` ne changent qu'avec les permissions : un écran peut les
+ * mettre dans les dépendances d'un effet.
  */
 export function useCurrentUser() {
-  const context = useContext(SessionContext);
-  if (!context) throw new Error("useCurrentUser doit être utilisé sous <SessionProvider>.");
-  return context;
+  const session = useSessionStore(
+    useShallow((s) => ({
+      status: s.status,
+      user: s.user,
+      endReason: s.endReason,
+      login: s.login,
+      reload: s.reload,
+      logout: s.logout,
+      setUser: s.setUser,
+    })),
+  );
+  const permissions = session.user?.permissions;
+  const droits = useMemo(() => {
+    const liste = permissions ?? [];
+    return {
+      can: (code) => liste.includes(code),
+      canAny: (codes) => codes.some((code) => liste.includes(code)),
+    };
+  }, [permissions]);
+  return { ...session, ...droits };
 }
