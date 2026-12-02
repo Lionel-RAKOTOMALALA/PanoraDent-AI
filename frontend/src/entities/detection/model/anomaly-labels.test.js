@@ -21,3 +21,13 @@ describe("classes d'anomalies proposées à l'écran", () => {
     expect(anomalyLabelsFor(["caries", "inconnue"], ["autre"])).toEqual(["caries"]);
   });
 });
+
+describe("classes de l'analyse ouverte (store partagé)", () => {
+  it("posées par la page, remises à toutes les classes en sortant", async () => {
+    const { setAnomalyLabels, useAnomalyLabelsStore } = await import("./anomaly-labels");
+    setAnomalyLabels(["caries"]);
+    expect(useAnomalyLabelsStore.getState().labels).toEqual(["caries"]);
+    setAnomalyLabels(null);
+    expect(useAnomalyLabelsStore.getState().labels).toEqual(ANOMALY_LABELS);
+  });
+});

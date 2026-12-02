@@ -2,14 +2,13 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useState } from "react";
 
-import { Processing } from "@/entities/analysis";
+import { Processing, useAnalysisViewModel } from "@/entities/analysis";
 import { fetchCabinet } from "@/entities/cabinet";
 import { Permission, useCurrentUser } from "@/entities/session";
 import { DEFAULT_REPORT_OPTIONS, useReportDownload, useReportPreview } from "@/features/generate-report";
 import { formatDate, formatDateTime, useAsyncResource } from "@/shared/lib";
 import { Alert, Button, Icon } from "@/shared/ui";
 import { AppShell } from "@/widgets/app-shell";
-import { useAnalysisViewModel } from "@/widgets/analysis-workspace";
 
 import { DemoSheet } from "./DemoSheet";
 

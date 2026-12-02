@@ -1,10 +1,11 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 
+import { isDashed, pct } from "@/entities/analysis";
 import { DETECTION_TYPES, SimulatedPanoImage, detectionType, typeTooltip, useAnomalyLabels } from "@/entities/detection";
 import { Icon } from "@/shared/ui";
 
-import { boxFromPoints, isDashed, moveBox, pct, renderAnnotatedPng, resizeBox, screenToImage, zoomAround } from "@/widgets/analysis-workspace";
-
+import { renderAnnotatedPng } from "../lib/export-png";
+import { boxFromPoints, moveBox, resizeBox, screenToImage, zoomAround } from "../lib/geometry";
 
 /**
  * Visionneuse : barre d'outils, scène zoomable (molette, glisser), réglages

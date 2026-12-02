@@ -8,7 +8,7 @@ import { detectionType } from "@/entities/detection";
 import { toAppError } from "@/shared/api";
 import { Icon } from "@/shared/ui";
 
-import { pct } from "@/widgets/analysis-workspace";
+import { pct } from "@/entities/analysis";
 
 /**
  * Assistant documentaire (sprints 9 et 10).

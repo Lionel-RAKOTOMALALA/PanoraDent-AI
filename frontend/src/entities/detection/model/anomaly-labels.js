@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { create } from "zustand";
 
 import { ANOMALY_LABELS } from "./detection";
 
@@ -15,9 +15,13 @@ export function anomalyLabelsFor(classes, present = []) {
   return ANOMALY_LABELS.filter((l) => classes.includes(l) || seen.has(l));
 }
 
-/** Classes d'anomalies de l'analyse ouverte, lues par le visualiseur, les filtres, le schéma dentaire… */
-const AnomalyLabelsContext = createContext(ANOMALY_LABELS);
+/**
+ * Classes d'anomalies de l'analyse ouverte (store Zustand), lues par la visionneuse, les
+ * filtres, le schéma dentaire… La page d'analyse les pose à l'ouverture et les remet à
+ * toutes les classes en sortant.
+ */
+export const useAnomalyLabelsStore = create(() => ({ labels: ANOMALY_LABELS }));
 
-export const AnomalyLabelsProvider = AnomalyLabelsContext.Provider;
+export const setAnomalyLabels = (labels) => useAnomalyLabelsStore.setState({ labels: labels ?? ANOMALY_LABELS });
 
-export const useAnomalyLabels = () => useContext(AnomalyLabelsContext);
+export const useAnomalyLabels = () => useAnomalyLabelsStore((s) => s.labels);

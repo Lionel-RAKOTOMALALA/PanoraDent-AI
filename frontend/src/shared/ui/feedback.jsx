@@ -1,6 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cva } from "class-variance-authority";
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { create } from "zustand";
 
 import { cn } from "../lib/cn";
 import { cx, initials } from "../lib/cx";
@@ -134,18 +135,24 @@ export function Modal({ open, onClose, labelledBy, className, children, wide }) 
 /* Notifications éphémères (toasts)                                          */
 /* ------------------------------------------------------------------------ */
 
-const ToastContext = createContext(() => {});
-
-/** Zone unique des notifications : `const toast = useToast(); toast("Texte")`. */
-export function ToastProvider({ children }) {
-  const [items, setItems] = useState([]);
-  const show = useCallback((text, { duration = 4500 } = {}) => {
+/**
+ * Messages éphémères de toute l'application (store Zustand). `show` est une
+ * fonction stable : un écran peut la garder dans les dépendances d'un effet.
+ */
+export const useToastStore = create((set) => ({
+  items: [],
+  show: (text, { duration = 4500 } = {}) => {
     const id = Math.random().toString(36).slice(2);
-    setItems((list) => [...list, { id, text }]);
-    setTimeout(() => setItems((list) => list.filter((item) => item.id !== id)), duration);
-  }, []);
+    set((s) => ({ items: [...s.items, { id, text }] }));
+    setTimeout(() => set((s) => ({ items: s.items.filter((item) => item.id !== id) })), duration);
+  },
+}));
+
+/** Zone unique des notifications éphémères, rendue une fois par l'application. */
+export function ToastProvider({ children }) {
+  const items = useToastStore((s) => s.items);
   return (
-    <ToastContext.Provider value={show}>
+    <>
       {children}
       <div className="pd-toast-zone" role="status" aria-live="polite">
         {items.map((item) => (
@@ -154,10 +161,11 @@ export function ToastProvider({ children }) {
           </div>
         ))}
       </div>
-    </ToastContext.Provider>
+    </>
   );
 }
 
+/** `const toast = useToast(); toast("Texte")`. */
 export function useToast() {
-  return useContext(ToastContext);
+  return useToastStore((s) => s.show);
 }

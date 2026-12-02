@@ -1,14 +1,16 @@
+import { create } from "zustand";
+
 /**
- * Mémoire des versions du registre, partagée entre les écrans (voir `use-model-versions.js`).
- * Module à part : l'API l'invalide à l'activation d'une version sans dépendre du hook.
+ * Versions du registre partagées entre les écrans (store Zustand). Module à
+ * part : l'API l'invalide à l'activation d'une version sans dépendre du hook
+ * (`use-model-versions.js`), qui importe lui-même l'API.
+ *
+ * - `versions` : null tant qu'elles ne sont pas lues ; liste vide sans accès au registre ;
+ * - `lu` : date de la dernière lecture (0 : à relire) ; `enCours` : lecture en cours.
  */
-let cache = null; // { lu, promesse }
+export const useModelVersionsStore = create(() => ({ versions: null, lu: 0, enCours: null }));
 
-export const readVersionsCache = () => cache;
-export const writeVersionsCache = (valeur) => {
-  cache = valeur;
-};
-
+/** À relire à la prochaine demande (après l'activation d'une version). */
 export function invalidateModelVersions() {
-  cache = null;
+  useModelVersionsStore.setState({ lu: 0 });
 }

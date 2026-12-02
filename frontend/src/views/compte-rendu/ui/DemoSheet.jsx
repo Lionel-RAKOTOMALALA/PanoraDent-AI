@@ -1,6 +1,6 @@
 import { ANOMALY_LABELS, DETECTION_TYPES, REVIEW_STATUS, SimulatedPanoImage, detectionType } from "@/entities/detection";
 import { Logo } from "@/shared/ui";
-import { isDashed } from "@/widgets/analysis-workspace";
+import { isDashed } from "@/entities/analysis";
 
 /** Image annotée de la feuille : détections retenues, étiquettes lisibles. */
 function SheetImage({ vm, retained }) {

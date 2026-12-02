@@ -4,13 +4,14 @@ import { ToastProvider } from "@/shared/ui";
 import { NotificationsProvider } from "./NotificationsProvider";
 
 /**
- * Point d'accroche unique des providers globaux.
+ * Point d'accroche unique des amorces globales. L'état partagé vit dans des
+ * stores Zustand, rangés dans le segment `model` de leur tranche ; ces
+ * composants ne fournissent aucun contexte, ils démarrent ce qui doit l'être.
  *
- * - `SessionProvider` : session utilisateur (jetons, profil, permissions) pour
- *   la garde de route et la structure de l'application.
- * - `ToastProvider` : zone unique des notifications éphémères (`useToast`).
- * - `NotificationsProvider` : notifications de l'utilisateur et leur flux en
- *   temps réel, une seule connexion pour toute l'application (sprint 13).
+ * - `SessionProvider` : charge la session (`useSessionStore`) au démarrage.
+ * - `ToastProvider` : rend la zone des messages éphémères (`useToastStore`).
+ * - `NotificationsProvider` : ouvre le flux des notifications
+ *   (`useNotificationStore`), une seule connexion pour toute l'application.
  */
 export function AppProvider({ children }) {
   return (

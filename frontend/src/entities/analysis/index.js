@@ -47,3 +47,23 @@ export {
   normalizeTimeline, normalizeView, parseSort, periodBounds, queryToFilters, viewToFilters,
 } from "./model/history";
 export { POLL_MS, useAnalysisProgress } from "./model/use-analysis-progress";
+export { ALL_LAYERS, CLOSURE_INITIAL, NO_LAYER, WORKSPACE_UI_INITIAL, useAnalysisWorkspace, useCurrentDetection } from "./model/workspace-store";
+export { useAnalysisViewModel } from "./model/use-analysis-view-model";
+export {
+  STATUS_LABEL,
+  aboveThreshold,
+  awaitsVerdict,
+  demoViewModel,
+  forReport,
+  isDashed,
+  isProposed,
+  isVisible,
+  nearestTooth,
+  pct,
+  realViewModel,
+  reviewSummary,
+  sortDetections,
+  stepDetection,
+  thresholdFor,
+  toViewDetection,
+} from "./model/view-model";

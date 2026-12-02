@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
-import { fetchAnalyses, fetchAnalysis, fetchAnalysisImageUrl } from "@/entities/analysis";
 import { toAppError } from "@/shared/api";
+
+import { fetchAnalyses, fetchAnalysis, fetchAnalysisImageUrl } from "../api/analysis-api";
 
 import { demoViewModel, realViewModel } from "./view-model";
 

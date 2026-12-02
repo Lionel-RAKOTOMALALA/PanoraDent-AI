@@ -3,7 +3,7 @@
  * (sprint 7) : logique pure, testée par vitest.
  */
 import { ANOMALY_LABELS, URGENCY, anomalyTypology } from "@/entities/detection";
-import { aboveThreshold } from "@/widgets/analysis-workspace";
+import { aboveThreshold } from "@/entities/analysis";
 
 /**
  * Quadrants FDI, nommés du côté du PATIENT (sa droite apparaît à gauche de

@@ -8,7 +8,9 @@ vi.mock("@/shared/api", async (importOriginal) => {
 
 import { normalizeDetection, reviewStatus } from "@/entities/detection";
 
-import { makeReview, reviewSummary, verdictOfStatus } from "./review-api";
+import { reviewSummary } from "@/entities/analysis";
+
+import { makeReview, verdictOfStatus } from "./review-api";
 
 const dto = (over = {}) => ({
   id: "d1",

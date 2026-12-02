@@ -18,4 +18,4 @@ export {
   uploadMyPhoto,
 } from "./api/session-api";
 export { Permission, SYSTEM_ROLE_ORDER, SystemRole, displayName, homePathFor, roleLabel, screenProfile } from "./model/roles";
-export { SessionEndReason, SessionProvider, SessionStatus, useCurrentUser } from "./model/session-context";
+export { SessionEndReason, SessionProvider, SessionStatus, useCurrentUser, useSessionStore } from "./model/session-store";
