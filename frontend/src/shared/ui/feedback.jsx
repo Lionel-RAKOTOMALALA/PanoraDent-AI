@@ -1,15 +1,40 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { cva } from "class-variance-authority";
+import { createContext, useCallback, useContext, useRef, useState } from "react";
 
+import { cn } from "../lib/cn";
 import { cx, initials } from "../lib/cx";
 import { Icon } from "./icon";
+
+/* Variantes (convention shadcn/ui : `cva`) ; le rendu vient des classes du design
+   system (`styles/surface.css`), que les écrans peuvent ajuster. */
+export const badgeVariants = cva("badge", {
+  variants: {
+    tone: { success: "badge-success", warning: "badge-warning", danger: "badge-danger", info: "badge-info", primary: "badge-primary" },
+    dot: { true: "badge-dot", false: "" },
+  },
+  defaultVariants: { dot: false },
+});
 
 /** Pastille. `tone` : success | warning | danger | info | primary ; `dot` ajoute la puce. */
 export function Badge({ tone, dot, className, children, ...rest }) {
   return (
-    <span className={cx("badge", tone && `badge-${tone}`, dot && "badge-dot", className)} {...rest}>
+    <span className={cn(badgeVariants({ tone, dot: Boolean(dot) }), horsVariante("badge", tone, badgeVariants), className)} {...rest}>
       {children}
     </span>
   );
+}
+
+export const alertVariants = cva("alert", {
+  variants: {
+    tone: { success: "alert-success", warning: "alert-warning", danger: "alert-danger", info: "alert-info" },
+  },
+  defaultVariants: { tone: "info" },
+});
+
+/** Ton absent des variantes : sa classe `<prefixe>-<ton>` est gardée, comme avant les variantes. */
+function horsVariante(prefixe, tone, variantes) {
+  return tone && !variantes({ tone }).includes(`${prefixe}-${tone}`) ? `${prefixe}-${tone}` : null;
 }
 
 const ALERT_ICON = { success: "check", warning: "alert", danger: "alert", info: "info" };
@@ -17,7 +42,7 @@ const ALERT_ICON = { success: "check", warning: "alert", danger: "alert", info: 
 /** Alerte : icône + titre en gras + texte. `tone` : success | warning | danger | info. */
 export function Alert({ tone = "info", icon, title, className, children, ...rest }) {
   return (
-    <div className={cx("alert", `alert-${tone}`, className)} {...rest}>
+    <div className={cn(alertVariants({ tone }), horsVariante("alert", tone, alertVariants), className)} {...rest}>
       <Icon name={icon ?? ALERT_ICON[tone] ?? "info"} />
       <div>
         {title ? <strong>{title}</strong> : null}
@@ -68,53 +93,40 @@ export function UserPhoto({ src, name }) {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Fenêtre modale                                                            */
+/* Fenêtre modale (Radix Dialog, structure shadcn/ui)                        */
 /* ------------------------------------------------------------------------ */
 
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
-
 /**
- * Fenêtre modale. Se ferme sur Échap et clic sur le fond ; place le focus sur
- * le premier élément interactif à l'ouverture et le rend au déclencheur à la
- * fermeture.
+ * Fenêtre modale, bâtie sur Radix Dialog : focus piégé dans la fenêtre, placé
+ * sur le premier élément interactif à l'ouverture et rendu au déclencheur à la
+ * fermeture ; fermeture sur Échap et sur clic à l'extérieur ; reste de la page
+ * masqué aux technologies d'assistance et défilement bloqué.
+ *
+ * Sans portail : la fenêtre reste dans la vue, dont la feuille CSS peut l'ajuster
+ * (styles confinés sous `.v-<vue>`). Le fond enveloppe la fenêtre (« overlay
+ * défilant » de Radix), comme dans le design system (`styles/modal.css`).
+ *
+ * `labelledBy` : identifiant du titre (souvent un `<h2>` des enfants), qui donne
+ * son nom accessible à la fenêtre ; `wide` : largeur maximale en pixels.
  */
 export function Modal({ open, onClose, labelledBy, className, children, wide }) {
-  const boxRef = useRef(null);
   // Les écrans passent souvent `onClose` comme une fonction recréée à chaque
-  // rendu : en dépendre relançait l'effet à chaque frappe, et le focus revenait
-  // sur le premier champ. La référence garde la dernière version sans relancer.
+  // rendu : la référence garde la dernière version.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const previous = document.activeElement;
-    boxRef.current?.querySelector(FOCUSABLE)?.focus();
-    const onKey = (event) => {
-      if (event.key === "Escape") onCloseRef.current?.();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      if (previous instanceof HTMLElement) previous.focus();
-    };
-  }, [open]);
-
   return (
-    <div
-      className="modal-backdrop"
-      data-open={open ? "true" : "false"}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={labelledBy}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose?.();
-      }}
-    >
-      <div ref={boxRef} className={cx("modal", className)} style={wide ? { width: `min(${wide}px, 100%)` } : undefined}>
-        {open ? children : null}
-      </div>
-    </div>
+    <DialogPrimitive.Root open={Boolean(open)} onOpenChange={(ouvert) => (ouvert ? null : onCloseRef.current?.())}>
+      <DialogPrimitive.Overlay className="modal-backdrop" data-open="true">
+        <DialogPrimitive.Content
+          className={cx("modal", className)}
+          style={wide ? { width: `min(${wide}px, 100%)` } : undefined}
+          aria-labelledby={labelledBy}
+          aria-describedby={undefined}
+        >
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Overlay>
+    </DialogPrimitive.Root>
   );
 }
 
