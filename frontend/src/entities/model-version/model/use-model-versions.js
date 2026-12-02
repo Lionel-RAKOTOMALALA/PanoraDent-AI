@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import { fetchModelVersions } from "../api/model-version-api";
-import { invalidateModelVersions, readVersionsCache, writeVersionsCache } from "./versions-cache";
+import { invalidateModelVersions, useModelVersionsStore } from "./versions-cache";
 
 /**
  * Versions du registre, partagées entre les écrans (une seule lecture à la fois, gardée
@@ -11,26 +11,24 @@ import { invalidateModelVersions, readVersionsCache, writeVersionsCache } from "
  */
 const DUREE_MS = 60_000;
 
-export { invalidateModelVersions };
+export { invalidateModelVersions, useModelVersionsStore };
 
-function lire() {
-  const cache = readVersionsCache();
-  if (!cache || Date.now() - cache.lu > DUREE_MS) {
-    writeVersionsCache({ lu: Date.now(), promesse: fetchModelVersions().catch(() => []) });
-  }
-  return readVersionsCache().promesse;
+/** Lit les versions si elles sont absentes ou trop anciennes ; une seule lecture à la fois. */
+export function chargerModelVersions() {
+  const { lu, enCours } = useModelVersionsStore.getState();
+  if (enCours || (lu && Date.now() - lu <= DUREE_MS)) return enCours ?? Promise.resolve();
+  const lecture = fetchModelVersions()
+    .catch(() => [])
+    .then((versions) => useModelVersionsStore.setState({ versions, lu: Date.now(), enCours: null }));
+  useModelVersionsStore.setState({ enCours: lecture });
+  return lecture;
 }
 
 export function useModelVersions() {
-  const [versions, setVersions] = useState(null);
   useEffect(() => {
-    let cancelled = false;
-    lire().then((v) => !cancelled && setVersions(v));
-    return () => {
-      cancelled = true;
-    };
+    chargerModelVersions();
   }, []);
-  return versions;
+  return useModelVersionsStore((s) => s.versions);
 }
 
 /** Classes d'anomalies d'une version (par son nom), ou null si elle est inconnue ou la liste absente. */
