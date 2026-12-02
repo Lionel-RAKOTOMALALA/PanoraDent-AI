@@ -20,7 +20,7 @@ import { expect, test } from "@playwright/test";
  */
 
 test.skip(!process.env.VISUEL, "captures de référence : VISUEL=1 seulement");
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: 300_000 }); // une dizaine de captures par test
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PANO = path.join(ICI, "fixtures", "panoramique-inscriptions.png");
