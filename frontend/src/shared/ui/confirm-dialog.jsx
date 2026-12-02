@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "./button";
 import { Alert, Modal } from "./feedback";
+import { Label, Textarea } from "./field";
 
 /**
  * Confirmation d'une action qui a des conséquences (désactiver un compte,
@@ -12,6 +13,9 @@ import { Alert, Modal } from "./feedback";
  * - `onConfirm(motif)` : promesse ; un refus du serveur s'affiche dans la
  *   fenêtre, qui reste ouverte ;
  * - `tone="danger"` : bouton de confirmation rouge.
+ *
+ * Bâtie sur la fenêtre `Modal` (Radix Dialog). Elle garde le rôle `dialog` et
+ * la fermeture par clic à l'extérieur : un `AlertDialog` changerait les deux.
  */
 export function ConfirmDialog({ open, title, children, confirmLabel = "Confirmer", tone, reason, reasonHint, onConfirm, onClose }) {
   const [motif, setMotif] = useState("");
@@ -49,11 +53,10 @@ export function ConfirmDialog({ open, title, children, confirmLabel = "Confirmer
         <div style={{ display: "grid", gap: "var(--space-3)" }}>{children}</div>
         {reason ? (
           <div className="field">
-            <label className="label" htmlFor="m-confirm-motif">
+            <Label htmlFor="m-confirm-motif">
               Motif {reason === "optional" ? <span className="muted">(facultatif)</span> : null}
-            </label>
-            <textarea
-              className="textarea"
+            </Label>
+            <Textarea
               id="m-confirm-motif"
               rows={2}
               maxLength={500}

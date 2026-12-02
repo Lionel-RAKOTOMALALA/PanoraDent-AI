@@ -1,0 +1,72 @@
+/* Variables de shadcn/ui (canaux HSL, format Tailwind v3), CALCULÉES depuis les jetons
+   de tokens.css et theme-dark.css : mêmes couleurs que l'interface existante. Ne pas
+   modifier à la main ; changer d'abord le jeton, puis recalculer. Les rayons, polices,
+   tailles de texte et ombres viennent directement des jetons (tailwind.config.cjs). */
+
+:root {
+  --background: 210 40% 98%; /* #F8FAFC */
+  --foreground: 208.8 63.4% 16.1%; /* #0F2A43 */
+  --card: 0 0% 100%; /* #FFFFFF */
+  --card-foreground: 208.8 63.4% 16.1%; /* #0F2A43 */
+  --popover: 0 0% 100%; /* #FFFFFF */
+  --popover-foreground: 208.8 63.4% 16.1%; /* #0F2A43 */
+  --primary: 192.9 82.3% 31%; /* #0E7490 */
+  --primary-foreground: 0 0% 100%; /* #FFFFFF */
+  --secondary: 210 40% 96.1%; /* #F1F5F9 */
+  --secondary-foreground: 208.8 63.4% 16.1%; /* #0F2A43 */
+  --muted: 210 40% 96.1%; /* #F1F5F9 */
+  --muted-foreground: 215.4 16.3% 46.9%; /* #64748B */
+  --accent: 183.2 100% 96.3%; /* #ECFEFF */
+  --accent-foreground: 194.4 69.6% 27.1%; /* #155E75 */
+  --destructive: 0 73.7% 41.8%; /* #B91C1C */
+  --destructive-foreground: 0 0% 100%; /* #FFFFFF */
+  --border: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --input: 212.7 26.8% 83.9%; /* #CBD5E1 */
+  --ring: 192.9 82.3% 31%; /* #0E7490 */
+  --radius: var(--radius-md);
+}
+
+:root[data-theme="dark"] {
+  --background: 220 48.8% 8.4%; /* #0B1220 */
+  --foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --card: 217.2 46% 12.4%; /* #111C2E */
+  --card-foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --popover: 217.2 46% 12.4%; /* #111C2E */
+  --popover-foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --primary: 192.9 82.3% 31%; /* #0E7490 */
+  --primary-foreground: 0 0% 100%; /* #FFFFFF */
+  --secondary: 216.7 43.9% 16.1%; /* #17253B */
+  --secondary-foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --muted: 216.7 43.9% 16.1%; /* #17253B */
+  --muted-foreground: 215 20.2% 65.1%; /* #94A3B8 */
+  --accent: 202.7 65.2% 13.5%; /* #0C2839 */
+  --accent-foreground: 187 92.4% 69%; /* #67E8F9 */
+  --destructive: 0 73.7% 41.8%; /* #B91C1C */
+  --destructive-foreground: 0 0% 100%; /* #FFFFFF */
+  --border: 217.1 38.2% 21.6%; /* #22324C */
+  --input: 218.2 35% 30.8%; /* #33476A */
+  --ring: 187.9 85.7% 53.3%; /* #22D3EE */
+}
+
+/* Visionneuse : thème sombre limité à la zone de la radiographie (page d'analyse). */
+.theme-viewer {
+  --background: 220 48.8% 8.4%; /* #0B1220 */
+  --foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --card: 217.2 46% 12.4%; /* #111C2E */
+  --card-foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --popover: 216.7 43.9% 16.1%; /* #17253B */
+  --popover-foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --primary: 187.9 85.7% 53.3%; /* #22D3EE */
+  --primary-foreground: 220 48.8% 8.4%; /* #0B1220 */
+  --secondary: 216.7 43.9% 16.1%; /* #17253B */
+  --secondary-foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --muted: 216.7 43.9% 16.1%; /* #17253B */
+  --muted-foreground: 215 20.2% 65.1%; /* #94A3B8 */
+  --accent: 216.7 43.9% 16.1%; /* #17253B */
+  --accent-foreground: 214.3 31.8% 91.4%; /* #E2E8F0 */
+  --destructive: 0 73.7% 41.8%; /* #B91C1C */
+  --destructive-foreground: 0 0% 100%; /* #FFFFFF */
+  --border: 217.1 38.2% 21.6%; /* #22324C */
+  --input: 217.1 38.2% 21.6%; /* #22324C */
+  --ring: 187.9 85.7% 53.3%; /* #22D3EE */
+}

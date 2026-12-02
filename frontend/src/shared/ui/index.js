@@ -6,7 +6,7 @@
  * Le catalogue vivant est la page `/design-system`.
  */
 export { GoogleMark, Logo } from "./brand";
-export { Button } from "./button";
+export { Button, buttonVariants } from "./button";
 export {
   BarChart,
   DataDetails,
@@ -19,8 +19,8 @@ export {
   formatNumber,
   lastMonths,
 } from "./chart";
-export { Alert, Avatar, Badge, Card, Modal, Skeleton, ToastProvider, UserPhoto, useToast } from "./feedback";
-export { Field, Input, Select, Textarea } from "./field";
+export { Alert, Avatar, Badge, Card, Modal, Skeleton, ToastProvider, UserPhoto, alertVariants, badgeVariants, useToast } from "./feedback";
+export { Field, Input, Label, Select, Textarea } from "./field";
 export { ConfirmDialog } from "./confirm-dialog";
 export { Icon } from "./icon";
 export { PasswordInput } from "./password-input";
