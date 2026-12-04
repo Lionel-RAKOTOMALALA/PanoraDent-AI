@@ -67,6 +67,7 @@ test("la page Performances lit le registre et compare honnêtement", async ({ pa
   const kpis = page.getByRole("region", { name: "Mesures globales du modèle" });
   await expect(kpis).toContainText("0,51");
   await expect(kpis).toContainText("109");
+  await page.getByRole("tab", { name: "Par classe" }).click();
   const parClasse = page.getByRole("region", { name: "Mesures par classe" });
   const carie = parClasse.getByRole("row", { name: /^Carie / });
   await expect(carie).toContainText("0,49");
@@ -76,6 +77,7 @@ test("la page Performances lit le registre et compare honnêtement", async ({ pa
   await expect(parClasse.getByRole("row", { name: /^Dent incluse/ })).toContainText("0,93");
 
   // Effet du seuil : la phrase en clair, la courbe de validation.
+  await page.getByRole("tab", { name: "Seuils" }).click();
   await expect(page.getByText("Au seuil retenu de 0,10, le modèle retrouve 60 % des caries de la validation")).toBeVisible();
   await expect(page.getByText("L’objectif de 70 % de rappel n’est pas atteint")).toBeVisible();
   const courbe = page.locator(".pr-panel").filter({ hasText: "Carie" });
@@ -85,11 +87,13 @@ test("la page Performances lit le registre et compare honnêtement", async ({ pa
   await expect(courbe.locator(".pr-readout")).toHaveText("Seuil 0,05 · rappel 71 % · précision 32 %");
 
   // Matrice de confusion : les effectifs, sans la ligne ni la colonne « Dent » vides.
+  await page.getByRole("tab", { name: "Matrice de confusion" }).click();
   const matrice = page.locator("table.matrix");
   await expect(matrice.locator("td.diag").first()).toHaveText("134");
   await expect(matrice.getByRole("columnheader", { name: "Dent", exact: true })).toHaveCount(0);
 
   // Même jeu de test : écart affiché.
+  await page.getByRole("tab", { name: "Comparer" }).click();
   await page.getByLabel("Version A", { exact: true }).selectOption(A);
   await page.getByLabel("Version B", { exact: true }).selectOption(B);
   const comparaison = page.getByTestId("comparaison");
@@ -107,6 +111,7 @@ test("la page Performances lit le registre et compare honnêtement", async ({ pa
   const sansSeuils = versions.find((v) => !v.metrics?.seuils_exploitation);
   if (sansSeuils) {
     await page.getByLabel("Version affichée").selectOption(sansSeuils.version);
+    await page.getByRole("tab", { name: "Seuils" }).click();
     await expect(page.getByText("Seuils non publiés avec cette version")).toBeVisible();
     await expect(page.locator(".pr-panel")).toHaveCount(0);
   }
