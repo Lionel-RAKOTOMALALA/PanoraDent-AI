@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { type AnalysisViewModel, Processing, useAnalysisProgress } from "@/entities/analysis";
 import { toAppError } from "@/shared/api";
-import { Icon } from "@/shared/ui";
+import { Icon, Loader } from "@/shared/ui";
 
 /**
  * Analyse ouverte avant la fin du traitement : suivi de la file (relu toutes
@@ -70,6 +70,9 @@ export function ProcessingState({ vm, canLaunch, onDone }: ProcessingStateProps)
                 : ""}
               Les résultats s&apos;afficheront ici dès qu&apos;ils seront prêts.
             </p>
+            <span aria-hidden="true" className="processing-loader">
+              <Loader variant="helix" size={56} />
+            </span>
             <span className="progress indeterminate" aria-hidden="true" style={{ width: 240 }}>
               <span />
             </span>

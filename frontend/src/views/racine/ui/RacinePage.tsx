@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { useEffect } from "react";
 
 import { SessionStatus, homePathFor, useCurrentUser } from "@/entities/session";
+import { Loader } from "@/shared/ui";
 
 /**
  * `/` : simple aiguillage, sans écran propre. C'est aussi l'adresse où le
@@ -30,6 +31,9 @@ export function RacinePage() {
       </Head>
       <div className="shell-loading" role="status">
         <span className="sr-only">Chargement de la session…</span>
+        <span className="shell-loader" aria-hidden="true">
+          <Loader variant="dot-matrix" size={44} />
+        </span>
       </div>
     </>
   );

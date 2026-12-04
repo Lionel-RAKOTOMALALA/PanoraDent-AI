@@ -5,7 +5,7 @@ import type { AnalysisViewModel, LayerVisibility, ReviewMode, ViewDetection } fr
 import { isDashed, pct } from "@/entities/analysis";
 import type { Box, DetectionLabel, Point } from "@/entities/detection";
 import { DETECTION_TYPES, SimulatedPanoImage, detectionType, typeTooltip, useAnomalyLabels } from "@/entities/detection";
-import { Icon } from "@/shared/ui";
+import { Icon, Loader } from "@/shared/ui";
 
 import { renderAnnotatedPng } from "../lib/export-png";
 import type { AnnotationShape } from "../lib/export-png";
@@ -519,7 +519,12 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
           <div style={{ width: "70%", display: "grid", gap: 12 }}>
             <div className="vskel" style={{ height: 260 }} />
             <div className="vskel" style={{ height: 14, width: "40%" }} />
-            <p style={{ color: "var(--color-viewer-muted)", fontSize: "var(--text-sm)" }}>Chargement de l&apos;analyse…</p>
+            <p style={{ color: "var(--color-viewer-muted)", fontSize: "var(--text-sm)", display: "flex", alignItems: "center", gap: 10 }}>
+              <span aria-hidden="true" style={{ color: "var(--color-viewer-accent)", display: "inline-flex" }}>
+                <Loader variant="comet" size={18} />
+              </span>
+              Chargement de l&apos;analyse…
+            </p>
           </div>
         </div>
         <div className="overlay-state" data-show={error ? "true" : "false"}>

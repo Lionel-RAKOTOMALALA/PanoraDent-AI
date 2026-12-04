@@ -23,6 +23,7 @@ import {
 } from "react";
 
 import { cx } from "../lib/cx";
+import { AnimatedNumber } from "./motion/animated-number";
 import { Icon } from "./icon";
 import type { IconName } from "./icons";
 
@@ -40,6 +41,23 @@ const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayout
 export function formatNumber(value: unknown, unit?: string): string {
   const text = typeof value === "number" ? value.toLocaleString("fr-FR") : String(value);
   return unit ? `${text} ${unit}` : text;
+}
+
+/** Nombre de décimales d'une valeur (au plus 3, comme `toLocaleString`). */
+function decimalsOf(value: number): number {
+  const fraction = String(value).split(".")[1];
+  return Math.min(fraction ? fraction.length : 0, 3);
+}
+
+/**
+ * Valeur d'indicateur qui compte jusqu'à sa cible à l'apparition (beUI AnimatedNumber).
+ * Le texte final est exactement celui de `formatNumber` ; chaque image garde le même
+ * nombre de décimales que la cible. Sans animation si le mouvement est réduit.
+ */
+function CountUp({ value, unit }: { value: number; unit?: string }) {
+  const decimals = decimalsOf(value);
+  const format = (n: number) => formatNumber(Number(n.toFixed(decimals)), unit);
+  return <AnimatedNumber value={value} format={format} duration={0.9} />;
 }
 
 /** Graduation « propre » : 0, pas de 1/2/2,5/5 × 10^k, environ 4 intervalles. */
@@ -318,7 +336,7 @@ export function KpiRing({ label, value, unit, ring, ringText, delta, dir, good, 
         </span>
       </div>
       <div className="kr-txt">
-        <span className="kr-v">{formatNumber(value, unit)}</span>
+        <span className="kr-v">{typeof value === "number" && Number.isFinite(value) ? <CountUp value={value} unit={unit} /> : formatNumber(value, unit)}</span>
         <span className="kr-l">{label}</span>
         {delta ? (
           <span className={cx("kr-d", good === false ? "is-bad" : good === true ? "is-good" : "is-neutral")}>

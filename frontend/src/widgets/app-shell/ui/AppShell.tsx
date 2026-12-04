@@ -8,9 +8,10 @@ import { fetchModelVersions } from "@/entities/model-version";
 import { SessionStatus, displayName, roleLabel, updateMyPreferences, useCurrentUser } from "@/entities/session";
 import type { PermissionCode } from "@/entities/session";
 import { cx, useAppTheme } from "@/shared/lib";
-import { Avatar, Button, Card, Icon, Logo, UserPhoto } from "@/shared/ui";
+import { Avatar, Button, Card, Icon, Loader, Logo, UserPhoto } from "@/shared/ui";
 
 import { isNavGroup, visibleNavigation } from "../model/navigation";
+import { CommandMenu } from "./CommandMenu";
 import { NotificationBell } from "./NotificationBell";
 import { ServiceAlerts } from "./ServiceAlerts";
 
@@ -139,6 +140,7 @@ function Topbar({ title, crumbs, headerContent, headerActions, onMenu }: TopbarP
       <div className="spacer" />
       {headerActions}
       <div className="top-tools">
+        <CommandMenu dark={dark} onToggleTheme={switchTheme} />
         <NotificationBell />
         <button type="button" className="btn btn-ghost btn-sm theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={switchTheme}>
           <Icon name={dark ? "sun" : "contrast"} />
@@ -238,6 +240,9 @@ export function AppShell({ page, title, crumbs = "Application", docTitle, permis
         {head}
         <div className="shell-loading" role="status">
           <span className="sr-only">Chargement de la session…</span>
+          <span className="shell-loader" aria-hidden="true">
+            <Loader variant="dot-matrix" size={44} />
+          </span>
         </div>
       </>
     );
