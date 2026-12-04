@@ -17,13 +17,13 @@ import { describe, expect, it } from "vitest";
  * 1. une couche n'importe que les couches situées SOUS elle ;
  * 2. deux tranches d'une même couche ne s'importent pas, sauf par l'API
  *    croisée `@x` (entités) ;
- * 3. on n'entre dans une tranche que par son API publique (`index.js`) ou `@x` ;
+ * 3. on n'entre dans une tranche que par son API publique (`index.ts`) ou `@x` ;
  * 4. on n'entre dans `shared` que par un segment (`@/shared/ui`, `@/shared/api`…) ;
- * 5. chaque tranche a son `index.js` ;
+ * 5. chaque tranche a son `index.ts` ;
  * 6. chaque fichier de `pages/` se contente de réexporter une vue.
  *
  * Steiger, le vérificateur officiel, n'est pas utilisé : il ne lit les alias
- * que dans `tsconfig.json` (ici `jsconfig.json`) et ne connaît pas `views`.
+ * que dans `tsconfig.json` et ne connaît pas `views`.
  */
 
 const SRC = path.dirname(fileURLToPath(import.meta.url));
@@ -37,7 +37,7 @@ function fichiers(dossier) {
   return readdirSync(dossier).flatMap((nom) => {
     const chemin = path.join(dossier, nom);
     if (statSync(chemin).isDirectory()) return fichiers(chemin);
-    return /\.(js|jsx)$/.test(nom) ? [chemin] : [];
+    return /\.(js|jsx|ts|tsx)$/.test(nom) && !nom.endsWith(".d.ts") ? [chemin] : [];
   });
 }
 
@@ -93,11 +93,11 @@ describe("architecture Feature-Sliced Design", () => {
     expect(toutes).toEqual([]);
   });
 
-  it("chaque tranche expose une API publique (index.js)", () => {
+  it("chaque tranche expose une API publique (index.ts)", () => {
     const sansIndex = TRANCHEES.flatMap((couche) =>
       readdirSync(path.join(SRC, couche))
         .filter((t) => statSync(path.join(SRC, couche, t)).isDirectory())
-        .filter((t) => !existsSync(path.join(SRC, couche, t, "index.js")))
+        .filter((t) => ![".ts", ".js"].some((ext) => existsSync(path.join(SRC, couche, t, `index${ext}`))))
         .map((t) => `${couche}/${t}`),
     );
     expect(sansIndex).toEqual([]);
@@ -105,7 +105,7 @@ describe("architecture Feature-Sliced Design", () => {
 
   it("pages/ ne fait que réexporter une vue (routage Next.js)", () => {
     const ecarts = fichiers(PAGES)
-      .filter((f) => !/[\\/]_(app|document)\.jsx?$/.test(f))
+      .filter((f) => !/[\\/]_(app|document)\.[jt]sx?$/.test(f))
       .filter((f) => !/^export \{ \w+ as default \} from "@\/views\/[\w-]+";\s*$/.test(readFileSync(f, "utf-8")))
       .map((f) => path.relative(PAGES, f));
     expect(ecarts).toEqual([]);
