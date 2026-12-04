@@ -14,8 +14,8 @@ import { Label, Textarea } from "./field";
  *   fenêtre, qui reste ouverte ;
  * - `tone="danger"` : bouton de confirmation rouge.
  *
- * Bâtie sur la fenêtre `Modal` (Radix Dialog). Elle garde le rôle `dialog` et
- * la fermeture par clic à l'extérieur : un `AlertDialog` changerait les deux.
+ * Bâtie sur la fenêtre `Modal` (beUI). Elle garde le rôle `dialog` et la
+ * fermeture par clic à l'extérieur : un `alertdialog` changerait les deux.
  */
 export interface ConfirmDialogProps {
   open?: boolean;

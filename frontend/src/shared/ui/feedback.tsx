@@ -1,4 +1,3 @@
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { type VariantProps, cva } from "class-variance-authority";
 import { type ComponentPropsWithoutRef, type CSSProperties, type ElementType, type ReactNode, useRef, useState } from "react";
 import { create } from "zustand";
@@ -7,6 +6,7 @@ import { cn } from "../lib/cn";
 import { cx, initials } from "../lib/cx";
 import { Icon } from "./icon";
 import type { IconName } from "./icons";
+import { CenterMorphModal, CenterMorphModalContent } from "./motion/center-morph-modal";
 
 /* Variantes (convention shadcn/ui : `cva`) ; le rendu vient des classes du design
    system (`styles/surface.css`), que les écrans peuvent ajuster. */
@@ -145,18 +145,20 @@ export function UserPhoto({ src, name }: UserPhotoProps) {
 }
 
 /* ------------------------------------------------------------------------ */
-/* Fenêtre modale (Radix Dialog, structure shadcn/ui)                        */
+/* Fenêtre modale (beUI Center Morph Modal)                                  */
 /* ------------------------------------------------------------------------ */
 
 /**
- * Fenêtre modale, bâtie sur Radix Dialog : focus piégé dans la fenêtre, placé
- * sur le premier élément interactif à l'ouverture et rendu au déclencheur à la
+ * Fenêtre modale, bâtie sur la Center Morph Modal de beUI : la surface se
+ * déplie depuis son centre et s'y replie à la fermeture (fondu simple si
+ * « réduire les animations »). Focus piégé dans la fenêtre, placé sur le
+ * premier élément interactif à l'ouverture et rendu au déclencheur à la
  * fermeture ; fermeture sur Échap et sur clic à l'extérieur ; reste de la page
  * masqué aux technologies d'assistance et défilement bloqué.
  *
  * Sans portail : la fenêtre reste dans la vue, dont la feuille CSS peut l'ajuster
- * (styles confinés sous `.v-<vue>`). Le fond enveloppe la fenêtre (« overlay
- * défilant » de Radix), comme dans le design system (`styles/modal.css`).
+ * (styles confinés sous `.v-<vue>`). Son habillage vient du design system
+ * (`styles/modal.css`, classe `.modal`), pas de beUI.
  *
  * `labelledBy` : identifiant du titre (souvent un `<h2>` des enfants), qui donne
  * son nom accessible à la fenêtre ; `wide` : largeur maximale en pixels.
@@ -178,18 +180,25 @@ export function Modal({ open, onClose, labelledBy, className, children, wide }: 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   return (
-    <DialogPrimitive.Root open={Boolean(open)} onOpenChange={(ouvert) => (ouvert ? null : onCloseRef.current?.())}>
-      <DialogPrimitive.Overlay className="modal-backdrop" data-open="true">
-        <DialogPrimitive.Content
-          className={cx("modal", className)}
-          style={wide ? { width: `min(${wide}px, 100%)` } : undefined}
-          aria-labelledby={labelledBy}
-          aria-describedby={undefined}
-        >
-          {children}
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Overlay>
-    </DialogPrimitive.Root>
+    <CenterMorphModal
+      open={Boolean(open)}
+      onOpenChange={(ouvert) => {
+        if (!ouvert) onCloseRef.current?.();
+      }}
+    >
+      <CenterMorphModalContent
+        ariaLabelledBy={labelledBy}
+        ariaLabel={labelledBy ? undefined : "Fenêtre"}
+        portal={false}
+        unstyled
+        showCloseButton={false}
+        className={cx("modal", className)}
+        backdropClassName="bg-[var(--modal-scrim)]"
+        style={wide ? { width: `min(${wide}px, 100%)` } : undefined}
+      >
+        {children}
+      </CenterMorphModalContent>
+    </CenterMorphModal>
   );
 }
 
