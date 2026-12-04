@@ -8,7 +8,7 @@ import { fetchUserSessions, resendFirstLogin, resetUserPassword, revokeUserSessi
 import type { ManagedUser, UserSession } from "@/entities/user";
 import { toAppError } from "@/shared/api";
 import { formatDateTime } from "@/shared/lib";
-import { Alert, Badge, Button, GoogleMark, Icon, Modal, UserPhoto } from "@/shared/ui";
+import { Alert, Badge, Button, Drawer, GoogleMark, Icon, UserPhoto } from "@/shared/ui";
 import type { AlertTone, BadgeTone, IconName } from "@/shared/ui";
 
 /** Mode de connexion proposé : icône du design system, ou marque Google. */
@@ -62,6 +62,10 @@ export interface AccountSheetProps {
  * les gestes d'accès — renvoyer le lien de première connexion, réinitialiser
  * le mot de passe, fermer les sessions. Chaque geste est confirmé dans la
  * fiche, puis inscrit au journal par le serveur.
+ *
+ * Tiroir latéral (beUI) : la fiche glisse depuis la droite, la liste des comptes
+ * reste visible derrière ; Échap, un clic sur le voile ou un glissement du doigt
+ * vers le bord la ferment.
  */
 export function AccountSheet({ user, roles, me, onClose, onChanged }: AccountSheetProps) {
   const [modes, setModes] = useState<LoginMode[]>([]);
@@ -91,7 +95,8 @@ export function AccountSheet({ user, roles, me, onClose, onChanged }: AccountShe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  if (!user) return <Modal open={false} onClose={onClose} labelledBy="m-sheet-t" />;
+  // Même élément racine ouvert ou fermé : le tiroir joue sa sortie.
+  if (!user) return <Drawer open={false} onOpenChange={onClose}>{null}</Drawer>;
 
   const role = roles.find((r) => r.id === user.roleId);
   const summary = role ? summarizeRole(role.permissions) : null;
@@ -124,7 +129,16 @@ export function AccountSheet({ user, roles, me, onClose, onChanged }: AccountShe
   const name = displayName(user);
 
   return (
-    <Modal open onClose={onClose} labelledBy="m-sheet-t" wide={640}>
+    <Drawer
+      open
+      onOpenChange={(ouvert) => {
+        if (!ouvert) onClose();
+      }}
+      side="right"
+      ariaLabelledBy="m-sheet-t"
+      className="account-drawer w-[min(600px,100vw)] max-w-full overflow-y-auto overscroll-contain bg-[var(--color-surface)] p-6"
+      backdropClassName="bg-[var(--modal-scrim)]"
+    >
       <div style={{ display: "grid", gap: "var(--space-5)" }} data-testid="fiche-compte">
         <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "center" }}>
           <span className="avatar" style={{ width: 56, height: 56, flex: "none" }} aria-hidden="true">
@@ -278,6 +292,6 @@ export function AccountSheet({ user, roles, me, onClose, onChanged }: AccountShe
           </Button>
         </div>
       </div>
-    </Modal>
+    </Drawer>
   );
 }
