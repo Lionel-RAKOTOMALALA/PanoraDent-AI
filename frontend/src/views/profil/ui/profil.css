@@ -16,23 +16,8 @@
   .profil-hero-text h2 { font-size: var(--text-2xl); overflow: hidden; text-overflow: ellipsis; }
   .profil-hero-text p { overflow: hidden; text-overflow: ellipsis; }
 
-  /* Onglets beUI (pilule) : rail gris clair, pilule bleue de la marque */
-  .profil-tabs [role="tablist"] { background: var(--color-subtle); border: 1px solid var(--color-border); }
-  .profil-tabs [role="tab"] { border: 0; font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; padding: 8px 16px; color: var(--color-muted); }
-  .profil-tabs [role="tab"]:hover { color: var(--color-ink); }
-  .profil-tabs [role="tab"]:focus-visible { box-shadow: none; }
-  /* Flèches de défilement de beUI (onglets trop larges) : sans habillage natif */
-  .profil-tabs button[aria-label^="Faire défiler"] { border: 0; padding: 0; background: var(--color-subtle); color: var(--color-ink); cursor: pointer; }
-  /* Téléphone : libellés seuls, pour que les trois onglets tiennent sans défiler */
-  @media (max-width: 480px) {
-    .profil-tabs [role="tab"] span:has(> svg) { display: none; }
-    .profil-tabs [role="tab"] { padding: 8px 12px; }
-  }
-  .profil-tabs [data-tabs-indicator] { background: var(--color-primary); box-shadow: 0 4px 12px -4px rgb(14 116 144 / 0.5); }
-
   /* Panneaux : grilles selon l'onglet, une colonne sur écran étroit */
-  .profil-panel { margin-top: var(--space-5); display: grid; gap: var(--page-gap); align-items: start; border-radius: var(--radius-xl); }
-  .profil-panel:focus-visible { box-shadow: none; }
+  .profil-panel { display: grid; gap: var(--page-gap); align-items: start; border-radius: var(--radius-xl); }
   .profil-panel-preferences { max-width: 880px; }
   .profil-panel-securite { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profil-panel-securite > .alert, .profil-panel-securite > section:last-child { grid-column: 1 / -1; }

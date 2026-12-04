@@ -659,7 +659,7 @@ export function ProfilPage() {
   return (
     <AppShell page="profil" title="Profil" crumbs="Compte" className="v-profil">
       <ProfileHero />
-      <Tabs<TabId> value={tab} onValueChange={select} variant="pill" className="profil-tabs">
+      <Tabs<TabId> value={tab} onValueChange={select} variant="pill" className="page-tabs">
         <TabsList aria-label="Sections du profil">
           {TABS.map((t) => (
             <TabsTrigger key={t.id} value={t.id} icon={t.icon}>
