@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { ViewDetection } from "@/entities/analysis";
 import { isVisible, normalizeAnalysis, realViewModel } from "@/entities/analysis";
 
 import { buildAnnotations, exportFileName } from "./export-png";
@@ -12,6 +13,9 @@ describe("export de l'image annotée", () => {
     reference: "PDX-2026-0042",
     created_at: "2026-11-20T10:00:00",
     model_version: "yolo-1.0",
+    inference_mode: "real",
+    image_key: "x.png",
+    report_key: null,
     width: 1000,
     height: 500,
     statut: "terminee",
@@ -25,7 +29,7 @@ describe("export de l'image annotée", () => {
   const vm = realViewModel(analysis, { imageUrl: "/storage/x", number: 42 });
 
   it("l'export reprend exactement ce qui est affiché", () => {
-    const visible = (d) => isVisible(d, { show: ALL, threshold: 50 });
+    const visible = (d: ViewDetection): boolean => isVisible(d, { show: ALL, threshold: 50 });
     const shapes = buildAnnotations(vm, vm.dets, { visible, show: ALL });
     expect(shapes.map((s) => s.kind)).toEqual(["tooth", "detection"]);
     expect(shapes[1]).toMatchObject({ text: "36 · 80 % · Carie", dashed: false });

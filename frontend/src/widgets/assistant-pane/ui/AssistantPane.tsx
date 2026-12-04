@@ -4,11 +4,87 @@ import {
   AnswerStatus, citationParts, clipboardText, conclusionBlock, deleteConversation, fetchConversation, sourceOrigin,
   streamQuestion, validateQuestion,
 } from "@/entities/assistant";
+import type { Answer } from "@/entities/assistant";
 import { detectionType } from "@/entities/detection";
 import { toAppError } from "@/shared/api";
 import { Icon } from "@/shared/ui";
 
 import { pct } from "@/entities/analysis";
+import type { AnalysisViewModel, ViewDetection } from "@/entities/analysis";
+
+/** Clé d'une source fictive de la démonstration. */
+type DemoSourceKey = "lpa" | "pano" | "conf" | "det36" | "classes" | "seuil";
+
+/** Source fictive : titre, origine, extrait. */
+interface DemoSource {
+  t: string;
+  o: string;
+  q: string;
+}
+
+/** Clé d'une réponse de démonstration. */
+type DemoAnswerKey = "lpa" | "d36" | "diff" | "conf" | "d46";
+
+/** Réponse de démonstration : fragments de texte et renvois (index des sources). */
+interface DemoAnswer {
+  parts: readonly (string | number)[];
+  src: readonly DemoSourceKey[];
+}
+
+/** Clé d'un refus de démonstration. */
+type RefusalKey = "diag" | "off" | "nosrc";
+
+type Feedback = "up" | "down";
+
+/** Aiguillage d'une question de démonstration : réponse, ou refus. */
+type DemoRoute = { key: DemoAnswerKey; refusal?: undefined } | { refusal: RefusalKey; key?: undefined };
+
+/** Question du fil (démonstration ou vraie ; `pending` : en attente de la réponse). */
+interface PaneUserMessage {
+  id?: string;
+  who: "user";
+  text: string;
+  pending?: boolean;
+  answer?: undefined;
+}
+
+/** Réponse de démonstration (réponse fictive ou refus), avec le retour du lecteur. */
+interface DemoBotMessage {
+  id?: undefined;
+  who: "bot";
+  key?: DemoAnswerKey;
+  refusal?: RefusalKey;
+  fb?: Feedback;
+  pending?: undefined;
+  answer?: undefined;
+}
+
+/** Réponse de l'assistant (vérifiée, refusée, interrompue). */
+interface PaneAnswerMessage {
+  id?: string;
+  who: "bot";
+  answer: Answer;
+  pending?: undefined;
+}
+
+/** Message du fil affiché : ceux du serveur (`ConversationMessage`) en font partie. */
+type PaneMessage = PaneUserMessage | DemoBotMessage | PaneAnswerMessage;
+
+/** État du fil chargé depuis le serveur. */
+interface ThreadState {
+  loading: boolean;
+  suggestions: string[];
+  readOnly: boolean;
+  error: string | null;
+}
+
+/** `loading` : réponse de démonstration en préparation. */
+type PaneStatus = "idle" | "loading" | "streaming" | "error";
+
+/** Arrêt demandé par le praticien (`AbortController`). */
+function isAbortError(cause: unknown): boolean {
+  return typeof cause === "object" && cause !== null && "name" in cause && cause.name === "AbortError";
+}
 
 /**
  * Assistant documentaire (sprints 9 et 10).
@@ -22,7 +98,7 @@ import { pct } from "@/entities/analysis";
  *   après clôture, il se lit mais ne se poursuit plus.
  *   Réservé à `assistant:use` : sans elle, le panneau le dit et reste muet.
  */
-const SRC = {
+const SRC: Record<DemoSourceKey, DemoSource> = {
   lpa: { t: "Lésions péri-apicales : signes radiologiques", o: "Base documentaire de démonstration · fiche 12", q: "…zone radio-claire centrée sur l'apex, de taille et de contours variables ; l'image seule ne permet pas d'en préciser la nature." },
   pano: { t: "Lire une radiographie panoramique", o: "Base documentaire de démonstration · chapitre 4", q: "…examen de première intention ; une image suspecte se confirme par un cliché complémentaire et l'examen clinique." },
   conf: { t: "Comprendre l'indice de confiance", o: "Documentation PanoraDent · section 3", q: "…le score exprime la certitude du modèle sur sa propre proposition, pas une probabilité clinique." },
@@ -32,7 +108,7 @@ const SRC = {
 };
 
 /** Réponses de démonstration : fragments de texte et renvois numérotés aux sources. */
-const ANSWERS = {
+const ANSWERS: Record<DemoAnswerKey, DemoAnswer> = {
   lpa: {
     parts: [
       "Une lésion péri-apicale est une modification de l'os autour de l'extrémité de la racine (l'apex). Sur une panoramique, elle apparaît le plus souvent comme une zone plus sombre, dite radio-claire, autour de l'apex",
@@ -81,7 +157,7 @@ const ANSWERS = {
   },
 };
 
-const REFUSALS = {
+const REFUSALS: Record<RefusalKey, readonly string[]> = {
   diag: [
     "Je ne peux pas poser de diagnostic ni recommander un traitement : la décision clinique vous revient.",
     "Je peux en revanche vous expliquer ce que le modèle a détecté sur la dent concernée et ce que décrit la base documentaire. Par exemple : « Pourquoi la dent 46 est-elle signalée ? »",
@@ -93,7 +169,7 @@ const REFUSALS = {
   ],
 };
 
-function route(q) {
+function route(q: string): DemoRoute {
   const s = q.toLowerCase();
   if (/diagnos|traitement|dévital|devital|extraire|extraction|faut-il|prescri|soigner|opérer/.test(s)) return { refusal: "diag" };
   if (/36/.test(s)) return { key: "d36" };
@@ -105,16 +181,22 @@ function route(q) {
   return { refusal: "off" };
 }
 
-const DEMO_START = [
+const DEMO_START: PaneMessage[] = [
   { who: "user", text: "Que signifie une lésion péri-apicale ?" },
   { who: "bot", key: "lpa", fb: "up" },
   { who: "user", text: "Faut-il dévitaliser la 46 ?" },
   { who: "bot", refusal: "diag" },
 ];
 
-function BotMessage({ m, index, onFeedback }) {
-  const bodyRef = useRef(null);
-  const flash = (i) => {
+interface BotMessageProps {
+  m: DemoBotMessage;
+  index: number;
+  onFeedback: (index: number, fb: Feedback) => void;
+}
+
+function BotMessage({ m, index, onFeedback }: BotMessageProps) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const flash = (i: number) => {
     const src = bodyRef.current?.querySelectorAll(".src")[i];
     if (!src) return;
     src.classList.add("flash");
@@ -156,7 +238,8 @@ function BotMessage({ m, index, onFeedback }) {
             </div>
           </>
         ) : (
-          REFUSALS[m.refusal].map((p) => <p key={p}>{p}</p>)
+          // Sans réponse de démonstration, le message porte toujours un refus.
+          REFUSALS[m.refusal!].map((p) => <p key={p}>{p}</p>)
         )}
         <p className="reminder">
           <Icon name="info" />
@@ -178,10 +261,16 @@ function BotMessage({ m, index, onFeedback }) {
 }
 
 /** Réponse vérifiée : texte avec renvois, sources dépliables, actions, avertissement. */
-function RealBotMessage({ answer, onCopy, onInsert }) {
-  const listRef = useRef(null);
-  const open = (n) => {
-    const src = listRef.current?.querySelector(`[data-source="${n}"]`);
+interface RealBotMessageProps {
+  answer: Answer;
+  onCopy: (answer: Answer) => void;
+  onInsert: ((answer: Answer) => void) | null;
+}
+
+function RealBotMessage({ answer, onCopy, onInsert }: RealBotMessageProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const open = (n: number) => {
+    const src = listRef.current?.querySelector<HTMLDetailsElement>(`[data-source="${n}"]`);
     if (!src) return;
     src.open = true;
     src.classList.add("flash");
@@ -256,7 +345,11 @@ function RealBotMessage({ answer, onCopy, onInsert }) {
 }
 
 /** Brouillon en cours de rédaction : affiché tel quel, vérifié à la fin. */
-function DraftMessage({ text }) {
+interface DraftMessageProps {
+  text: string;
+}
+
+function DraftMessage({ text }: DraftMessageProps) {
   return (
     <div className="msg bot draft" data-testid="assistant-brouillon" aria-busy="true">
       <span className="who">
@@ -282,29 +375,42 @@ function DraftMessage({ text }) {
   );
 }
 
-const DEMO_SUGGESTIONS = (current) => [
+const DEMO_SUGGESTIONS = (current: ViewDetection | null | undefined): string[] => [
   "Que signifie une lésion péri-apicale ?",
   current ? `Pourquoi la dent ${current.fdi} est-elle signalée ?` : "Pourquoi la dent 36 est-elle signalée ?",
   "Quelle différence entre carie et carie profonde ?",
   "Comment est calculé l'indice de confiance ?",
 ];
 
-const INTERRUPTED = { status: AnswerStatus.INTERRUPTED, text: "Réponse interrompue à votre demande.", sources: [], warning: "" };
+const INTERRUPTED: Answer = { status: AnswerStatus.INTERRUPTED, text: "Réponse interrompue à votre demande.", sources: [], warning: "" };
 
-export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled, canAsk = true, closed = false, onInsertConclusion }) {
+export interface AssistantPaneProps {
+  vm?: AnalysisViewModel | null;
+  /** Détection sélectionnée. */
+  current?: ViewDetection | null;
+  /** Question posée depuis une détection, à envoyer dès réception. */
+  pendingQuestion?: string | null;
+  onQuestionHandled: () => void;
+  canAsk?: boolean;
+  closed?: boolean;
+  /** Insertion d'un bloc dans la conclusion ; absent : pas d'insertion. */
+  onInsertConclusion?: (block: string) => unknown;
+}
+
+export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled, canAsk = true, closed = false, onInsertConclusion }: AssistantPaneProps) {
   const demo = vm?.demo;
   const muted = !demo && !canAsk;
-  const [msgs, setMsgs] = useState(() => (demo ? DEMO_START : []));
-  const [thread, setThread] = useState({ loading: !demo && canAsk, suggestions: [], readOnly: false, error: null });
-  const [status, setStatus] = useState("idle"); // idle | loading (démonstration) | streaming | error
-  const [draft, setDraft] = useState(null);
+  const [msgs, setMsgs] = useState<PaneMessage[]>(() => (demo ? DEMO_START : []));
+  const [thread, setThread] = useState<ThreadState>({ loading: !demo && canAsk, suggestions: [], readOnly: false, error: null });
+  const [status, setStatus] = useState<PaneStatus>("idle");
+  const [draft, setDraft] = useState<string | null>(null);
   const [input, setInput] = useState("");
-  const [notice, setNotice] = useState(null);
-  const [flash, setFlash] = useState(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
-  const chatRef = useRef(null);
-  const abortRef = useRef(null);
-  const lastQuestion = useRef(null);
+  const chatRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const lastQuestion = useRef<string | null>(null);
   const analysisId = vm?.id;
 
   // Reprise du fil à l'ouverture ; une réponse en cours est arrêtée en quittant.
@@ -340,7 +446,7 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
   const readOnly = !demo && (thread.readOnly || closed);
   const locked = muted || readOnly || thread.loading;
 
-  const ask = async (q) => {
+  const ask = async (q: string): Promise<void> => {
     const text = q.replace(/\s+/g, " ").trim();
     if (!text || busy || locked) return;
     if (demo) {
@@ -365,16 +471,17 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
     setStatus("streaming");
     const controller = new AbortController();
     abortRef.current = controller;
-    const withoutPending = (m) => m.filter((x) => !x.pending);
+    const withoutPending = (m: PaneMessage[]) => m.filter((x) => !x.pending);
     try {
-      const fin = await streamQuestion(analysisId, text, {
+      // Hors démonstration, la vue porte toujours l'identifiant de l'analyse.
+      const fin = await streamQuestion(analysisId!, text, {
         signal: controller.signal,
         onFragment: (fragment) => setDraft((d) => (d ?? "") + fragment),
       });
       setMsgs((m) => [...withoutPending(m), fin.question, fin.answer]);
       setStatus("idle");
     } catch (cause) {
-      if (cause?.name === "AbortError") {
+      if (isAbortError(cause)) {
         // Le serveur a gardé la question et une réponse « interrompue » : même chose à l'écran.
         setMsgs((m) => [...withoutPending(m), { who: "user", text }, { who: "bot", answer: INTERRUPTED }]);
         setStatus("idle");
@@ -407,10 +514,10 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
 
   const retry = () => {
     setStatus("idle");
-    if (lastQuestion.current) setTimeout(() => ask(lastQuestion.current), 0);
+    if (lastQuestion.current) setTimeout(() => ask(lastQuestion.current ?? ""), 0);
   };
 
-  const copy = async (answer) => {
+  const copy = async (answer: Answer): Promise<void> => {
     try {
       await navigator.clipboard.writeText(clipboardText(answer));
       setFlash("Réponse copiée, avec ses sources.");
@@ -419,9 +526,10 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
     }
   };
 
-  const insert = async (answer) => {
+  const insert = async (answer: Answer): Promise<void> => {
     try {
-      await onInsertConclusion(conclusionBlock(answer));
+      // N'est branché que si `onInsertConclusion` est fourni.
+      await onInsertConclusion!(conclusionBlock(answer));
       setFlash("Réponse insérée dans la conclusion, marquée « Assistant documentaire » : relisez-la et modifiez-la à votre guise.");
     } catch (cause) {
       setNotice(toAppError(cause).message);
@@ -430,7 +538,7 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
 
   const clear = async () => {
     try {
-      await deleteConversation(analysisId);
+      await deleteConversation(analysisId!);
       setMsgs([]);
       setFlash("Conversation effacée.");
     } catch (cause) {

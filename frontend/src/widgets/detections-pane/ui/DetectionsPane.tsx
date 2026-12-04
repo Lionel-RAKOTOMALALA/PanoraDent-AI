@@ -2,18 +2,32 @@ import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { STATUS_LABEL, aboveThreshold, isDashed, isProposed, pct, sortDetections, thresholdFor, useAnalysisWorkspace } from "@/entities/analysis";
+import type { AnalysisViewModel, DetectionSort, ViewDetection, ViewTooth } from "@/entities/analysis";
 import { ANOMALY_LABELS, DETECTION_TYPES, anomalyTypology, detectionType, typeTooltip, useAnomalyLabels } from "@/entities/detection";
+import type { ReviewActions } from "@/features/review-detection";
 import { Icon } from "@/shared/ui";
 
 import { QUADRANTS, anomalySummary, filtersText, matchesFilters } from "../model/summary";
 import { AnomalySummary } from "./AnomalySummary";
 
-const ACTION_LABEL = { valider: "Validée", corriger: "Corrigée", rejeter: "Rejetée", ajouter: "Ajoutée" };
+const ACTION_LABEL: Record<string, string> = { valider: "Validée", corriger: "Corrigée", rejeter: "Rejetée", ajouter: "Ajoutée" };
 
 /** Date et heure courtes (« 21/11/2026 10:42 »), depuis une date ISO UTC du serveur. */
-const when = (iso) => (iso ? new Date(`${String(iso).replace(/Z?$/, "Z")}`).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
+const when = (iso: string | null | undefined): string => (iso ? new Date(`${String(iso).replace(/Z?$/, "Z")}`).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "");
 
-function Row({ d, selected, hovered, hiddenLayer, dim, optional, onSelect, onHover, reviewerName }) {
+interface RowProps {
+  d: ViewDetection;
+  selected: boolean;
+  hovered: boolean;
+  hiddenLayer: boolean;
+  dim?: boolean;
+  optional: boolean;
+  onSelect: (detId: string) => void;
+  onHover: (detId: string | null) => void;
+  reviewerName?: string;
+}
+
+function Row({ d, selected, hovered, hiddenLayer, dim, optional, onSelect, onHover, reviewerName }: RowProps) {
   const t = detectionType(d.label);
   return (
     <button
@@ -49,7 +63,15 @@ function Row({ d, selected, hovered, hiddenLayer, dim, optional, onSelect, onHov
  * sous la liste, souvent hors de vue. « Corriger » ouvre le formulaire de la
  * fiche, que l'on fait alors défiler jusqu'à la vue.
  */
-function QuickVerdict({ d, busy, onValidate, onCorrect, onReject }) {
+interface QuickVerdictProps {
+  d: Pick<ViewDetection, "status">;
+  busy: boolean;
+  onValidate: () => void;
+  onCorrect: () => void;
+  onReject: () => void;
+}
+
+function QuickVerdict({ d, busy, onValidate, onCorrect, onReject }: QuickVerdictProps) {
   const validated = d.status === "validated" || d.status === "added";
   const rejected = d.status === "rejected";
   return (
@@ -70,11 +92,24 @@ function QuickVerdict({ d, busy, onValidate, onCorrect, onReject }) {
   );
 }
 
-const fdiOptions = (teeth) =>
+const fdiOptions = (teeth: readonly Pick<ViewTooth, "fdi">[]): number[] =>
   [...new Set([...teeth.map((t) => t.fdi), ...[11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28, 31, 32, 33, 34, 35, 36, 37, 38, 41, 42, 43, 44, 45, 46, 47, 48]])].sort((a, b) => a - b);
 
 /** Formulaire type + dent (ajout ou correction). */
-function TypeToothFields({ prefix, label, fdi, teeth, onChange }) {
+/** Type et dent choisis dans le formulaire. */
+interface TypeTooth {
+  label: string;
+  fdi: number | null;
+}
+
+interface TypeToothFieldsProps extends TypeTooth {
+  /** Préfixe des identifiants des champs. */
+  prefix: string;
+  teeth: readonly Pick<ViewTooth, "fdi">[];
+  onChange: (patch: Partial<TypeTooth>) => void;
+}
+
+function TypeToothFields({ prefix, label, fdi, teeth, onChange }: TypeToothFieldsProps) {
   const labels = useAnomalyLabels();
   return (
     <div className="two">
@@ -102,8 +137,21 @@ function TypeToothFields({ prefix, label, fdi, teeth, onChange }) {
   );
 }
 
-function NewDetection({ near, teeth, onCancel, onSave, busy }) {
-  const [form, setForm] = useState({ label: "caries", fdi: near, note: "" });
+interface NewDetectionForm extends TypeTooth {
+  note: string;
+}
+
+interface NewDetectionProps {
+  /** Dent la plus proche du cadre tracé. */
+  near: number;
+  teeth: readonly Pick<ViewTooth, "fdi">[];
+  onCancel: () => void;
+  onSave: (form: NewDetectionForm) => void;
+  busy: boolean;
+}
+
+function NewDetection({ near, teeth, onCancel, onSave, busy }: NewDetectionProps) {
+  const [form, setForm] = useState<NewDetectionForm>({ label: "caries", fdi: near, note: "" });
   useEffect(() => setForm((f) => ({ ...f, fdi: near })), [near]);
   return (
     <>
@@ -136,7 +184,15 @@ function NewDetection({ near, teeth, onCancel, onSave, busy }) {
  * détail de la détection sélectionnée et actions de revue. L'état vient de
  * l'espace de lecture (store) ; `actions` : gestes de relecture.
  */
-export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
+export interface DetectionsPaneProps {
+  vm: AnalysisViewModel;
+  /** Gestes de relecture (session de relecture de la page). */
+  actions: ReviewActions;
+  canReview: boolean;
+  reviewerName?: string;
+}
+
+export function DetectionsPane({ vm, actions, canReview, reviewerName }: DetectionsPaneProps) {
   const state = useAnalysisWorkspace(useShallow((s) => ({ ...s.ui, dets: s.dets })));
   const { dets, sel, hover, threshold, thresholds, sort, onlyPending, tooth, quadrant, type, show, mode, closed, autoNext, draft, busy } = state;
   const filters = { tooth, quadrant, type };
@@ -148,8 +204,8 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
   const current = dets.find((d) => d.id === sel);
   const locked = closed || !canReview;
   const [note, setNote] = useState(current?.note ?? "");
-  const noteChanged = Boolean(current) && note.trim() !== (current.note ?? "").trim();
-  const [correction, setCorrection] = useState(null);
+  const noteChanged = Boolean(current) && note.trim() !== (current?.note ?? "").trim();
+  const [correction, setCorrection] = useState<TypeTooth | null>(null);
   useEffect(() => setNote(current?.note ?? ""), [current?.id, current?.note]);
   useEffect(() => {
     if (mode === "correct" && current) setCorrection({ label: current.label, fdi: current.fdi });
@@ -162,7 +218,7 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
   const below = sortDetections(pool.filter((d) => !aboveThreshold(d, seuil)), sort);
   const shown = dets.filter((d) => aboveThreshold(d, seuil)).length;
 
-  const rowProps = (d) => ({
+  const rowProps = (d: ViewDetection): RowProps => ({
     d,
     selected: d.id === sel,
     hovered: d.id === hover,
@@ -173,8 +229,8 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
     reviewerName,
   });
 
-  const detailRef = useRef(null);
-  const quick = (d) =>
+  const detailRef = useRef<HTMLDivElement>(null);
+  const quick = (d: ViewDetection) =>
     d.id === sel && !locked && mode !== "correct" && !(mode === "drawn" && draft) ? (
       <QuickVerdict
         key={`v${d.id}`}
@@ -189,7 +245,7 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
       />
     ) : null;
 
-  let lastFdi = null;
+  let lastFdi: number | null = null;
   const rows = above.map((d) => {
     const header =
       sort === "tooth" && d.fdi !== lastFdi ? (
@@ -197,16 +253,17 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
           <span>
             Dent <b>{d.fdi}</b>
           </span>
-          <span>{d.fdi >= 30 ? "mandibule" : "maxillaire"}</span>
+          <span>{(d.fdi as number) >= 30 ? "mandibule" : "maxillaire"}</span>
         </div>
       ) : null;
     lastFdi = d.fdi;
     return [header, <Row key={d.id} {...rowProps(d)} />, quick(d)];
   });
 
-  let detail;
+  let detail: JSX.Element;
   if (mode === "drawn" && draft) {
-    detail = <NewDetection near={state.nearTooth} teeth={vm.teeth} onCancel={actions.cancelDraw} onSave={actions.saveNew} busy={busy} />;
+    // `nearTooth` est posé avec le mode « drawn » (fin du tracé).
+    detail = <NewDetection near={state.nearTooth as number} teeth={vm.teeth} onCancel={actions.cancelDraw} onSave={actions.saveNew} busy={busy} />;
   } else if (!current) {
     detail = (
       <p className="empty-sel">
@@ -282,7 +339,7 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
               <Icon name="move" />
               <span>Faites glisser le cadre pour le déplacer, la poignée en bas à droite pour le redimensionner.</span>
             </p>
-            <TypeToothFields prefix="c" label={correction.label} fdi={correction.fdi} teeth={vm.teeth} onChange={(patch) => setCorrection((c) => ({ ...c, ...patch }))} />
+            <TypeToothFields prefix="c" label={correction.label} fdi={correction.fdi} teeth={vm.teeth} onChange={(patch) => setCorrection((c) => ({ ...(c as TypeTooth), ...patch }))} />
             <div className="two">
               <button type="button" className="vbtn outline" onClick={actions.cancelCorrect}>
                 Annuler
@@ -325,7 +382,7 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
             {current.status !== "pending" ? (
               <button type="button" className="vbtn outline" style={{ justifySelf: "start" }} disabled={busy} title="Annuler le dernier verdict (U)" onClick={actions.undo}>
                 <Icon name="refresh" />
-                {current.source === "user" && current.history?.filter((h) => !h.cancelledAt).length <= 1 ? "Retirer cette détection" : "Annuler le dernier verdict"}
+                {current.source === "user" && (current.history?.filter((h) => !h.cancelledAt).length as number) <= 1 ? "Retirer cette détection" : "Annuler le dernier verdict"}
               </button>
             ) : null}
             <label className="note-ro" style={{ cursor: "pointer", alignItems: "center" }}>
@@ -422,7 +479,7 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
       {summary.total ? <AnomalySummary summary={summary} filters={filters} onFilter={actions.setFilters} /> : null}
       <div className="list-tools">
         <label htmlFor="sort">Trier</label>
-        <select id="sort" value={sort} onChange={(e) => actions.setSort(e.target.value)}>
+        <select id="sort" value={sort} onChange={(e) => actions.setSort(e.target.value as DetectionSort)}>
           <option value="tooth">par dent</option>
           <option value="conf">par confiance</option>
           <option value="status">par statut</option>

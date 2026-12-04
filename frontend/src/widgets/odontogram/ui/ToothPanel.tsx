@@ -1,5 +1,6 @@
 import { useShallow } from "zustand/react/shallow";
 
+import type { AnalysisViewModel } from "@/entities/analysis";
 import { useAnalysisWorkspace } from "@/entities/analysis";
 
 import { useToothActions, useToothStates } from "../model/use-teeth";
@@ -9,7 +10,14 @@ import { ToothCard } from "./ToothCard";
  * Fiche de la dent filtrée (au-dessus de la liste des détections) : ses
  * anomalies et les gestes de numérotation. Rien sans dent filtrée.
  */
-export function ToothPanel({ vm, canReview, onSelectAnomaly, reload }) {
+export interface ToothPanelProps {
+  vm: AnalysisViewModel | null | undefined;
+  canReview: boolean;
+  onSelectAnomaly: (detectionId: string) => void;
+  reload: () => void;
+}
+
+export function ToothPanel({ vm, canReview, onSelectAnomaly, reload }: ToothPanelProps) {
   const states = useToothStates(vm);
   const { tooth, closed, busy, patch } = useAnalysisWorkspace(
     useShallow((s) => ({ tooth: s.ui.tooth, closed: s.ui.closed, busy: s.ui.busy, patch: s.patch })),

@@ -1,12 +1,18 @@
+import type { AbsentTooth, ViewTooth } from "@/entities/analysis";
 import { REVIEW_STATUS, TypeMark, detectionType, typeTooltip } from "@/entities/detection";
+import type { ReviewStatusInfo } from "@/entities/detection";
 import { Icon } from "@/shared/ui";
 
 import { ToothState, toothKind } from "../model/odontogram";
+import type { ToothStateEntry } from "../model/odontogram";
 
-const ARCADE = (fdi) => (fdi < 30 ? "maxillaire" : "mandibule");
-const COTE = (fdi) => ([1, 4].includes(Math.floor(fdi / 10)) ? "droite du patient" : "gauche du patient");
+const ARCADE = (fdi: number): string => (fdi < 30 ? "maxillaire" : "mandibule");
+const COTE = (fdi: number): string => ([1, 4].includes(Math.floor(fdi / 10)) ? "droite du patient" : "gauche du patient");
 
-const ETAT = {
+/** Statut de relecture lu avec une chaîne quelconque (statut inconnu : `undefined`). */
+const STATUT: Readonly<Partial<Record<string, ReviewStatusInfo>>> = REVIEW_STATUS;
+
+const ETAT: Readonly<Record<ToothState, string>> = {
   [ToothState.PRESENT]: "Détectée, aucune anomalie proposée.",
   [ToothState.ANOMALY]: "Détectée, porteuse d'anomalie.",
   [ToothState.ABSENT]: "Déclarée absente par le praticien.",
@@ -19,7 +25,19 @@ const ETAT = {
  * appris, numéro proposé s'il a été corrigé, incohérences signalées,
  * anomalies rattachées ; et les actions du praticien.
  */
-export function ToothCard({ s, absentInfo, canEdit, onRenumber, onRejectTooth, onDeclareAbsent, onWithdrawAbsent, onSelectAnomaly, onClose }) {
+export interface ToothCardProps {
+  s: ToothStateEntry;
+  absentInfo: AbsentTooth | undefined;
+  canEdit: boolean;
+  onRenumber: (t: ViewTooth) => void;
+  onRejectTooth: (t: ViewTooth) => void;
+  onDeclareAbsent: (fdi: number) => void;
+  onWithdrawAbsent: (fdi: number) => void;
+  onSelectAnomaly: (detectionId: string) => void;
+  onClose: () => void;
+}
+
+export function ToothCard({ s, absentInfo, canEdit, onRenumber, onRejectTooth, onDeclareAbsent, onWithdrawAbsent, onSelectAnomaly, onClose }: ToothCardProps) {
   return (
     <section className="tooth-card" aria-labelledby="fiche-dent-titre" data-fdi={s.fdi}>
       <div className="tc-head">
@@ -93,7 +111,7 @@ export function ToothCard({ s, absentInfo, canEdit, onRenumber, onRejectTooth, o
                 <button type="button" className="linkish" onClick={() => onSelectAnomaly(d.id)} title={typeTooltip(d.label)}>
                   <TypeMark label={d.label} />
                   {detectionType(d.label).label}
-                  {d.confidence != null ? ` · ${d.confidence} %` : ""} · {REVIEW_STATUS[d.status]?.label ?? d.status}
+                  {d.confidence != null ? ` · ${d.confidence} %` : ""} · {STATUT[d.status]?.label ?? d.status}
                 </button>
               </li>
             ))}

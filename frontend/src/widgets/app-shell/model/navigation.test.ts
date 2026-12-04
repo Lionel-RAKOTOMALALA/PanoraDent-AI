@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 
+import type { PermissionCode } from "@/entities/session";
+
 import { NAVIGATION, visibleNavigation } from "./navigation";
 
 /** Permissions des rôles système (cf. backend/app/permissions.py). */
-const PRATICIEN = ["analysis:create", "analysis:read", "analysis:delete", "detection:review", "report:generate", "model:read", "assistant:use"];
-const LECTEUR = ["analysis:read", "model:read"];
-const ADMIN = [...PRATICIEN, "analysis:reopen", "model:manage", "user:manage", "role:manage", "cabinet:manage", "document:manage"];
+const PRATICIEN: PermissionCode[] = ["analysis:create", "analysis:read", "analysis:delete", "detection:review", "report:generate", "model:read", "assistant:use"];
+const LECTEUR: PermissionCode[] = ["analysis:read", "model:read"];
+const ADMIN: PermissionCode[] = [...PRATICIEN, "analysis:reopen", "model:manage", "user:manage", "role:manage", "cabinet:manage", "document:manage"];
 
-const pour = (perms) => {
-  const can = (p) => perms.includes(p);
+const pour = (perms: readonly PermissionCode[]) => {
+  const can = (p: PermissionCode) => perms.includes(p);
   return visibleNavigation(can, (list) => list.some(can));
 };
 

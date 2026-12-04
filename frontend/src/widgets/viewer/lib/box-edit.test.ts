@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { Box } from "@/entities/detection";
 import { toFractionBox } from "@/entities/detection";
 
 import { boxFromPoints, moveBox, resizeBox } from "./geometry";
@@ -7,7 +8,7 @@ import { boxFromPoints, moveBox, resizeBox } from "./geometry";
 const W = 2000;
 const H = 1000;
 const b = { x: 100, y: 100, w: 200, h: 100 };
-const inside = (r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= W + 1e-9 && r.y + r.h <= H + 1e-9;
+const inside = (r: Box): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= W + 1e-9 && r.y + r.h <= H + 1e-9;
 
 describe("édition des cadres : toujours dans l'image", () => {
   it("déplacement libre à l'intérieur", () => {

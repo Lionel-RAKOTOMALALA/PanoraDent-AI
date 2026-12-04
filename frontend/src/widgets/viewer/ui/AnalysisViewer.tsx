@@ -1,11 +1,15 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 
+import type { AnalysisViewModel, ViewDetection } from "@/entities/analysis";
 import { isVisible, useAnalysisWorkspace } from "@/entities/analysis";
+import type { Box } from "@/entities/detection";
 import { downloadBlob } from "@/shared/lib";
 
 import { buildAnnotations, exportFileName } from "../lib/export-png";
 import { Viewer } from "./Viewer";
+import type { ViewerHandle } from "./Viewer";
 
 /**
  * Visionneuse de l'analyse ouverte, branchée sur l'espace de lecture (store) :
@@ -13,8 +17,31 @@ import { Viewer } from "./Viewer";
  * Les gestes qui touchent à la relecture (sélection, clic sur une dent, fin
  * d'un tracé) viennent de la page. La référence expose zoom, cadrage et centrage.
  */
-export const AnalysisViewer = forwardRef(function AnalysisViewer({ vm, canReview, onSelect, onPickTooth, onDrawEnd, loading, error, onRetry, children }, ref) {
-  const inner = useRef(null);
+export interface AnalysisViewerHandle {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  fit: () => void;
+  /** Centre la vue sur un cadre (pixels de l'image), si l'image est zoomée. */
+  centerOn: (box: Box | null | undefined) => void;
+}
+
+export interface AnalysisViewerProps {
+  vm: AnalysisViewModel | null | undefined;
+  canReview: boolean;
+  onSelect: (detectionId: string) => void;
+  onPickTooth?: (fdi: number) => void;
+  onDrawEnd: () => void;
+  loading?: boolean;
+  error?: { message: string } | null;
+  onRetry?: () => void;
+  children?: ReactNode;
+}
+
+export const AnalysisViewer = forwardRef<AnalysisViewerHandle, AnalysisViewerProps>(function AnalysisViewer(
+  { vm, canReview, onSelect, onPickTooth, onDrawEnd, loading, error, onRetry, children },
+  ref,
+) {
+  const inner = useRef<ViewerHandle>(null);
   useImperativeHandle(
     ref,
     () => ({
@@ -37,18 +64,20 @@ export const AnalysisViewer = forwardRef(function AnalysisViewer({ vm, canReview
     })),
   );
   const [exporting, setExporting] = useState(false);
-  const visible = (d) => isVisible(d, ui);
+  const visible = (d: ViewDetection): boolean => isVisible(d, ui);
   const current = dets.find((d) => d.id === ui.sel);
 
   const exportPng = async () => {
     if (!vm || exporting) return;
     setExporting(true);
     try {
-      const blob = await inner.current.exportPng(buildAnnotations(vm, dets, { visible, show: ui.show }));
+      const viewer = inner.current;
+      if (!viewer) throw new Error("Export impossible.");
+      const blob = await viewer.exportPng(buildAnnotations(vm, dets, { visible, show: ui.show }));
       downloadBlob(blob, exportFileName(vm));
       showToast("Image annotée exportée (PNG).");
     } catch (cause) {
-      showToast(cause.message || "Export impossible.");
+      showToast((cause instanceof Error && cause.message) || "Export impossible.");
     } finally {
       setExporting(false);
     }

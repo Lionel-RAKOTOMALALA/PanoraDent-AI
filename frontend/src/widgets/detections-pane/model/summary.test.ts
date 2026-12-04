@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { TYPES_BY_URGENCY, anomalySummary, filtersText, matchesFilters, quadrantOf } from "./summary";
+import type { ListFilters } from "./summary";
 
-const det = (id, label, fdi, confidence = 80, status = "pending") => ({ id, label, fdi, confidence, status });
+const det = (id: string, label: string, fdi: number | null, confidence: number | null = 80, status = "pending") => ({ id, label, fdi, confidence, status });
 
 const dets = [
   det("a", "caries", 16),
@@ -17,10 +18,10 @@ const dets = [
 describe("résumé des anomalies", () => {
   it("compte par type et par quadrant les anomalies retenues", () => {
     const s = anomalySummary(dets, { threshold: 50 });
-    const row = (label) => s.rows.find((r) => r.label === label);
+    const row = (label: string) => s.rows.find((r) => r.label === label);
     expect(row("caries")).toEqual({ label: "caries", counts: { 1: 1, 2: 1, 3: 0, 4: 0 }, unnumbered: 1, total: 3 });
-    expect(row("deep_caries").counts[4]).toBe(1);
-    expect(row("impacted_tooth").total).toBe(0);
+    expect(row("deep_caries")?.counts[4]).toBe(1);
+    expect(row("impacted_tooth")?.total).toBe(0);
     expect(s.byQuadrant).toEqual({ 1: 1, 2: 1, 3: 0, 4: 2 });
     expect(s).toMatchObject({ total: 5, unnumbered: 1, pending: 3 });
   });
@@ -36,7 +37,7 @@ describe("résumé des anomalies", () => {
 
 describe("filtres de la liste", () => {
   it("quadrant, dent et type se cumulent", () => {
-    const ids = (f) => dets.filter((d) => matchesFilters(d, f)).map((d) => d.id);
+    const ids = (f: ListFilters) => dets.filter((d) => matchesFilters(d, f)).map((d) => d.id);
     expect(ids({ quadrant: 4 })).toEqual(["d", "e"]);
     expect(ids({ quadrant: 4, type: "deep_caries" })).toEqual(["d"]);
     expect(ids({ tooth: 26 })).toEqual(["b"]);

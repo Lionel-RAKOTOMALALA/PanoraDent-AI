@@ -5,31 +5,40 @@
  * repère de l'image (SVG `viewBox`), donc subissent la même transformation
  * que l'image : ils restent alignés quel que soit le zoom.
  */
+import type { Box, Point } from "@/entities/detection";
+
+/** Cadrage de la scène : zoom, translation et largeur d'affichage de l'image. */
+export interface ViewState {
+  zoom: number;
+  tx: number;
+  ty: number;
+  base: number;
+}
 
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 8;
 
 /** Point de l'image → point de l'écran (relatif à la scène). */
-export function imageToScreen(p, view, W) {
+export function imageToScreen(p: Point, view: ViewState, W: number): Point {
   const k = (view.base / W) * view.zoom;
   return { x: view.tx + p.x * k, y: view.ty + p.y * k };
 }
 
 /** Point de l'écran (relatif à la scène) → point de l'image. */
-export function screenToImage(p, view, W) {
+export function screenToImage(p: Point, view: ViewState, W: number): Point {
   const k = (view.base / W) * view.zoom;
   return { x: (p.x - view.tx) / k, y: (p.y - view.ty) / k };
 }
 
 /** Cadre de l'image → rectangle à l'écran. */
-export function boxToScreen(box, view, W) {
+export function boxToScreen(box: Box, view: ViewState, W: number): Box {
   const a = imageToScreen({ x: box.x, y: box.y }, view, W);
   const k = (view.base / W) * view.zoom;
   return { x: a.x, y: a.y, w: box.w * k, h: box.h * k };
 }
 
 /** Zoom de `factor` autour du point d'écran (x, y), qui reste immobile. */
-export function zoomAround(view, factor, x, y) {
+export function zoomAround(view: ViewState, factor: number, x: number, y: number): ViewState {
   const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, view.zoom * factor));
   const r = zoom / view.zoom;
   return { ...view, zoom, tx: x - (x - view.tx) * r, ty: y - (y - view.ty) * r };
@@ -38,7 +47,7 @@ export function zoomAround(view, factor, x, y) {
 /* ---------- Édition des cadres (pixels de l'image), toujours dans l'image ---------- */
 
 /** Déplace un cadre sans le faire sortir de l'image (W × H). */
-export function moveBox(b, dx, dy, W, H) {
+export function moveBox<B extends Box>(b: B, dx: number, dy: number, W: number, H: number): B {
   return { ...b, x: Math.min(Math.max(b.x + dx, 0), W - b.w), y: Math.min(Math.max(b.y + dy, 0), H - b.h) };
 }
 
@@ -46,7 +55,7 @@ export function moveBox(b, dx, dy, W, H) {
  * Redimensionne par un coin (`tl`, `tr`, `bl`, `br`) : le coin opposé reste
  * fixe, le coin tiré est borné à l'image et le cadre garde `min` de côté.
  */
-export function resizeBox(b, corner, dx, dy, W, H, min) {
+export function resizeBox<B extends Box>(b: B, corner: string, dx: number, dy: number, W: number, H: number, min: number): B {
   let x0 = b.x;
   let y0 = b.y;
   let x1 = b.x + b.w;
@@ -59,9 +68,9 @@ export function resizeBox(b, corner, dx, dy, W, H, min) {
 }
 
 /** Cadre tracé entre deux points, borné à l'image. */
-export function boxFromPoints(a, b, W, H) {
-  const cx = (v) => Math.min(Math.max(v, 0), W);
-  const cy = (v) => Math.min(Math.max(v, 0), H);
+export function boxFromPoints(a: Point, b: Point, W: number, H: number): Box {
+  const cx = (v: number): number => Math.min(Math.max(v, 0), W);
+  const cy = (v: number): number => Math.min(Math.max(v, 0), H);
   const x0 = cx(Math.min(a.x, b.x));
   const y0 = cy(Math.min(a.y, b.y));
   return { x: x0, y: y0, w: cx(Math.max(a.x, b.x)) - x0, h: cy(Math.max(a.y, b.y)) - y0 };

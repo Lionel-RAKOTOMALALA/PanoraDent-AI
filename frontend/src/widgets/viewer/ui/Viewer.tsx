@@ -1,11 +1,66 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
+import type { AnalysisViewModel, LayerVisibility, ReviewMode, ViewDetection } from "@/entities/analysis";
 import { isDashed, pct } from "@/entities/analysis";
+import type { Box, DetectionLabel, Point } from "@/entities/detection";
 import { DETECTION_TYPES, SimulatedPanoImage, detectionType, typeTooltip, useAnomalyLabels } from "@/entities/detection";
 import { Icon } from "@/shared/ui";
 
 import { renderAnnotatedPng } from "../lib/export-png";
+import type { AnnotationShape } from "../lib/export-png";
 import { boxFromPoints, moveBox, resizeBox, screenToImage, zoomAround } from "../lib/geometry";
+import type { ViewState } from "../lib/geometry";
+
+/** Ce que la référence de la visionneuse expose. */
+export interface ViewerHandle {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  fit: () => void;
+  exportPng: (shapes: readonly AnnotationShape[]) => Promise<Blob>;
+  centerOn: (box: Box | null | undefined) => void;
+}
+
+export interface ViewerProps {
+  vm: AnalysisViewModel | null | undefined;
+  dets: ViewDetection[];
+  visible: (d: ViewDetection) => boolean;
+  show: LayerVisibility;
+  onToggleLayer: (k: string) => void;
+  onToggleAll: () => void;
+  onExport: () => void;
+  exporting: boolean;
+  sel: string | null;
+  hover: string | null;
+  onHover: (id: string | null) => void;
+  onSelect: (detectionId: string) => void;
+  mode: ReviewMode | null;
+  /** Cadre en cours de tracé (pixels de l'image). */
+  draft: Box | null;
+  onDraft: (draft: Box) => void;
+  onDrawEnd: () => void;
+  onBoxChange: (detectionId: string, box: Box) => void;
+  focusTooth?: number | null;
+  onPickTooth?: (fdi: number) => void;
+  canReview?: boolean;
+  hint: string;
+  panelClosed: boolean;
+  onTogglePanel: () => void;
+  loading?: boolean;
+  error?: { message: string } | null;
+  onRetry?: () => void;
+  children?: ReactNode;
+}
+
+/** Geste en cours sur la scène. */
+type DragState =
+  | { kind: "draw"; x0: number; y0: number }
+  | { kind: "move" | "resize"; corner: string | undefined; p0: Point; b0: Box }
+  | { kind: "pan"; x: number; y: number; tx: number; ty: number };
+
+/** Élément porteur de `selector` sous le pointeur (cadre, poignée). */
+const closestWith = (target: EventTarget, selector: string): HTMLElement | SVGElement | null =>
+  target instanceof Element ? target.closest<HTMLElement | SVGElement>(selector) : null;
 
 /**
  * Visionneuse : barre d'outils, scène zoomable (molette, glisser), réglages
@@ -13,30 +68,30 @@ import { boxFromPoints, moveBox, resizeBox, screenToImage, zoomAround } from "..
  * Les tailles de trait et d'étiquette sont exprimées pour une image de 1200 px
  * de large, puis mises à l'échelle de l'image réelle.
  */
-export const Viewer = forwardRef(function Viewer(
+export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
   { vm, dets, visible, show, onToggleLayer, onToggleAll, onExport, exporting, sel, hover, onHover, onSelect, mode, draft, onDraft, onDrawEnd, onBoxChange, focusTooth, onPickTooth, canReview = true, hint, panelClosed, onTogglePanel, loading, error, onRetry, children },
   ref,
 ) {
   // Couches proposées : les dents, et les anomalies que sait produire le modèle de cette analyse.
-  const LAYERS = ["tooth", ...useAnomalyLabels()];
-  const stageRef = useRef(null);
-  const wsRef = useRef(null);
-  const imageSvgRef = useRef(null);
+  const LAYERS: DetectionLabel[] = ["tooth", ...useAnomalyLabels()];
+  const stageRef = useRef<HTMLDivElement>(null);
+  const wsRef = useRef<HTMLDivElement>(null);
+  const imageSvgRef = useRef<SVGSVGElement>(null);
   const ratio = vm ? vm.width / vm.height : 2;
   const W = vm?.width ?? 1200;
   const H = vm?.height ?? 600;
   const unit = W / 1200;
-  const [view, setView] = useState({ zoom: 1, tx: 0, ty: 0, base: 800 });
+  const [view, setView] = useState<ViewState>({ zoom: 1, tx: 0, ty: 0, base: 800 });
   const [adjust, setAdjust] = useState({ open: false, bright: 100, contrast: 100, invert: false });
   const [panning, setPanning] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => setImageFailed(false), [vm?.imageUrl]);
-  const drag = useRef(null);
+  const drag = useRef<DragState | null>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
 
   const layout = useCallback(
-    (reset) => {
+    (reset: boolean) => {
       const stage = stageRef.current;
       if (!stage) return;
       const r = stage.getBoundingClientRect();
@@ -61,8 +116,10 @@ export const Viewer = forwardRef(function Viewer(
     return () => document.removeEventListener("fullscreenchange", onFull);
   }, [layout]);
 
-  const zoomAt = useCallback((factor, px, py) => {
-    const r = stageRef.current.getBoundingClientRect();
+  const zoomAt = useCallback((factor: number, px?: number, py?: number) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const r = stage.getBoundingClientRect();
     const x = px ?? r.width / 2;
     const y = py ?? r.height / 2;
     setView((v) => zoomAround(v, factor, x, y));
@@ -72,7 +129,7 @@ export const Viewer = forwardRef(function Viewer(
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return undefined;
-    const onWheel = (e) => {
+    const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const r = stage.getBoundingClientRect();
       zoomAt(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - r.left, e.clientY - r.top);
@@ -83,61 +140,65 @@ export const Viewer = forwardRef(function Viewer(
 
   const imageFilter = `brightness(${adjust.bright / 100}) contrast(${adjust.contrast / 100})${adjust.invert ? " invert(1)" : ""}`;
 
-  useImperativeHandle(ref, () => ({
+  useImperativeHandle(ref, (): ViewerHandle => ({
     zoomIn: () => zoomAt(1.25),
     zoomOut: () => zoomAt(0.8),
     fit: () => layout(true),
     /** PNG de l'image annotée, réglages de luminosité et contraste compris. */
     exportPng(shapes) {
+      if (!vm) return Promise.reject(new Error("Export impossible."));
       const source = vm.demo ? imageSvgRef.current : vm.imageUrl;
       return renderAnnotatedPng(vm, shapes, { source, filter: imageFilter });
     },
     /** Centre la vue sur un cadre (si l'image est zoomée). */
     centerOn(box) {
       const v = viewRef.current;
-      if (v.zoom <= 1.2 || !box) return;
-      const r = stageRef.current.getBoundingClientRect();
+      const stage = stageRef.current;
+      if (v.zoom <= 1.2 || !box || !stage) return;
+      const r = stage.getBoundingClientRect();
       const k = v.base / W;
       setView({ ...v, tx: r.width / 2 - (box.x + box.w / 2) * k * v.zoom, ty: r.height / 2 - (box.y + box.h / 2) * k * v.zoom });
     },
   }));
 
-  const toImg = (e) => {
-    const r = stageRef.current.getBoundingClientRect();
+  // Gestionnaires posés sur la scène elle-même : elle est montée quand ils s'exécutent.
+  const toImg = (e: ReactPointerEvent<HTMLDivElement>): Point => {
+    const r = stageRef.current!.getBoundingClientRect();
     return screenToImage({ x: e.clientX - r.left, y: e.clientY - r.top }, view, W);
   };
 
-  const onPointerDown = (e) => {
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    const hit = e.target.closest("[data-det]");
-    const handle = e.target.closest("[data-handle]");
+    const hit = closestWith(e.target, "[data-det]");
+    const handle = closestWith(e.target, "[data-handle]");
     const p = toImg(e);
+    const stage = stageRef.current!;
     if (mode === "draw") {
       drag.current = { kind: "draw", x0: p.x, y0: p.y };
       onDraft({ x: p.x, y: p.y, w: 0, h: 0 });
-      stageRef.current.setPointerCapture(e.pointerId);
+      stage.setPointerCapture(e.pointerId);
       return;
     }
     const current = dets.find((d) => d.id === sel);
     if (mode === "correct" && current && (handle || hit?.dataset.det === sel)) {
       drag.current = { kind: handle ? "resize" : "move", corner: handle?.dataset.handle, p0: p, b0: { ...current.box } };
-      stageRef.current.setPointerCapture(e.pointerId);
+      stage.setPointerCapture(e.pointerId);
       return;
     }
     if (hit) {
-      onSelect(hit.dataset.det);
+      onSelect(hit.dataset.det!); // présent : sélecteur [data-det]
       return;
     }
     drag.current = { kind: "pan", x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
     setPanning(true);
-    stageRef.current.setPointerCapture(e.pointerId);
+    stage.setPointerCapture(e.pointerId);
   };
 
-  const onPointerMove = (e) => {
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) {
-      const h = e.target.closest("[data-det]");
-      const id = h ? h.dataset.det : null;
+      const h = closestWith(e.target, "[data-det]");
+      const id = h ? h.dataset.det ?? null : null;
       if (id !== hover) onHover(id);
       return;
     }
@@ -152,7 +213,7 @@ export const Viewer = forwardRef(function Viewer(
       // Cadre toujours contenu dans l'image : il part ensuite en fractions bornées à [0, 1].
       const dx = p.x - d.p0.x;
       const dy = p.y - d.p0.y;
-      onBoxChange(sel, d.kind === "move" ? moveBox(d.b0, dx, dy, W, H) : resizeBox(d.b0, d.corner ?? "br", dx, dy, W, H, 14 * unit));
+      if (sel != null) onBoxChange(sel, d.kind === "move" ? moveBox(d.b0, dx, dy, W, H) : resizeBox(d.b0, d.corner ?? "br", dx, dy, W, H, 14 * unit));
     }
   };
 
@@ -164,8 +225,8 @@ export const Viewer = forwardRef(function Viewer(
 
   /* ---------- Cadres ---------- */
   const fs = (17 * unit) / view.zoom ** 0.75;
-  const placed = [];
-  const ordered = dets.filter(visible).sort((a, b) => (a.id === sel) - (b.id === sel));
+  const placed: Box[] = [];
+  const ordered = dets.filter(visible).sort((a, b) => Number(a.id === sel) - Number(b.id === sel));
   const allHidden = LAYERS.every((k) => !show[k]);
 
   return (
@@ -351,7 +412,7 @@ export const Viewer = forwardRef(function Viewer(
                 let lyy = b.y - th - 3 * unit;
                 if (lyy < 2 * unit) lyy = b.y + b.h + 3 * unit;
                 if (lx + tw > W - 2 * unit) lx = W - 2 * unit - tw;
-                const hit = (y) => placed.some((p) => lx < p.x + p.w && lx + tw > p.x && y < p.y + p.h && y + th > p.y);
+                const hit = (y: number): boolean => placed.some((p) => lx < p.x + p.w && lx + tw > p.x && y < p.y + p.h && y + th > p.y);
                 if (hit(lyy)) {
                   const below = b.y + b.h + 3 * unit;
                   lyy = hit(below) ? lyy : below;
@@ -394,12 +455,12 @@ export const Viewer = forwardRef(function Viewer(
                       {text}
                     </text>
                     {selected && mode === "correct"
-                      ? [
+                      ? ([
                           ["tl", b.x, b.y, "nwse-resize"],
                           ["tr", b.x + b.w, b.y, "nesw-resize"],
                           ["bl", b.x, b.y + b.h, "nesw-resize"],
                           ["br", b.x + b.w, b.y + b.h, "nwse-resize"],
-                        ].map(([corner, cx, cy, cursor]) => (
+                        ] as const).map(([corner, cx, cy, cursor]) => (
                           <circle
                             key={corner}
                             cx={cx}
@@ -421,7 +482,7 @@ export const Viewer = forwardRef(function Viewer(
                 // Détection corrigée sélectionnée : cadre proposé à l'origine, en fantôme.
                 const c = dets.find((d) => d.id === sel);
                 const o = c?.status === "corrected" ? c.proposal?.box : null;
-                if (!o || (o.x === c.box.x && o.y === c.box.y && o.w === c.box.w && o.h === c.box.h)) return null;
+                if (!c || !o || (o.x === c.box.x && o.y === c.box.y && o.w === c.box.w && o.h === c.box.h)) return null;
                 return (
                   <rect
                     data-testid="cadre-origine"

@@ -7,7 +7,33 @@
  * et l'état sont annoncés aux lecteurs d'écran.
  */
 
+import type { AbsentTooth, Incoherence, ViewDetection, ViewTooth } from "@/entities/analysis";
 import { ANOMALY_LABELS, detectionType, markPath } from "@/entities/detection";
+
+/** Famille de dent (dessin du schéma, fiche). */
+export type ToothKind = "molaire" | "prémolaire" | "canine" | "incisive";
+
+/** Place fixe d'une dent dans le schéma (unités du viewBox). */
+export interface ToothPosition {
+  fdi: number;
+  col: number;
+  upper: boolean;
+  cx: number;
+  cy: number;
+}
+
+/** Ce que le schéma lit d'une détection de dent. */
+export interface ToothInput {
+  fdi: number;
+  doubtful?: boolean;
+}
+
+/** Ce que le schéma lit d'une anomalie. */
+export interface AnomalyInput {
+  fdi: number | null;
+  label: string;
+  status: string;
+}
 
 /** Ordre d'affichage, face au patient : sa droite à gauche du schéma. */
 export const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
@@ -17,7 +43,7 @@ const PAS = 40; // largeur d'une colonne, en unités du viewBox
 export const VIEWBOX = { width: UPPER.length * PAS, height: 176 };
 
 /** Famille de dent selon son rang : sert au dessin (racines, largeur). */
-export function toothKind(fdi) {
+export function toothKind(fdi: number): ToothKind {
   const rang = fdi % 10;
   if (rang >= 6) return "molaire";
   if (rang >= 4) return "prémolaire";
@@ -26,7 +52,7 @@ export function toothKind(fdi) {
 }
 
 /** Position fixe de chaque dent : colonne, arcade, centre. */
-export const POSITIONS = Object.fromEntries(
+export const POSITIONS: Readonly<Record<number, ToothPosition>> = Object.fromEntries(
   [UPPER, LOWER].flatMap((arcade, ligne) =>
     arcade.map((fdi, col) => [fdi, { fdi, col, upper: ligne === 0, cx: col * PAS + PAS / 2, cy: ligne === 0 ? 44 : 132 }]),
   ),
@@ -37,9 +63,33 @@ export const ToothState = {
   ANOMALY: "anomaly", // détectée, porteuse d'au moins une anomalie retenue
   ABSENT: "absent", // déclarée absente par le praticien
   UNDETECTED: "undetected", // ni détectée, ni déclarée : à vérifier sur le cliché
-};
+} as const;
 
-const STATE_TEXT = {
+/** État d'une dent du schéma. */
+export type ToothState = (typeof ToothState)[keyof typeof ToothState];
+
+/** État calculé d'une dent (`toothStates`). */
+export interface ToothStateEntry<T extends ToothInput = ViewTooth, D extends AnomalyInput = ViewDetection> {
+  fdi: number;
+  state: ToothState;
+  detections: T[];
+  anomalies: D[];
+  doubtful: boolean;
+  issues: Incoherence[];
+  reviewed: boolean;
+}
+
+/** États des trente-deux dents, par numéro FDI. */
+export type ToothStates<T extends ToothInput = ViewTooth, D extends AnomalyInput = ViewDetection> = Record<number, ToothStateEntry<T, D>>;
+
+export interface ToothStatesInput<T extends ToothInput, D extends AnomalyInput> {
+  teeth?: readonly T[];
+  dets?: readonly D[];
+  absentTeeth?: readonly (number | Pick<AbsentTooth, "fdi">)[];
+  incoherences?: readonly Incoherence[];
+}
+
+const STATE_TEXT: Readonly<Record<ToothState, string>> = {
   [ToothState.PRESENT]: "présente, aucune anomalie proposée",
   [ToothState.ANOMALY]: "présente",
   [ToothState.ABSENT]: "déclarée absente",
@@ -53,15 +103,20 @@ const STATE_TEXT = {
  * anomalies (une anomalie rejetée ne marque plus la dent) ; `absentTeeth` :
  * numéros déclarés absents ; `incoherences` : signalements du serveur.
  */
-export function toothStates({ teeth = [], dets = [], absentTeeth = [], incoherences = [] }) {
+export function toothStates<T extends ToothInput = ViewTooth, D extends AnomalyInput = ViewDetection>({
+  teeth = [],
+  dets = [],
+  absentTeeth = [],
+  incoherences = [],
+}: ToothStatesInput<T, D>): ToothStates<T, D> {
   const absent = new Set(absentTeeth.map((a) => (typeof a === "number" ? a : a.fdi)));
-  const signale = new Map();
+  const signale = new Map<number, Incoherence[]>();
   incoherences.forEach((i) => (i.fdi ?? []).forEach((f) => signale.set(f, [...(signale.get(f) ?? []), i])));
   return Object.fromEntries(
     [...UPPER, ...LOWER].map((fdi) => {
       const detections = teeth.filter((t) => t.fdi === fdi);
       const anomalies = dets.filter((d) => d.fdi === fdi && d.status !== "rejected");
-      let state = ToothState.UNDETECTED;
+      let state: ToothState = ToothState.UNDETECTED;
       if (detections.length) state = anomalies.length ? ToothState.ANOMALY : ToothState.PRESENT;
       else if (absent.has(fdi)) state = ToothState.ABSENT;
       const issues = signale.get(fdi) ?? [];
@@ -82,7 +137,10 @@ export function toothStates({ teeth = [], dets = [], absentTeeth = [], incoheren
 }
 
 /** Libellé annoncé par un lecteur d'écran, et infobulle. */
-export function toothLabel(s, typeText = (label) => label) {
+export function toothLabel(
+  s: ToothStateEntry<ToothInput, AnomalyInput>,
+  typeText: (label: string) => string = (label) => label,
+): string {
   const parts = [`Dent ${s.fdi}`, STATE_TEXT[s.state]];
   if (s.state === ToothState.ANOMALY) {
     const pending = s.anomalies.filter((d) => d.status === "pending").length;
@@ -99,7 +157,7 @@ export function toothLabel(s, typeText = (label) => label) {
  * arcade à l'autre, Début / Fin aux extrémités. Renvoie le numéro visé, ou
  * `null` si la touche n'est pas une touche de navigation.
  */
-export function nextTooth(fdi, key) {
+export function nextTooth(fdi: number, key: string): number | null {
   const { col, upper } = POSITIONS[fdi];
   const row = upper ? UPPER : LOWER;
   const other = upper ? LOWER : UPPER;
@@ -133,10 +191,21 @@ const EXPORT = {
  * Schéma autonome en SVG (styles en ligne), pour l'export en image : il ne
  * dépend ni du thème ni des feuilles de style de la page.
  */
-export function toSvgString(states, { title = "Schéma dentaire (FDI)", labels = ANOMALY_LABELS } = {}) {
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+export interface SvgExportOptions {
+  title?: string;
+  /** Classes d'anomalies légendées (par défaut : les quatre). */
+  labels?: readonly string[];
+}
+
+const ENTITES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+
+export function toSvgString(
+  states: Record<number, ToothStateEntry<ToothInput, AnomalyInput>>,
+  { title = "Schéma dentaire (FDI)", labels = ANOMALY_LABELS }: SvgExportOptions = {},
+): string {
+  const esc = (t: unknown): string => String(t).replace(/[&<>"]/g, (c) => ENTITES[c]);
   const h = VIEWBOX.height + 28;
-  const marque = (label, cx, cy, r) => `<path d="${markPath(label, cx, cy, r)}" fill="${detectionType(label).color}" stroke="#0B1220" stroke-width="0.8"/>`;
+  const marque = (label: string, cx: number, cy: number, r: number): string => `<path d="${markPath(label, cx, cy, r)}" fill="${detectionType(label).color}" stroke="#0B1220" stroke-width="0.8"/>`;
   // Légende des marques : forme, abréviation et nom, lisible imprimée en gris.
   const legende = labels.map((label, i) => {
     const x = 8 + i * 150;
@@ -171,6 +240,6 @@ export function toSvgString(states, { title = "Schéma dentaire (FDI)", labels =
 }
 
 /** Nom du fichier exporté : la seule référence anonyme. */
-export function odontogramFileName(ref) {
+export function odontogramFileName(ref: string | null | undefined): string {
   return `odontogramme-${String(ref || "analyse").replace(/[^A-Za-z0-9-]/g, "_")}.png`;
 }

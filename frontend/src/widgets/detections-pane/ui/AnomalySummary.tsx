@@ -1,6 +1,19 @@
 import { TypeMark, anomalyTypology, detectionType, typeTooltip } from "@/entities/detection";
 
 import { QUADRANTS } from "../model/summary";
+import type { AnomalySummaryData } from "../model/summary";
+
+/** Filtre posé par le résumé : un type, un quadrant, ou les deux. */
+export interface SummaryFilter {
+  type: string | null;
+  quadrant: number | null;
+}
+
+export interface AnomalySummaryProps {
+  summary: AnomalySummaryData;
+  filters: SummaryFilter;
+  onFilter: (filter: SummaryFilter) => void;
+}
 
 /**
  * Résumé des anomalies retenues, par type (rangés par urgence) et par
@@ -8,9 +21,9 @@ import { QUADRANTS } from "../model/summary";
  * compte filtre ce type dans ce quadrant, sur un type ou un quadrant filtre
  * toute la ligne ou la colonne ; un second clic retire le filtre.
  */
-export function AnomalySummary({ summary, filters, onFilter }) {
+export function AnomalySummary({ summary, filters, onFilter }: AnomalySummaryProps) {
   const { quadrant, type } = filters;
-  const toggle = (next) => onFilter(next.type === type && next.quadrant === quadrant ? { type: null, quadrant: null } : next);
+  const toggle = (next: SummaryFilter): void => onFilter(next.type === type && next.quadrant === quadrant ? { type: null, quadrant: null } : next);
   return (
     <div className="sumbox">
       <table className="sumtab">
@@ -49,7 +62,7 @@ export function AnomalySummary({ summary, filters, onFilter }) {
                       {detectionType(r.label).abbr}
                     </span>
                     <span className="sr-only">
-                      {name}, urgence indicative : {anomalyTypology(r.label).urgencyText}
+                      {name}, urgence indicative : {anomalyTypology(r.label)?.urgencyText}
                     </span>
                   </button>
                 </th>

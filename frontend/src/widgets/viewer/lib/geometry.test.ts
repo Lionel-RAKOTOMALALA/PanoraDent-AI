@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 
+import type { Box } from "@/entities/detection";
 import { normalizeDetection } from "@/entities/detection";
 
 import { ZOOM_MAX, ZOOM_MIN, boxToScreen, imageToScreen, screenToImage, zoomAround } from "./geometry";
+import type { ViewState } from "./geometry";
 
 const W = 2000;
 const H = 1000;
 const view0 = { zoom: 1, tx: 40, ty: 30, base: 800 };
 
 /** Rectangle à l'écran de la zone d'image couverte par un cadre (via ses deux coins). */
-const imageRegion = (box, view) => {
+const imageRegion = (box: Box, view: ViewState): Box => {
   const a = imageToScreen({ x: box.x, y: box.y }, view, W);
   const b = imageToScreen({ x: box.x + box.w, y: box.y + box.h }, view, W);
   return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
@@ -17,7 +19,7 @@ const imageRegion = (box, view) => {
 
 describe("cadres alignés sur l'image, quel que soit le zoom", () => {
   // Boîte reçue du serveur en fractions, ramenée aux pixels de l'image.
-  const det = normalizeDetection({ id: "d", label: "caries", fdi: 36, confidence: 0.9, x: 0.6, y: 0.4, w: 0.05, h: 0.12 }, { imageWidth: W, imageHeight: H });
+  const det = normalizeDetection({ id: "d", label: "caries", fdi: 36, confidence: 0.9, x: 0.6, y: 0.4, w: 0.05, h: 0.12, source: "model" }, { imageWidth: W, imageHeight: H });
   const box = { x: det.x, y: det.y, w: det.width, h: det.height };
 
   it("fractions → pixels", () => {

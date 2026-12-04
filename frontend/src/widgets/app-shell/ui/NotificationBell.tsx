@@ -12,14 +12,15 @@ import { Icon } from "@/shared/ui";
 export function NotificationBell() {
   const { enabled, items, unread, next, connected, markRead, markAllRead, loadMore } = useNotificationCenter();
   const [open, setOpen] = useState(false);
-  const bellRef = useRef(null);
+  const bellRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return undefined;
-    const onClick = (event) => {
-      if (!event.target.closest(".notif")) setOpen(false);
+    const onClick = (event: MouseEvent) => {
+      // Un clic atteint toujours un élément : `closest` y est disponible.
+      if (!(event.target as Element).closest(".notif")) setOpen(false);
     };
-    const onKey = (event) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setOpen(false);
         bellRef.current?.focus();

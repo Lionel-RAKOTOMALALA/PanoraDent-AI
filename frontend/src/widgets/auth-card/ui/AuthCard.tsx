@@ -1,5 +1,14 @@
 import Head from "next/head";
 import Link from "next/link";
+import type { ReactNode } from "react";
+
+export interface AuthCardProps {
+  /** Titre de l'onglet, avant « · PanoraDent AI ». */
+  docTitle: string;
+  /** Fragments posés sur la photo. */
+  aside?: ReactNode;
+  children?: ReactNode;
+}
 
 /**
  * Gabarit des écrans d'authentification (connexion, mot de passe oublié,
@@ -8,7 +17,7 @@ import Link from "next/link";
  *
  * `aside` : fragments d'interface posés sur la photo (écran de connexion).
  */
-export function AuthCard({ docTitle, aside, children }) {
+export function AuthCard({ docTitle, aside, children }: AuthCardProps) {
   return (
     <div className="v-connexion">
       <Head>

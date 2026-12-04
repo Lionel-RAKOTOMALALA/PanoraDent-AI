@@ -1,14 +1,28 @@
 import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
+
+import type { WorkspaceUi } from "@/entities/analysis";
 
 import { TypeMark, detectionType, markPath, typeTooltip, useAnomalyLabels } from "@/entities/detection";
 import { Icon } from "@/shared/ui";
 
 import { ToothState, VIEWBOX, nextTooth, toothKind, toothLabel } from "../model/odontogram";
+import type { ToothPosition, ToothStateEntry, ToothStates } from "../model/odontogram";
 
-const typeText = (label) => detectionType(label).label;
+const typeText = (label: string): string => detectionType(label).label;
 
 /** Une dent : couronne vers le plan d'occlusion, racines vers l'extérieur. */
-function Tooth({ s, selected, focusable, choosing, onActivate, onKey, setRef }) {
+interface ToothProps {
+  s: ToothStateEntry & { cx: number };
+  selected: boolean;
+  focusable: boolean;
+  choosing: boolean;
+  onActivate: (fdi: number) => void;
+  onKey: (e: KeyboardEvent<SVGGElement>, fdi: number) => void;
+  setRef: (el: SVGGElement | null) => void;
+}
+
+function Tooth({ s, selected, focusable, choosing, onActivate, onKey, setRef }: ToothProps) {
   const upper = s.fdi < 30;
   const kind = toothKind(s.fdi);
   const largeur = kind === "molaire" ? 26 : kind === "prémolaire" ? 20 : 16;
@@ -69,17 +83,29 @@ function Tooth({ s, selected, focusable, choosing, onActivate, onKey, setRef }) 
  * - États : présente, porteuse d'anomalie (pastilles), déclarée absente
  *   (barrée), non détectée (atténuée) ; contour orange : numéro à vérifier.
  */
-export function Odontogram({ states, positions, selectedTooth, onPick, choosing, onChoose, onCancelChoose, onExport, exporting }) {
+export interface OdontogramProps {
+  states: ToothStates;
+  positions: Readonly<Record<number, ToothPosition>>;
+  selectedTooth?: number | null;
+  onPick: (fdi: number) => void;
+  choosing: WorkspaceUi["choosing"];
+  onChoose: (fdi: number) => void;
+  onCancelChoose: () => void;
+  onExport?: () => void;
+  exporting?: boolean;
+}
+
+export function Odontogram({ states, positions, selectedTooth, onPick, choosing, onChoose, onCancelChoose, onExport, exporting }: OdontogramProps) {
   const anomalyLabels = useAnomalyLabels();
-  const [focus, setFocus] = useState(selectedTooth ?? 11);
-  const refs = useRef({});
+  const [focus, setFocus] = useState<number>(selectedTooth ?? 11);
+  const refs = useRef<Record<number, SVGGElement | null>>({});
 
   useEffect(() => {
     if (selectedTooth) setFocus(selectedTooth);
   }, [selectedTooth]);
 
-  const activate = (fdi) => (choosing ? onChoose(fdi) : onPick(fdi));
-  const onKey = (e, fdi) => {
+  const activate = (fdi: number): void => (choosing ? onChoose(fdi) : onPick(fdi));
+  const onKey = (e: KeyboardEvent<SVGGElement>, fdi: number): void => {
     if (e.key === "Escape" && choosing) {
       e.preventDefault();
       onCancelChoose();

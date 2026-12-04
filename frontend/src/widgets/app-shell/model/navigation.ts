@@ -1,4 +1,37 @@
 import { Permission } from "@/entities/session";
+import type { PermissionCode } from "@/entities/session";
+import type { IconName } from "@/shared/ui";
+
+/** Lien de la barre latérale. */
+export interface NavLinkItem {
+  href: string;
+  page: string;
+  label: string;
+  icon: IconName;
+  /** Permission exigée ; absente : visible de tout compte connecté. */
+  permission?: PermissionCode;
+  /** Section Administration : exige en plus `user:manage`. */
+  admin?: boolean;
+  group?: undefined;
+  anyOf?: undefined;
+}
+
+/** Intitulé de section de la barre latérale. */
+export interface NavGroupItem {
+  group: string;
+  admin?: boolean;
+  /** Section visible si l'une de ces permissions est accordée. */
+  anyOf?: readonly PermissionCode[];
+  href?: undefined;
+  permission?: undefined;
+}
+
+export type NavItem = NavLinkItem | NavGroupItem;
+
+/** Intitulé de section (et non lien). */
+export function isNavGroup(item: NavItem): item is NavGroupItem {
+  return Boolean(item.group);
+}
 
 /**
  * Navigation de l'application connectée. Chaque entrée n'apparaît que si le
@@ -8,7 +41,7 @@ import { Permission } from "@/entities/session";
  * Toute la section Administration (`admin: true`) exige en plus `user:manage`.
  * C'est cosmétique : le serveur refuse de toute façon (403).
  */
-export const NAVIGATION = [
+export const NAVIGATION: readonly NavItem[] = [
   { href: "/tableau-de-bord", page: "tableau-de-bord", label: "Tableau de bord", icon: "home" },
   { href: "/nouvelle-analyse", page: "nouvelle-analyse", label: "Nouvelle analyse", icon: "upload", permission: Permission.ANALYSIS_CREATE },
   { href: "/historique", page: "historique", label: "Historique", icon: "history", permission: Permission.ANALYSIS_READ },
@@ -25,7 +58,10 @@ export const NAVIGATION = [
 ];
 
 /** Entrées visibles pour un jeu de permissions. */
-export function visibleNavigation(can, canAny) {
+export function visibleNavigation(
+  can: (code: PermissionCode) => boolean,
+  canAny: (codes: readonly PermissionCode[]) => boolean,
+): NavItem[] {
   return NAVIGATION.filter((item) => {
     if (item.admin && !can(Permission.USER_MANAGE)) return false;
     if (item.group) return !item.anyOf || canAny(item.anyOf);

@@ -2,20 +2,29 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import { fetchModelVersions } from "@/entities/model-version";
 import { SessionStatus, displayName, roleLabel, updateMyPreferences, useCurrentUser } from "@/entities/session";
+import type { PermissionCode } from "@/entities/session";
 import { cx, useAppTheme } from "@/shared/lib";
 import { Avatar, Button, Card, Icon, Logo, UserPhoto } from "@/shared/ui";
 
-import { visibleNavigation } from "../model/navigation";
+import { isNavGroup, visibleNavigation } from "../model/navigation";
 import { NotificationBell } from "./NotificationBell";
 import { ServiceAlerts } from "./ServiceAlerts";
 
-function Sidebar({ page, open, rail, onNavigate }) {
+interface SidebarProps {
+  page?: string;
+  open: boolean;
+  rail?: boolean;
+  onNavigate: () => void;
+}
+
+function Sidebar({ page, open, rail, onNavigate }: SidebarProps) {
   const { user, can, canAny, logout } = useCurrentUser();
   const router = useRouter();
-  const [modelVersion, setModelVersion] = useState(null);
+  const [modelVersion, setModelVersion] = useState<string | null>(null);
   const name = displayName(user);
 
   useEffect(() => {
@@ -44,7 +53,7 @@ function Sidebar({ page, open, rail, onNavigate }) {
       </div>
       <nav aria-label="Navigation principale" style={{ display: "grid", gap: 2 }} onClick={onNavigate}>
         {visibleNavigation(can, canAny).map((item) =>
-          item.group ? (
+          isNavGroup(item) ? (
             <div key={item.group} className="nav-label">
               {item.group}
             </div>
@@ -91,7 +100,15 @@ function Sidebar({ page, open, rail, onNavigate }) {
   );
 }
 
-function Topbar({ title, crumbs, headerContent, headerActions, onMenu }) {
+interface TopbarProps {
+  title?: ReactNode;
+  crumbs?: ReactNode;
+  headerContent?: ReactNode;
+  headerActions?: ReactNode;
+  onMenu: () => void;
+}
+
+function Topbar({ title, crumbs, headerContent, headerActions, onMenu }: TopbarProps) {
   const { user, setUser } = useCurrentUser();
   // Préférence du compte, lue avec `/moi` au chargement de l'application.
   const { theme, toggle } = useAppTheme(user?.preferences?.theme);
@@ -101,7 +118,7 @@ function Topbar({ title, crumbs, headerContent, headerActions, onMenu }) {
     try {
       // Mémorisé sur le compte : le même thème sur tous les postes.
       const preferences = await updateMyPreferences({ theme: next === "dark" ? "sombre" : "clair" });
-      setUser({ ...user, preferences });
+      if (user) setUser({ ...user, preferences });
     } catch {
       /* le basculement local suffit pour cette session */
     }
@@ -157,6 +174,22 @@ export function Forbidden() {
   );
 }
 
+export interface AppShellProps {
+  page?: string;
+  title?: string;
+  crumbs?: ReactNode;
+  docTitle?: string;
+  permission?: PermissionCode;
+  anyOf?: readonly PermissionCode[];
+  className?: string;
+  overlay?: ReactNode;
+  rail?: boolean;
+  bare?: boolean;
+  headerContent?: ReactNode;
+  headerActions?: ReactNode;
+  children?: ReactNode;
+}
+
 /**
  * Structure de l'application connectée, garde de session comprise.
  *
@@ -179,7 +212,7 @@ export function Forbidden() {
  * `headerContent` / `headerActions` : en-tête personnalisé de la barre du haut.
  * `overlay` : modales de la vue, rendues hors de la zone principale.
  */
-export function AppShell({ page, title, crumbs = "Application", docTitle, permission, anyOf, className, overlay, rail, bare, headerContent, headerActions, children }) {
+export function AppShell({ page, title, crumbs = "Application", docTitle, permission, anyOf, className, overlay, rail, bare, headerContent, headerActions, children }: AppShellProps) {
   const { status, endReason, canAny, user } = useCurrentUser();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -210,7 +243,7 @@ export function AppShell({ page, title, crumbs = "Application", docTitle, permis
     );
   }
 
-  const required = anyOf ?? (permission ? [permission] : []);
+  const required: readonly PermissionCode[] = anyOf ?? (permission ? [permission] : []);
   const allowed = required.length === 0 || canAny(required);
 
   return (

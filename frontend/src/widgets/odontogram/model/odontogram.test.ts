@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { LOWER, POSITIONS, ToothState, UPPER, nextTooth, odontogramFileName, toSvgString, toothKind, toothLabel, toothStates } from "./odontogram";
 
-const tooth = (fdi, over = {}) => ({ id: `t${fdi}`, fdi, doubtful: false, status: "pending", ...over });
-const anomaly = (fdi, label, status = "pending") => ({ id: `a${fdi}${label}`, fdi, label, status });
+const tooth = (fdi: number, over: { id?: string; doubtful?: boolean } = {}) => ({ id: `t${fdi}`, fdi, doubtful: false, status: "pending", ...over });
+const anomaly = (fdi: number, label: string, status = "pending") => ({ id: `a${fdi}${label}`, fdi, label, status });
 
 describe("table de positions", () => {
   it("place les trente-deux dents, chacune une fois, face au patient", () => {
@@ -53,7 +53,8 @@ describe("état de chaque dent", () => {
 describe("libellé annoncé", () => {
   it("donne le numéro, l'état, les anomalies et ce qui reste à revoir", () => {
     const s = toothStates({ teeth: [tooth(36, { doubtful: true })], dets: [anomaly(36, "caries"), anomaly(36, "deep_caries", "validated")] });
-    const texte = toothLabel(s[36], (l) => ({ caries: "Carie", deep_caries: "Carie profonde" })[l]);
+    const noms: Record<string, string> = { caries: "Carie", deep_caries: "Carie profonde" };
+    const texte = toothLabel(s[36], (l) => noms[l]);
     expect(texte).toBe("Dent 36 · présente · Carie, Carie profonde · 1 à revoir · numéro à vérifier");
     expect(toothLabel(toothStates({})[18])).toBe("Dent 18 · non détectée");
   });

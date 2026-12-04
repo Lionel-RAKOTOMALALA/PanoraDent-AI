@@ -1,4 +1,6 @@
+import type { AnalysisViewModel, LayerVisibility, ViewDetection } from "@/entities/analysis";
 import { isDashed, pct } from "@/entities/analysis";
+import type { Box } from "@/entities/detection";
 import { detectionType } from "@/entities/detection";
 
 /**
@@ -6,8 +8,24 @@ import { detectionType } from "@/entities/detection";
  * affichés, seuil de confiance appliqué), sans les rejets, en pixels de l'image.
  * Fonction pure, testée sans navigateur.
  */
-export function buildAnnotations(vm, dets, { visible, show }) {
-  const shapes = [];
+export interface AnnotationShape {
+  kind: "tooth" | "detection";
+  /** Cadre en pixels de l'image. */
+  box: Box;
+  color: string;
+  dashed: boolean;
+  text: string;
+  /** Dent du maxillaire (numéro au-dessus du cadre). */
+  upper?: boolean;
+}
+
+export interface AnnotationOptions {
+  visible: (d: ViewDetection) => boolean;
+  show: LayerVisibility;
+}
+
+export function buildAnnotations(vm: Pick<AnalysisViewModel, "teeth">, dets: readonly ViewDetection[], { visible, show }: AnnotationOptions): AnnotationShape[] {
+  const shapes: AnnotationShape[] = [];
   if (show.tooth) {
     vm.teeth.forEach((t) => shapes.push({ kind: "tooth", box: t.box, color: "#56B4E9", dashed: false, text: String(t.fdi), upper: t.upper }));
   }
@@ -26,10 +44,10 @@ export function buildAnnotations(vm, dets, { visible, show }) {
 }
 
 /** Nom du fichier exporté : référence anonyme seule, aucune donnée patient. */
-export const exportFileName = (vm) => `panoradent-${String(vm.ref || "demo").replace(/[^a-z0-9-]+/gi, "-")}-annotee.png`;
+export const exportFileName = (vm: Pick<AnalysisViewModel, "ref">): string => `panoradent-${String(vm.ref || "demo").replace(/[^a-z0-9-]+/gi, "-")}-annotee.png`;
 
-const loadImage = (src) =>
-  new Promise((resolve, reject) => {
+const loadImage = (src: string): Promise<HTMLImageElement> =>
+  new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     // Servie par /storage/ (même origine) : le canevas reste exportable.
     img.crossOrigin = "anonymous";
@@ -43,9 +61,19 @@ const loadImage = (src) =>
  * `source` : URL de l'image, ou élément <svg> (démonstration) rasterisé.
  * Un bandeau indique la référence, le modèle et le statut d'aide à la lecture.
  */
-export async function renderAnnotatedPng(vm, shapes, { source, filter = "none" }) {
-  let src = source;
-  let revoke = null;
+export interface RenderOptions {
+  source: string | SVGSVGElement | null | undefined;
+  /** Filtre CSS du canevas (luminosité, contraste, inversion). */
+  filter?: string;
+}
+
+export async function renderAnnotatedPng(
+  vm: Pick<AnalysisViewModel, "width" | "height" | "ref" | "modelVersion">,
+  shapes: readonly AnnotationShape[],
+  { source, filter = "none" }: RenderOptions,
+): Promise<Blob> {
+  let src: string | null | undefined = typeof source === "string" ? source : null;
+  let revoke: string | null = null;
   if (source && typeof source !== "string") {
     const xml = new XMLSerializer().serializeToString(source);
     src = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml" }));
@@ -59,6 +87,7 @@ export async function renderAnnotatedPng(vm, shapes, { source, filter = "none" }
   canvas.width = W;
   canvas.height = H + band;
   const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Export impossible.");
   ctx.fillStyle = "#111417";
   ctx.fillRect(0, 0, W, H + band);
   try {
@@ -76,8 +105,8 @@ export async function renderAnnotatedPng(vm, shapes, { source, filter = "none" }
   ctx.font = `500 ${fs}px "JetBrains Mono", monospace`;
   ctx.textBaseline = "middle";
   // Étiquettes : même évitement des chevauchements que la visionneuse.
-  const placed = [];
-  const overlaps = (x, y, w, h) => placed.some((q) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y);
+  const placed: Box[] = [];
+  const overlaps = (x: number, y: number, w: number, h: number): boolean => placed.some((q) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y);
   shapes.forEach((s) => {
     const b = s.box;
     ctx.save();
@@ -122,7 +151,7 @@ export async function renderAnnotatedPng(vm, shapes, { source, filter = "none" }
     H + band / 2,
   );
 
-  return new Promise((resolve, reject) => {
+  return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Export impossible."))), "image/png");
   });
 }
