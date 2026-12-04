@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { STATUS_LABEL, aboveThreshold, isDashed, isProposed, pct, sortDetections, thresholdFor, useAnalysisWorkspace } from "@/entities/analysis";
@@ -41,6 +41,32 @@ function Row({ d, selected, hovered, hiddenLayer, dim, optional, onSelect, onHov
         <span>{d.source === "user" ? `par ${d.reviewedBy ?? reviewerName}` : "IA"}</span>
       </span>
     </button>
+  );
+}
+
+/**
+ * Verdict sous la carte sélectionnée : les boutons de la fiche de détail sont
+ * sous la liste, souvent hors de vue. « Corriger » ouvre le formulaire de la
+ * fiche, que l'on fait alors défiler jusqu'à la vue.
+ */
+function QuickVerdict({ d, busy, onValidate, onCorrect, onReject }) {
+  const validated = d.status === "validated" || d.status === "added";
+  const rejected = d.status === "rejected";
+  return (
+    <div className="row-verdict" role="group" aria-label="Verdict sur la détection sélectionnée" data-testid="verdict-rapide">
+      <button type="button" className={`vbtn${d.status === "pending" ? " accent" : ""}`} aria-pressed={validated} disabled={busy} title="Valider (V)" onClick={onValidate}>
+        <Icon name="check" />
+        {validated ? "Validée" : "Valider"}
+      </button>
+      <button type="button" className="vbtn" disabled={busy} title="Corriger le type, la dent ou le cadre (C)" onClick={onCorrect}>
+        <Icon name="edit" />
+        Corriger
+      </button>
+      <button type="button" className="vbtn danger" aria-pressed={rejected} disabled={busy} title="Rejeter : fausse alerte, exclue du compte rendu (R)" onClick={onReject}>
+        <Icon name="x" />
+        {rejected ? "Rejetée" : "Rejeter"}
+      </button>
+    </div>
   );
 }
 
@@ -147,6 +173,22 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
     reviewerName,
   });
 
+  const detailRef = useRef(null);
+  const quick = (d) =>
+    d.id === sel && !locked && mode !== "correct" && !(mode === "drawn" && draft) ? (
+      <QuickVerdict
+        key={`v${d.id}`}
+        d={d}
+        busy={busy}
+        onValidate={() => actions.validate(note)}
+        onReject={() => actions.reject(note)}
+        onCorrect={() => {
+          actions.startCorrect();
+          requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+        }}
+      />
+    ) : null;
+
   let lastFdi = null;
   const rows = above.map((d) => {
     const header =
@@ -159,7 +201,7 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
         </div>
       ) : null;
     lastFdi = d.fdi;
-    return [header, <Row key={d.id} {...rowProps(d)} />];
+    return [header, <Row key={d.id} {...rowProps(d)} />, quick(d)];
   });
 
   let detail;
@@ -432,13 +474,11 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }) {
             <summary>
               Sous le seuil{parClasse ? " de leur classe" : ` de ${pct(threshold)}`} ({below.length}) — masquées sur l&apos;image
             </summary>
-            {below.map((d) => (
-              <Row key={d.id} {...rowProps(d)} dim />
-            ))}
+            {below.map((d) => [<Row key={d.id} {...rowProps(d)} dim />, quick(d)])}
           </details>
         ) : null}
       </div>
-      <div className="detail" aria-live="polite">
+      <div className="detail" aria-live="polite" ref={detailRef}>
         {detail}
       </div>
       {canReview ? (
