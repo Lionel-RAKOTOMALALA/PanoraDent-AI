@@ -1,3 +1,4 @@
+import { Bookmark, BookmarkPlus, ChevronDown, Link2 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -6,7 +7,6 @@ import {
   ANALYSIS_STATUS,
   AnalysisStatus,
   EMPTY_HISTORY_FILTERS,
-  FDI_QUADRANTS,
   POLL_MS,
   deleteAnalysis,
   deleteHistoryView,
@@ -35,6 +35,12 @@ import {
   Alert,
   Badge,
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Icon,
   IconAction,
   IdChip,
@@ -50,6 +56,10 @@ import {
 import { AppShell } from "@/widgets/app-shell";
 
 import { AnalysisTimeline } from "./AnalysisTimeline";
+import { FiltersDrawer } from "./FiltersDrawer";
+import { HistoryPreview } from "./HistoryPreview";
+import { useStatusCounts } from "./use-status-counts";
+import type { CountedStatus } from "./use-status-counts";
 
 const PAGE_SIZE = 10;
 const PERIOD: Readonly<Record<string, string>> = { today: "Aujourd’hui", 7: "7 jours", 30: "30 jours", custom: "Personnalisée" };
@@ -57,19 +67,6 @@ const REPORT_FILTER: Readonly<Record<string, string>> = {
   telecharge: "Compte rendu téléchargé",
   non_telecharge: "Compte rendu pas encore téléchargé",
 };
-// Tri : colonne et sens, dans les termes de l'écran.
-const SORT_OPTIONS: readonly (readonly [field: string, desc: boolean, label: string])[] = [
-  ["date", true, "Date d’import, récentes d’abord"],
-  ["date", false, "Date d’import, anciennes d’abord"],
-  ["examen", true, "Date d’examen, récentes d’abord"],
-  ["examen", false, "Date d’examen, anciennes d’abord"],
-  ["reference", false, "Référence, A → Z"],
-  ["reference", true, "Référence, Z → A"],
-  ["statut", false, "État, dans l’ordre du traitement"],
-  ["statut", true, "État, ordre inverse"],
-];
-const sortValue = (k: SortKey | null | undefined): string => (k ? `${k.field}:${k.desc ? "desc" : "asc"}` : "");
-const sortKey = (v: string): SortKey | null => (v ? { field: v.split(":")[0], desc: v.endsWith(":desc") } : null);
 // Onglets du statut de revue (beUI Tabs) : ils remplacent la liste déroulante « Statut de revue ».
 const STATUS_TABS: readonly (readonly [value: string, label: string])[] = [
   ["all", "Toutes"],
@@ -115,8 +112,10 @@ export function HistoriquePage() {
   const seesAll = can(Permission.ANALYSIS_READ_ALL);
   const versions = useModelVersions();
   const [f, setF] = useState<HistoryFilters>(EMPTY_HISTORY_FILTERS);
-  // Petit écran : filtres repliés sous la recherche (sans effet sur ordinateur, voir historique.css).
-  const [filtresOuverts, setFiltresOuverts] = useState(false);
+  // Tiroirs : filtres et tri ; aperçu d'une analyse (gardée pendant la fermeture).
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [preview, setPreview] = useState<HistoryItem | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   // Filtres envoyés au serveur : la saisie de la recherche est regroupée (300 ms).
   const [query, setQuery] = useState<HistoryFilters>(EMPTY_HISTORY_FILTERS);
   // Début de chaque page vue (pagination par clé) : on revient en arrière en dépilant.
@@ -183,6 +182,7 @@ export function HistoriquePage() {
     };
   }, [query, cursor, version]);
   const reload = () => setVersion((v) => v + 1);
+  const counts = useStatusCounts(query, version);
 
   const rows = page.items;
   // Tant qu'une analyse de la page est en file ou en cours, la page est relue en silence.
@@ -234,6 +234,16 @@ export function HistoriquePage() {
     }
   };
   const set = (patch: Partial<HistoryFilters>) => setF((v) => ({ ...v, ...patch }));
+  const applyView = (v: HistoryView) => setF({ ...v.filters, types: [...v.filters.types] });
+  const openPreview = (r: HistoryItem) => {
+    setPreview(r);
+    setPreviewOpen(true);
+  };
+  // L'aperçu se ferme avant d'ouvrir une fenêtre (fiche d'historique, suppression).
+  const fromPreview = (action: (r: HistoryItem) => void) => (r: HistoryItem) => {
+    setPreviewOpen(false);
+    action(r);
+  };
   const ownerLabel = (o: string) =>
     o === "mine" ? "Mes analyses" : `Déposées par ${page.depositors.find((d) => d.id === o)?.name ?? "un praticien"}`;
 
@@ -381,7 +391,16 @@ export function HistoriquePage() {
               const failed = r.status === AnalysisStatus.FAILED;
               const notReady = failed || isProcessing(r);
               return (
-                <tr key={r.id}>
+                <tr
+                  key={r.id}
+                  className="hist-row"
+                  data-active={previewOpen && preview?.id === r.id ? "true" : undefined}
+                  onClick={(e) => {
+                    // Un clic sur un bouton ou un lien de la ligne garde son action.
+                    if ((e.target as Element).closest("a, button")) return;
+                    openPreview(r);
+                  }}
+                >
                   <td data-label="Date" className="nowrap">
                     {formatDate(r.createdAt)}
                     {r.examDate ? <span className="sub">Examen du {formatDate(r.examDate)}</span> : null}
@@ -429,16 +448,9 @@ export function HistoriquePage() {
                       {failed && canCreate ? (
                         <IconAction icon="refresh" label={`Relancer l’analyse n° ${n}`} title="Relancer l’analyse" onClick={() => relaunch(r)} />
                       ) : null}
-                      {closed ? (
-                        <IconAction icon="file" href={reportPath(r.id)} label={`Compte rendu de l’analyse n° ${n}`} title="Compte rendu" />
-                      ) : (
-                        <IconAction
-                          icon="file"
-                          disabled
-                          label={`Compte rendu indisponible : l’analyse n° ${n} n’est pas clôturée`}
-                          title="Le compte rendu n’est disponible qu’une fois l’analyse clôturée."
-                        />
-                      )}
+                      {/* Compte rendu : seulement une fois l'analyse clôturée (l'aperçu dit pourquoi sinon). */}
+                      {closed ? <IconAction icon="file" href={reportPath(r.id)} label={`Compte rendu de l’analyse n° ${n}`} title="Compte rendu" /> : null}
+                      <IconAction icon="eye" label={`Aperçu de l’analyse n° ${n}`} title="Aperçu" onClick={() => openPreview(r)} />
                       <IconAction
                         icon="history"
                         label={`Historique de l’analyse n° ${n}`}
@@ -466,6 +478,8 @@ export function HistoriquePage() {
   }
 
   const showFoot = !isLoading && !error && rows.length > 0;
+  // Filtres du tiroir actifs, pour la pastille du bouton « Filtres ».
+  const drawerFilterCount = [f.tooth, f.report, f.reader].filter(Boolean).length + f.types.length + (f.sort && f.sort !== "recent" ? 1 : 0);
   const first = (cursors.length - 1) * PAGE_SIZE + 1;
 
   return (
@@ -478,6 +492,39 @@ export function HistoriquePage() {
       overlay={
         <>
           <AnalysisTimeline analysis={timeline} onClose={() => setTimeline(null)} />
+          <HistoryPreview
+            analysis={preview}
+            open={previewOpen}
+            onClose={() => setPreviewOpen(false)}
+            meId={me?.id}
+            readOnly={readOnly}
+            seesAll={seesAll}
+            canRelaunch={canCreate}
+            canDelete={Boolean(preview && canDeleteRow(preview))}
+            onTimeline={fromPreview(setTimeline)}
+            onRelaunch={fromPreview(relaunch)}
+            onDelete={fromPreview(setPendingDelete)}
+          />
+          <FiltersDrawer
+            open={filtersOpen}
+            onClose={() => setFiltersOpen(false)}
+            filters={f}
+            set={set}
+            readers={seesAll ? page.readers : null}
+            typeLabels={typeFilterLabels}
+            sortKeys={sortKeys}
+            setSort={setSort}
+            total={isLoading || error ? null : page.total}
+            onReset={() => setF({ ...EMPTY_HISTORY_FILTERS, owner: f.owner, q: f.q, period: f.period, from: f.from, to: f.to, status: f.status })}
+            views={views}
+            onApplyView={applyView}
+            onRemoveView={removeView}
+            viewName={viewName}
+            setViewName={setViewName}
+            onSaveView={saveView}
+            savingView={savingView}
+            onCopyLink={copyLink}
+          />
           <Modal open={Boolean(pendingDelete)} onClose={() => setPendingDelete(null)} labelledBy="del-title">
             <h2 id="del-title">
               Supprimer l’analyse <span className="mono">{pendingDelete?.ref ?? ""}</span> ?
@@ -523,87 +570,15 @@ export function HistoriquePage() {
         </div>
       </div>
 
-      <section className="card card-pad views-bar" aria-label="Vues enregistrées">
-        <div className="field">
-          <label className="label" htmlFor="vue">
-            Vues enregistrées
-          </label>
-          <select
-            className="select"
-            id="vue"
-            value=""
-            onChange={(e) => {
-              const v = views.find((x) => x.id === e.target.value);
-              if (v) setF({ ...v.filters, types: [...v.filters.types] });
-            }}
-          >
-            <option value="">{views.length ? "Appliquer une vue…" : "Aucune vue enregistrée"}</option>
-            {views.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <form className="views-save" onSubmit={saveView}>
-          <div className="field">
-            <label className="label" htmlFor="vue-nom">
-              Enregistrer la sélection sous le nom
-            </label>
-            <input
-              className="input"
-              id="vue-nom"
-              maxLength={80}
-              placeholder="Par exemple : mes caries à relire"
-              value={viewName}
-              onChange={(e) => setViewName(e.target.value)}
-            />
-          </div>
-          <Button type="submit" variant="secondary" disabled={!viewName.trim() || savingView}>
-            <Icon name="plus" />
-            Enregistrer la vue
-          </Button>
-        </form>
-        <Button variant="ghost" onClick={copyLink}>
-          <Icon name="copy" />
-          Copier le lien
-        </Button>
-        {views.length ? (
-          <ul className="views-list" aria-label="Vos vues">
-            {views.map((v) => (
-              <li key={v.id}>
-                <button type="button" className="link-btn" onClick={() => setF({ ...v.filters, types: [...v.filters.types] })}>
-                  {v.name}
-                </button>
-                <IconAction icon="trash" danger label={`Supprimer la vue ${v.name}`} title="Supprimer la vue" onClick={() => removeView(v)} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
-
-      <section
-        className="card card-pad filters"
-        aria-label="Recherche et filtres"
-        data-ouvert={filtresOuverts ? "oui" : "non"}
-        style={{ opacity: error || (!isLoading && rows.length === 0 && !hasFilters && !everHadRows) ? 0.5 : undefined }}
-      >
-        <div className="filters-row">
-          <div className="field search-wrap-col">
+      <section className="card hist-bar" aria-label="Recherche et filtres" data-inactif={error || (!isLoading && rows.length === 0 && !hasFilters && !everHadRows) ? "oui" : undefined}>
+        <div className="hist-bar-row">
+          <div className="field hist-search">
             <label className="label" htmlFor="q">
               Référence, n°, note ou conclusion
             </label>
             <div className="search-wrap">
               <Icon name="search" />
-              <input
-                className="input"
-                id="q"
-                type="search"
-                placeholder="Par exemple : PDX-2026-0042, 0042 ou lésion"
-                autoComplete="off"
-                value={f.q}
-                onChange={(e) => set({ q: e.target.value })}
-              />
+              <input className="input" id="q" type="search" placeholder="Par exemple : PDX-2026-0042, 0042 ou lésion" autoComplete="off" value={f.q} onChange={(e) => set({ q: e.target.value })} />
             </div>
           </div>
           <div className="field">
@@ -634,136 +609,76 @@ export function HistoriquePage() {
               <option value="custom">Personnalisée</option>
             </select>
           </div>
-          <div className="field">
-            <label className="label" htmlFor="dent">
-              Dent
-            </label>
-            <select className="select" id="dent" value={f.tooth} onChange={(e) => set({ tooth: e.target.value })}>
-              <option value="">Toutes les dents</option>
-              {FDI_QUADRANTS.map(({ quadrant, teeth }) => (
-                <optgroup key={quadrant} label={`Quadrant ${quadrant}`}>
-                  {teeth.map((n) => (
-                    <option key={n} value={String(n)}>
-                      {n}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="cr">
-              Compte rendu
-            </label>
-            <select className="select" id="cr" value={f.report} onChange={(e) => set({ report: e.target.value })}>
-              <option value="">Avec ou sans</option>
-              <option value="telecharge">Téléchargé</option>
-              <option value="non_telecharge">Pas encore téléchargé</option>
-            </select>
-          </div>
-          {seesAll && (page.readers.length || f.reader) ? (
-            <div className="field">
-              <label className="label" htmlFor="lecteur">
-                Confiées à
-              </label>
-              <select className="select" id="lecteur" value={f.reader} onChange={(e) => set({ reader: e.target.value })}>
-                <option value="">Tous, confiées ou non</option>
-                {page.readers.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
-        </div>
-        <div className="filters-row" hidden={f.period !== "custom"} style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <div className="field">
-            <label className="label" htmlFor="from">
-              Du
-            </label>
-            <input className="input" id="from" type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} />
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="to">
-              Au
-            </label>
-            <input className="input" id="to" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} />
+          <div className="hist-bar-tools">
+            <Button variant="secondary" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog">
+              <Icon name="filter" />
+              Filtres
+              {drawerFilterCount ? <span className="hist-count" aria-label={`${drawerFilterCount} actif${drawerFilterCount > 1 ? "s" : ""}`}>{drawerFilterCount}</span> : null}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <button type="button" className="btn btn-secondary hist-views-trigger">
+                  <Bookmark aria-hidden="true" className="size-4" />
+                  Vues
+                  <ChevronDown aria-hidden="true" className="size-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={6} className="app-menu">
+                <DropdownMenuLabel className="user-menu-head">Vues enregistrées</DropdownMenuLabel>
+                {views.length ? (
+                  views.map((v) => (
+                    <DropdownMenuItem key={v.id} onSelect={() => applyView(v)}>
+                      <Bookmark aria-hidden="true" />
+                      {v.name}
+                    </DropdownMenuItem>
+                  ))
+                ) : (
+                  <DropdownMenuItem disabled>Aucune vue enregistrée</DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setFiltersOpen(true)}>
+                  <BookmarkPlus aria-hidden="true" />
+                  Enregistrer ou gérer les vues…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void copyLink()}>
+                  <Link2 aria-hidden="true" />
+                  Copier le lien de la sélection
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
-        <div className="filters-bottom">
-          <div className="sort-row">
+        {f.period === "custom" ? (
+          <div className="hist-bar-row hist-dates">
             <div className="field">
-              <label className="label" htmlFor="sort">
-                Trier par
+              <label className="label" htmlFor="from">
+                Du
               </label>
-              <select className="select" id="sort" value={sortValue(sortKeys[0])} onChange={(e) => setSort(sortKey(e.target.value), sortKeys[1])}>
-                {SORT_OPTIONS.map(([field, desc, label]) => (
-                  <option key={`${field}:${desc}`} value={sortValue({ field, desc })}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <input className="input" id="from" type="date" value={f.from} onChange={(e) => set({ from: e.target.value })} />
             </div>
             <div className="field">
-              <label className="label" htmlFor="sort2">
-                Puis par
+              <label className="label" htmlFor="to">
+                Au
               </label>
-              <select
-                className="select"
-                id="sort2"
-                value={sortValue(sortKeys[1])}
-                onChange={(e) => setSort(sortKeys[0], e.target.value ? sortKey(e.target.value) : null)}
-              >
-                <option value="">—</option>
-                {SORT_OPTIONS.filter(([field]) => field !== sortKeys[0]?.field).map(([field, desc, label]) => (
-                  <option key={`${field}:${desc}`} value={sortValue({ field, desc })}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <input className="input" id="to" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} />
             </div>
           </div>
-          <fieldset className="types">
-            <legend>Type d’anomalie</legend>
-            {typeFilterLabels.map((k) => (
-              <label key={k} className="check">
-                <input
-                  type="checkbox"
-                  value={k}
-                  checked={f.types.includes(k)}
-                  onChange={(e) => set({ types: e.target.checked ? [...f.types, k] : f.types.filter((t) => t !== k) })}
-                />
-                <span className={`det-swatch ${DETECTION_TYPES[k].cls}`} aria-hidden="true" />
-                {DETECTION_TYPES[k].label}
-              </label>
+        ) : null}
+        {chips.length ? (
+          <div className="chips" aria-live="polite">
+            {chips.map(([key, label, reset]) => (
+              <span key={key} className="chip">
+                {label}
+                <button type="button" aria-label={`Retirer le filtre ${label}`} onClick={() => set(reset)}>
+                  <Icon name="x" />
+                </button>
+              </span>
             ))}
-          </fieldset>
-        </div>
-        <button
-          type="button"
-          className="btn btn-sm btn-secondary filters-toggle"
-          aria-expanded={filtresOuverts}
-          onClick={() => setFiltresOuverts((v) => !v)}
-        >
-          <Icon name="filter" />
-          {filtresOuverts ? "Masquer les filtres" : `Plus de filtres${chips.length ? ` (${chips.length} actif${chips.length > 1 ? "s" : ""})` : ""}`}
-        </button>
-        <div className="chips" aria-live="polite">
-          {chips.map(([key, label, reset]) => (
-            <span key={key} className="chip">
-              {label}
-              <button type="button" aria-label={`Retirer le filtre ${label}`} onClick={() => set(reset)}>
-                <Icon name="x" />
-              </button>
-            </span>
-          ))}
-          {chips.length ? (
             <button className="btn btn-sm btn-ghost" type="button" onClick={() => setF({ ...EMPTY_HISTORY_FILTERS, sort: f.sort })}>
               Effacer les filtres
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </section>
 
       <Tabs value={f.status} onValueChange={(status) => set({ status })} variant="pill" className="page-tabs hist-tabs">
@@ -771,6 +686,11 @@ export function HistoriquePage() {
           {STATUS_TABS.map(([value, label]) => (
             <TabsTrigger key={value} value={value}>
               {label}
+              {counts[value as CountedStatus] != null ? (
+                <span className="hist-tab-count" data-zero={counts[value as CountedStatus] === 0 ? "true" : undefined}>
+                  {counts[value as CountedStatus]}
+                </span>
+              ) : null}
             </TabsTrigger>
           ))}
         </TabsList>

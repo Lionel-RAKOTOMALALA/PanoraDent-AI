@@ -166,8 +166,9 @@
 .sidebar[data-state="collapsed"] .user-menu-trigger { justify-content: center; padding-inline: 0; }
 .sidebar[data-state="collapsed"] .user-chip-caret { display: none; }
 
-/* Panneau (rendu dans <body>, hors de la barre latérale) : surface du design system. */
-div.user-menu {
+/* Panneau des menus déroulants beUI (rendu dans <body>) : surface du design system.
+   `.user-menu` : menu du compte ; `.app-menu` : les autres menus des pages. */
+div:is(.user-menu, .app-menu) {
   min-width: 232px;
   padding: var(--space-2);
   background: var(--color-surface);
@@ -176,15 +177,15 @@ div.user-menu {
   box-shadow: 0 18px 48px -16px rgb(15 42 67 / 0.4);
   color: var(--color-ink);
 }
-div.user-menu .user-menu-head { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); color: var(--color-ink); }
+div:is(.user-menu, .app-menu) .user-menu-head { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); color: var(--color-ink); }
 .user-menu-email { font-size: var(--text-xs); color: var(--color-muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
-div.user-menu hr { background: var(--color-border); }
-div.user-menu button[data-menu-item] { min-height: 38px; gap: var(--space-3); font-size: var(--text-sm); font-weight: 500; cursor: pointer; border-radius: var(--radius-md); }
-div.user-menu button[data-menu-item]:focus-visible { box-shadow: none; }
-div.user-menu button[data-menu-item] svg { width: 17px; height: 17px; color: var(--color-muted); }
-div.user-menu span[data-slot="menu-highlight"] { background: var(--color-primary-soft); border-radius: var(--radius-md); }
-div.user-menu span[data-slot="menu-highlight"][data-tone="destructive"] { background: var(--color-danger-soft); }
-div.user-menu button[data-menu-item][data-highlighted] { color: var(--color-primary-hover); }
-div.user-menu button[data-menu-item][data-highlighted] svg { color: var(--color-primary); }
+div:is(.user-menu, .app-menu) hr { background: var(--color-border); }
+div:is(.user-menu, .app-menu) button[data-menu-item] { min-height: 38px; gap: var(--space-3); font-size: var(--text-sm); font-weight: 500; cursor: pointer; border-radius: var(--radius-md); }
+div:is(.user-menu, .app-menu) button[data-menu-item]:focus-visible { box-shadow: none; }
+div:is(.user-menu, .app-menu) button[data-menu-item] svg { width: 17px; height: 17px; color: var(--color-muted); }
+div:is(.user-menu, .app-menu) span[data-slot="menu-highlight"] { background: var(--color-primary-soft); border-radius: var(--radius-md); }
+div:is(.user-menu, .app-menu) span[data-slot="menu-highlight"][data-tone="destructive"] { background: var(--color-danger-soft); }
+div:is(.user-menu, .app-menu) button[data-menu-item][data-highlighted] { color: var(--color-primary-hover); }
+div:is(.user-menu, .app-menu) button[data-menu-item][data-highlighted] svg { color: var(--color-primary); }
 /* Déconnexion : rouge du projet */
 div.user-menu button[data-menu-item].text-destructive, div.user-menu button[data-menu-item].text-destructive svg { color: var(--color-danger); }

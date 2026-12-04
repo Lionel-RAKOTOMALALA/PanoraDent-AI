@@ -19,16 +19,29 @@ async function signIn(page: Page, email: string, arrivee: RegExp) {
   await page.waitForURL(arrivee);
 }
 
+/** Tiroir « Filtres » de l'historique : ouvert par son bouton, fermé par Échap. */
+async function ouvrirFiltres(p: Page) {
+  await p.getByRole("button", { name: /^Filtres/ }).click();
+  await expect(p.getByRole("dialog", { name: "Filtres et tri" })).toBeVisible();
+}
+async function fermerFiltres(p: Page) {
+  await p.keyboard.press("Escape");
+  await expect(p.getByRole("dialog", { name: "Filtres et tri" })).toHaveCount(0);
+}
+
 test("filtres partagés par l'adresse et vues enregistrées", async ({ page, browser }) => {
   await signIn(page, ADMIN_EMAIL, /\/admin\/comptes/);
 
   // Filtres combinés et tri sur deux colonnes : tout passe dans l'adresse.
   await page.goto("/historique");
   await page.locator("#owner").selectOption("all");
+  // Filtres secondaires et tri : dans le tiroir « Filtres ».
+  await ouvrirFiltres(page);
   await page.locator("#dent").selectOption("36");
   await page.locator("#cr").selectOption("non_telecharge");
   await page.locator("#sort").selectOption("reference:asc");
   await page.locator("#sort2").selectOption("date:desc");
+  await fermerFiltres(page);
   await page.getByLabel("Référence, n°, note ou conclusion").fill("lésion");
   await expect(page).toHaveURL(/dent=36/);
   await expect(page).toHaveURL(/[?&]q=l/);   // la recherche part après une courte pause de frappe
@@ -38,11 +51,12 @@ test("filtres partagés par l'adresse et vues enregistrées", async ({ page, bro
 
   // Rechargement : la sélection est intacte.
   await page.reload();
+  await expect(page.getByLabel("Référence, n°, note ou conclusion")).toHaveValue("lésion");
+  await ouvrirFiltres(page);
   await expect(page.locator("#dent")).toHaveValue("36");
   await expect(page.locator("#cr")).toHaveValue("non_telecharge");
   await expect(page.locator("#sort")).toHaveValue("reference:asc");
   await expect(page.locator("#sort2")).toHaveValue("date:desc");
-  await expect(page.getByLabel("Référence, n°, note ou conclusion")).toHaveValue("lésion");
 
   // Un confrère (rôle lecteur) ouvre le même lien : même sélection.
   const roles: { id: string; libelle: string }[] = await (await page.request.get("/api/v1/roles")).json();
@@ -55,6 +69,7 @@ test("filtres partagés par l'adresse et vues enregistrées", async ({ page, bro
   const page2 = await autre.newPage();
   await signIn(page2, lecteur, /\/tableau-de-bord/);
   await page2.goto(`/historique${url.search}`);
+  await ouvrirFiltres(page2);
   await expect(page2.locator("#dent")).toHaveValue("36");
   await expect(page2.locator("#cr")).toHaveValue("non_telecharge");
   await expect(page2.locator("#sort")).toHaveValue("reference:asc");
@@ -65,7 +80,9 @@ test("filtres partagés par l'adresse et vues enregistrées", async ({ page, bro
   await page.getByLabel("Enregistrer la sélection sous le nom").fill(nom);
   await page.getByRole("button", { name: "Enregistrer la vue" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Vue « ${nom} » enregistrée.` })).toBeVisible();
+  await fermerFiltres(page);
   await page.getByRole("region", { name: "Recherche et filtres" }).getByRole("button", { name: "Effacer les filtres" }).click();
+  await ouvrirFiltres(page);
   await expect(page.locator("#dent")).toHaveValue("");
   await page.getByRole("list", { name: "Vos vues" }).getByRole("button", { name: nom, exact: true }).click();
   await expect(page.locator("#dent")).toHaveValue("36");

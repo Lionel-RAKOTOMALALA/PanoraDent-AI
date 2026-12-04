@@ -119,7 +119,10 @@ test("confier une analyse à un lecteur, puis changer de lecteur", async ({ page
   // Historique : colonne « Confiée à » et filtre par lecteur.
   await page.goto("/historique");
   await page.locator("#owner").selectOption("all");
+  // Le filtre « Confiées à » est dans le tiroir « Filtres ».
+  await page.getByRole("button", { name: /^Filtres/ }).click();
   await page.locator("#lecteur").selectOption({ label: nomDe(L2) });
+  await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/lecteur=/);
   const ligne = page.locator("tbody tr", { hasText: reference });
   await expect(ligne).toHaveCount(1, { timeout: 30_000 });
