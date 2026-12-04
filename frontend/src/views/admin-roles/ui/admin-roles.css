@@ -17,7 +17,7 @@
   legend { font-size: var(--text-sm); font-weight: 600; padding: 0 var(--space-2); }
   .summary { background: var(--color-subtle); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); font-size: var(--text-sm); }
   .summary ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
-  .matrix-card .table-wrap { margin-inline: calc(var(--space-6) * -1); width: calc(100% + var(--space-6) * 2); max-width: none; }
+  .matrix-card .table-wrap { margin-inline: calc(var(--card-pad) * -1); width: calc(100% + var(--card-pad) * 2); max-width: none; }
   .matrix-card .dcard-h { flex-wrap: wrap; }
   @media (max-width: 1008px), (min-width: 1025px) and (max-width: 1271px) { .matrix-card .table-wrap { margin-inline: 0; width: auto; } }
 }

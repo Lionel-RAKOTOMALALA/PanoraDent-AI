@@ -11,13 +11,17 @@
 .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--color-primary-soft); color: var(--color-primary-hover); font-weight: 600; font-size: var(--text-sm); flex: none; }
 .main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .topbar {
-  display: flex; align-items: center; gap: var(--space-4); min-height: 60px; padding: 0 var(--space-6);
+  display: flex; align-items: center; gap: var(--space-4); min-height: 60px; padding: 0 var(--page-inset);
   border-bottom: 1px solid var(--color-border); background: var(--color-surface);
 }
 .topbar h1 { font-size: var(--text-lg); }
 .topbar .crumbs { font-size: var(--text-sm); color: var(--color-muted); }
 .topbar .spacer { flex: 1; }
-.page { padding: var(--space-8) var(--space-6); display: grid; gap: var(--space-6); max-width: 1320px; width: 100%; }
+/* Contenu d'une page : centré, marges et espacements des jetons --page-* (tokens.css). */
+.page {
+  display: grid; gap: var(--page-gap); width: 100%; max-width: var(--page-max); margin-inline: auto;
+  padding: var(--page-pad-top) var(--page-pad-x) var(--page-pad-bottom);
+}
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
 .page-head h2 { font-size: var(--text-2xl); }
 .page-head p { color: var(--color-muted); margin-top: var(--space-1); }
@@ -37,14 +41,10 @@
 .demo-switch { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-muted); }
 .demo-switch select { min-height: 32px; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-bg); padding: 0 var(--space-2); font-size: var(--text-sm); }
 
-@media (max-width: 1024px) {
-  .page { padding: var(--space-6) var(--space-4); }
-  .topbar { padding: 0 var(--space-4); }
-}
 
 /* Mention en pied des écrans de l'application */
 /* margin-top: auto : en bas de l'écran sur une page courte, à la suite du contenu sinon. */
-.app-foot { margin-top: auto; padding: var(--space-4) var(--space-6); border-top: 1px solid var(--color-border); font-size: var(--text-xs); color: var(--color-muted); display: flex; gap: var(--space-2); align-items: center; background: var(--color-surface); }
+.app-foot { margin-top: auto; padding: var(--space-4) var(--page-inset); border-top: 1px solid var(--color-border); font-size: var(--text-xs); color: var(--color-muted); display: flex; gap: var(--space-2); align-items: center; background: var(--color-surface); }
 .app-foot svg { width: 14px; height: 14px; color: var(--color-primary); flex: none; }
 
 /* Bascule clair / sombre */
@@ -97,7 +97,7 @@
 .avatar:has(.user-photo), .av:has(.user-photo), .avatar-btn:has(.user-photo) { overflow: hidden; padding: 0; }
 
 /* Bandeau des services dégradés (sprint 11) : sous la barre du haut, sur toutes les pages. */
-.service-alerts { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid; font-size: var(--text-sm); }
+.service-alerts { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--page-inset); border-bottom: 1px solid; font-size: var(--text-sm); }
 .service-alerts.warning { background: var(--color-warning-soft, #FEF3C7); border-color: var(--color-warning, #D97706); color: var(--color-ink); }
 .service-alerts.danger { background: var(--color-danger-soft, #FEE2E2); border-color: var(--color-danger, #B91C1C); color: var(--color-ink); }
 .service-alerts > svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }

@@ -6,7 +6,9 @@
   /* Barre latérale : repliée en rail d'icônes par défaut sur l'écran de lecture
      (AppShell `rail`), dépliable par Ctrl B ou le bouton de la barre du haut. */
 
-  .topbar { flex-wrap: wrap; padding-block: var(--space-2); }
+  /* Poste de lecture pleine largeur : barres alignées sur la marge, pas sur une page centrée. */
+  .topbar { flex-wrap: wrap; padding-block: var(--space-2); padding-inline: var(--page-pad-x); }
+  .app-foot, .service-alerts { padding-inline: var(--page-pad-x); }
   .head-meta { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-top: 2px; }
   .head-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 

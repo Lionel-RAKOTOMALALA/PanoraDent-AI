@@ -2,7 +2,7 @@
 
 /* ---------- Cartes, pastilles, alertes ---------- */
 .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
-.card-pad { padding: var(--space-6); }
+.card-pad { padding: var(--card-pad); }
 .badge {
   display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 var(--space-2);
   border-radius: 999px; font-size: var(--text-xs); font-weight: 500; white-space: nowrap;
