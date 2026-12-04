@@ -8,7 +8,7 @@ import { anomalyLabelsFor, setAnomalyLabels } from "@/entities/detection";
 import { classesOfVersion, useModelVersions } from "@/entities/model-version";
 import { Permission, displayName, useCurrentUser } from "@/entities/session";
 import { reportPath } from "@/shared/config";
-import { Badge, Button, Icon } from "@/shared/ui";
+import { Badge, Button, Icon, Tabs, TabsList, TabsTrigger } from "@/shared/ui";
 import { AnalysisReaders } from "@/features/assign-readers";
 import { CloseAnalysisButton, CloseAnalysisModals, ReopenAnalysisButton, useInsertInConclusion } from "@/features/close-analysis";
 import { ModelReplay } from "@/features/replay-model";
@@ -20,6 +20,9 @@ import { AnalysisOdontogram, ToothPanel } from "@/widgets/odontogram";
 import { AnalysisViewer, type AnalysisViewerHandle } from "@/widgets/viewer";
 
 import { ProcessingState } from "./ProcessingState";
+
+/** Trait sous l'onglet actif du panneau, à la couleur d'accent de la visionneuse. */
+const IND = "h-0.5 bg-[var(--color-viewer-accent)]";
 
 /** Durée de traitement lisible (« 3,2 s »). */
 const formatDuration = (ms: number) => `${(ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s`;
@@ -81,14 +84,19 @@ export function AnalysePage() {
   ) : null;
 
   const headerContent = (
-    <div>
-      <p className="crumbs">
-        <Link href="/historique">Historique</Link> › Analyse
-      </p>
-      <h1>Analyse n° {number}</h1>
+    <div className="ana-head">
+      <nav className="ana-crumbs" aria-label="Fil d’Ariane">
+        <Link href="/historique">Historique</Link>
+        <span aria-hidden="true">›</span>
+      </nav>
+      <h1>
+        Analyse n° <span className="mono">{number}</span>
+      </h1>
       <div className="head-meta">
-        <Badge className="mono">Référence {vm?.ref ?? "…"}</Badge>
-        <Badge>{vm?.date ?? ""}</Badge>
+        <Badge className="mono" title="Référence de l’analyse">
+          {vm?.ref ?? "…"}
+        </Badge>
+        {vm?.date ? <Badge>{vm.date}</Badge> : null}
         {pending ? (
           <Badge tone={vm?.processing === Processing.FAILED ? "danger" : "info"} dot>
             {vm?.processing === Processing.FAILED ? "Échec de l’analyse" : "Analyse en cours"}
@@ -213,16 +221,20 @@ export function AnalysePage() {
           </AnalysisViewer>
 
           <aside className="ws-panel" aria-label="Détections et assistant">
-            <div className="ws-tabs" role="tablist">
-              <button type="button" className="ws-tab" role="tab" aria-selected={ui.tab === "det"} aria-controls="paneDet" onClick={() => patch({ tab: "det" })}>
-                <Icon name="layers" />
-                Détections <span className="count">{dets.length}</span>
-              </button>
-              <button type="button" className="ws-tab" role="tab" aria-selected={ui.tab === "chat"} aria-controls="paneChat" onClick={() => patch({ tab: "chat" })}>
-                <Icon name="message" />
-                Assistant
-              </button>
-            </div>
+            {/* Onglets beUI (soulignés, indicateur animé, flèches du clavier) ; les deux volets restent montés :
+                la conversation de l'assistant et la liste gardent leur état d'un onglet à l'autre. */}
+            <Tabs className="ws-ptabs" variant="underline" value={ui.tab} onValueChange={(tab) => patch({ tab })}>
+              <TabsList aria-label="Volets du panneau">
+                <TabsTrigger value="det" indicatorClassName={IND} aria-controls="paneDet">
+                  <Icon name="layers" />
+                  Détections <span className="count">{dets.length}</span>
+                </TabsTrigger>
+                <TabsTrigger value="chat" indicatorClassName={IND} aria-controls="paneChat">
+                  <Icon name="message" />
+                  Assistant
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
             <div className="ws-tabpane" id="paneDet" role="tabpanel" data-active={ui.tab === "det" ? "true" : "false"}>
               <ToothPanel vm={vm} canReview={canReview} onSelectAnomaly={(detId) => session.select(detId, true)} reload={reload} />
               {vm ? <DetectionsPane vm={vm} actions={session.actions} canReview={canReview} reviewerName={reviewerName} /> : null}
