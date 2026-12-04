@@ -196,7 +196,7 @@ export function AnalysePage() {
             Mode démonstration du modèle : ces détections sont factices et n&apos;ont aucune valeur diagnostique.
           </div>
         ) : null}
-        <div className={`grid${ui.panelClosed ? " panel-closed" : ""}`}>
+        <div className={`ws-grid${ui.panelClosed ? " panel-closed" : ""}`}>
           <AnalysisViewer
             ref={viewerRef}
             vm={vm}
@@ -211,22 +211,22 @@ export function AnalysePage() {
             {vm ? <AnalysisOdontogram vm={vm} onPick={session.pickTooth} reload={reload} /> : null}
           </AnalysisViewer>
 
-          <aside className="panel" aria-label="Détections et assistant">
-            <div className="tabs" role="tablist">
-              <button type="button" className="tab" role="tab" aria-selected={ui.tab === "det"} aria-controls="paneDet" onClick={() => patch({ tab: "det" })}>
+          <aside className="ws-panel" aria-label="Détections et assistant">
+            <div className="ws-tabs" role="tablist">
+              <button type="button" className="ws-tab" role="tab" aria-selected={ui.tab === "det"} aria-controls="paneDet" onClick={() => patch({ tab: "det" })}>
                 <Icon name="layers" />
                 Détections <span className="count">{dets.length}</span>
               </button>
-              <button type="button" className="tab" role="tab" aria-selected={ui.tab === "chat"} aria-controls="paneChat" onClick={() => patch({ tab: "chat" })}>
+              <button type="button" className="ws-tab" role="tab" aria-selected={ui.tab === "chat"} aria-controls="paneChat" onClick={() => patch({ tab: "chat" })}>
                 <Icon name="message" />
                 Assistant
               </button>
             </div>
-            <div className="tabpane" id="paneDet" role="tabpanel" data-active={ui.tab === "det" ? "true" : "false"}>
+            <div className="ws-tabpane" id="paneDet" role="tabpanel" data-active={ui.tab === "det" ? "true" : "false"}>
               <ToothPanel vm={vm} canReview={canReview} onSelectAnomaly={(detId) => session.select(detId, true)} reload={reload} />
               {vm ? <DetectionsPane vm={vm} actions={session.actions} canReview={canReview} reviewerName={reviewerName} /> : null}
             </div>
-            <div className="tabpane" id="paneChat" role="tabpanel" data-active={ui.tab === "chat" ? "true" : "false"}>
+            <div className="ws-tabpane" id="paneChat" role="tabpanel" data-active={ui.tab === "chat" ? "true" : "false"}>
               {vm ? (
                 <AnalysisAssistant
                   vm={vm}
