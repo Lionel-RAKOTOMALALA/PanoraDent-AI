@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { type AnalysisProcessing, type AnalysisViewModel, Processing, useAnalysisProgress } from "@/entities/analysis";
+import { type AnalysisViewModel, Processing, useAnalysisProgress } from "@/entities/analysis";
 import { toAppError } from "@/shared/api";
 import { Icon } from "@/shared/ui";
 
@@ -17,8 +17,7 @@ export interface ProcessingStateProps {
 
 export function ProcessingState({ vm, canLaunch, onDone }: ProcessingStateProps) {
   const { progress, relaunch } = useAnalysisProgress(vm.id, {
-    // État de départ partiel : seuls le statut, le motif et la position sont lus avant le premier relevé.
-    initial: { processing: vm.processing, error: vm.error, position: null } as AnalysisProcessing,
+    initial: { processing: vm.processing, error: vm.error, position: null },
   });
   const [busy, setBusy] = useState(false);
   const [launchError, setLaunchError] = useState("");

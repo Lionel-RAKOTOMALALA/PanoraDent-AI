@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Processing, createAnalysis, fetchAnalysis, fetchReaders, isMockAnalysis, previewAnalysis, useAnalysisProgress } from "@/entities/analysis";
-import type { Analysis, AnalysisPreview, AnalysisProcessing, Reader, Zone } from "@/entities/analysis";
+import type { Analysis, AnalysisPreview, AnalysisProgressState, Reader, Zone } from "@/entities/analysis";
 import { isAnomaly } from "@/entities/detection";
 import { Permission } from "@/entities/session";
 import { toAppError } from "@/shared/api";
@@ -65,12 +65,12 @@ export function NouvelleAnalysePage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Suivi de la file : l'analyse est mise en file à la confirmation, le worker la traite.
-  // État de départ partiel (seuls processing, error et position sont lus) ; le type du hook exige un AnalysisProcessing complet.
-  const initial: Pick<AnalysisProcessing, "processing" | "error" | "position"> | null = result
+  // État de départ partiel : statut, motif et position, avant le premier relevé.
+  const initial: AnalysisProgressState | null = result
     ? { processing: result.processing, error: result.error, position: 0 }
     : null;
   const { progress, relaunch } = useAnalysisProgress(result?.id, {
-    initial: initial as AnalysisProcessing | null,
+    initial,
     enabled: state === "analyse",
   });
 

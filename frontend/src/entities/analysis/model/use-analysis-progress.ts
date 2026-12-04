@@ -20,11 +20,14 @@ const isActive = (p: ProcessingValue): boolean => p === Processing.QUEUED || p =
  * `initial` : statut déjà connu (réponse de la confirmation), pour ne pas
  * attendre la première lecture.
  */
+/** Suivi connu : au départ, seuls le statut, le motif et la position sont garantis. */
+export type AnalysisProgressState = Pick<AnalysisProcessing, "processing" | "error" | "position"> & Partial<AnalysisProcessing>;
+
 export function useAnalysisProgress(
   id: string | null | undefined,
-  { initial = null, enabled = true }: { initial?: AnalysisProcessing | null; enabled?: boolean } = {},
+  { initial = null, enabled = true }: { initial?: AnalysisProgressState | null; enabled?: boolean } = {},
 ) {
-  const [progress, setProgress] = useState<AnalysisProcessing | null>(initial);
+  const [progress, setProgress] = useState<AnalysisProgressState | null>(initial);
   const [error, setError] = useState<AppError | null>(null);
   const [tick, setTick] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
