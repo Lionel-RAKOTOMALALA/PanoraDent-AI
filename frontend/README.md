@@ -4,7 +4,7 @@ Application Next.js 14 (pages router, React 18) en **export statique**, écrite 
 **TypeScript strict** et organisée selon **Feature-Sliced Design** (FSD 2.1). L'interface reproduit la **maquette haute
 fidélité validée** (`docs/maquette/`) : mêmes jetons, mêmes composants, mêmes
 écrans. Le design system est écrit dans le dépôt (`src/shared/ui/`), en CSS et en
-React ; Tailwind CSS v4 sert de base aux composants shadcn/ui (Radix) et aux
+React ; Tailwind CSS v4 sert de base aux composants shadcn/ui et aux
 composants animés **beUI**, copiés en source dans `src/shared/ui/motion/`.
 
 > 🎨 Catalogue vivant : [http://localhost:3000/design-system](http://localhost:3000/design-system)
@@ -165,27 +165,41 @@ Les `@keyframes` et `@page` restent au premier niveau du fichier.
 | `icon.tsx` / `icons.tsx` | `Icon`, `ICON_NAMES` — 62 icônes de la maquette (duotone + interface) |
 | `button.tsx` | `Button` (`primary` · `secondary` · `ghost` · `danger` · `google`, `size="sm"`, `href`) — effet « lumière » intégré |
 | `brand.tsx` | `Logo`, `GoogleMark` |
-| `feedback.tsx` | `Badge`, `Alert`, `Card`, `Skeleton`, `Avatar`, `Modal`, `ToastProvider` / `useToast` |
+| `feedback.tsx` | `Badge`, `Alert`, `Card`, `Skeleton`, `Avatar`, `Modal` (beUI Center Morph Modal), `ToastProvider` / `useToast` |
 | `field.tsx` | `Field`, `Input`, `Select`, `Textarea` |
 | `table.tsx` | `IdChip`, `NumChip`, `WhoChip`, `Person`, `DateCell`, `IconAction`, `Pager`, `paginate` |
 | `chart.tsx` | `KpiRing` (valeur animée), `LineChart`, `BarChart`, `Gauge`, `ProgressList`, `VizEmpty`, `DataDetails`, `exportCsv`, `lastMonths` |
 | `photo-stack.tsx` | `PhotoStack` (pile de photos en éventail) |
-| `motion/` (beUI) | `CommandPalette`, `Loader`, `Tooltip` / `TooltipProvider`, `AnimatedNumber`, `NumberTicker` — textes français fournis par `BEUI_MESSAGES_FR` |
+| `motion/` (beUI) | `CommandPalette`, `Loader`, `Tooltip` / `TooltipProvider`, `AnimatedNumber`, `NumberTicker`, `Drawer`, `CenterMorphModal*`, `AnimatedSidebar*` — textes français fournis par `BEUI_MESSAGES_FR` |
 
 ### Composants animés beUI
 
 Les composants viennent du registre `@beui` (`npx shadcn@latest add @beui/<slug>`,
 cf. [components.json](components.json)) et sont **copiés en source** : ils
-s'adaptent comme le reste du code. Trois règles :
+s'adaptent comme le reste du code (chaque adaptation est notée en tête du
+fichier). Règles :
 
 - **React 18** : beUI vise React 19 ; un composant qui reçoit `ref` en prop passe
-  par `forwardRef` (cf. `motion/tooltip.tsx`).
+  par `forwardRef` (cf. `motion/tooltip.tsx`), et `inert` passe par
+  `inertAttr()` (`shared/lib/presence-gate.tsx`) : React 18 n'écrit pas un
+  booléen `inert={true}`.
+- **Pas de preflight** : beUI suppose la remise à zéro de Tailwind ; un socle à
+  spécificité nulle (`:where`, fin de `tailwind.css`) la fournit aux seules
+  parties beUI qui en ont besoin (listes de la barre latérale, voiles).
+- **Couches modales** : `useHideOutside` masque le reste de la page aux lecteurs
+  d'écran pendant qu'un tiroir ou une fenêtre est ouvert, comme le faisait Radix.
 - **Le CLI réécrit `tailwind.css` et `shared/lib/utils.ts`** : après un ajout,
   retirer la palette oklch de beUI (le projet garde ses jetons) et remettre
   `utils.ts` en simple réexportation de `cn`.
 - **Socle** : `app/providers/MotionProvider.tsx` fournit les textes français,
   le format des nombres et `MotionConfig reducedMotion="user"` ; les courbes de
   `shared/lib/ease.ts` reprennent les jetons `--ease-*` de `tokens.css`.
+
+Où ils servent : `Modal` et `ConfirmDialog` (Center Morph Modal), fiche d'un
+compte (`Drawer`), barre latérale de `AppShell` (`AnimatedSidebar` : rail
+d'icônes par Ctrl B, panneau modal sur téléphone, préférence
+`panoradent:barre-laterale` gardée sur le poste), palette Ctrl K, indicateurs
+de chargement et KPI animés.
 
 Les composants produisent **exactement le balisage et les classes de la
 maquette** : un écran porté reste identique au pixel près à son modèle.
