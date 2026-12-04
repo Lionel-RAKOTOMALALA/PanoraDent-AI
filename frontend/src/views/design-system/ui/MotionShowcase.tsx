@@ -1,7 +1,7 @@
 import { FileUp, History, House, Moon } from "lucide-react";
 import { useState } from "react";
 
-import { AnimatedNumber, Button, Card, CommandPalette, type CommandItem, Loader, type LoaderVariant, Tooltip } from "@/shared/ui";
+import { AnimatedNumber, Button, Card, CommandPalette, type CommandItem, Drawer, Loader, type LoaderVariant, Modal, Tooltip } from "@/shared/ui";
 
 /** Jetons de mouvement : mêmes courbes côté CSS (tokens.css, tailwind.css) et côté Motion (shared/lib/ease). */
 const MOTION_TOKENS: readonly [string, string, string][] = [
@@ -37,6 +37,8 @@ const DEMO_COMMANDS: CommandItem[] = [
 export function MotionShowcase() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [count, setCount] = useState(128);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
     <div style={{ display: "grid", gap: "var(--space-6)" }}>
@@ -135,6 +137,58 @@ export function MotionShowcase() {
             Ouvrir la démonstration
           </Button>
           <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} items={DEMO_COMMANDS} shortcut="j" />
+        </Card>
+      </div>
+
+      <div className="grid-2">
+        <Card pad>
+          <h3>Fenêtre modale</h3>
+          <p className="muted" style={{ marginBottom: "var(--space-4)" }}>
+            Toutes les fenêtres de l’application (<code>Modal</code>, <code>ConfirmDialog</code>) se déplient depuis leur centre et s’y replient. Focus
+            piégé, Échap et clic sur le voile ferment.
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => setModalOpen(true)}>
+            Ouvrir une fenêtre
+          </Button>
+          <Modal open={modalOpen} onClose={() => setModalOpen(false)} labelledBy="ds-modal-t">
+            <h2 id="ds-modal-t">Valider la détection ?</h2>
+            <p className="muted">La surface se déplie depuis le centre (0,43 s) et se replie plus vite (0,3 s) : on en a fini avec elle.</p>
+            <div className="modal-actions">
+              <Button variant="secondary" onClick={() => setModalOpen(false)}>
+                Annuler
+              </Button>
+              <Button onClick={() => setModalOpen(false)}>Valider</Button>
+            </div>
+          </Modal>
+        </Card>
+
+        <Card pad>
+          <h3>Tiroir et barre latérale</h3>
+          <p className="muted" style={{ marginBottom: "var(--space-4)" }}>
+            La fiche d’un compte glisse depuis la droite ; au doigt, un glissement vers le bord la ferme. La barre latérale se replie en rail
+            d’icônes (<kbd className="cmdk-kbd">Ctrl B</kbd>) et devient un panneau sur téléphone.
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => setDrawerOpen(true)}>
+            Ouvrir le tiroir
+          </Button>
+          <Drawer
+            open={drawerOpen}
+            onOpenChange={setDrawerOpen}
+            side="right"
+            ariaLabelledBy="ds-drawer-t"
+            className="w-[min(420px,100vw)] max-w-full overflow-y-auto bg-[var(--color-surface)] p-6"
+            backdropClassName="bg-[var(--modal-scrim)]"
+          >
+            <div style={{ display: "grid", gap: "var(--space-4)" }}>
+              <h2 id="ds-drawer-t" style={{ fontSize: "var(--text-xl)" }}>
+                Fiche d’exemple
+              </h2>
+              <p className="muted">Courbe d’entrée <code>--ease-drawer</code>, sortie plus courte que l’entrée.</p>
+              <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
+                Fermer
+              </Button>
+            </div>
+          </Drawer>
         </Card>
       </div>
     </div>
