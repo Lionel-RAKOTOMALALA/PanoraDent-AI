@@ -499,7 +499,7 @@ sprint.
 | Spécification | Réalisé | Raison |
 |---|---|---|
 | Monorepo `apps/api`, `apps/web`, `apps/ml`, `infra/` | `backend/`, `frontend/`, `inference/`, `training/` | Dépôt existant conservé (décision du 2026-11-19) |
-| Next.js App Router, TypeScript, Tailwind, shadcn/ui | Next.js 14 *pages router*, JavaScript, design system CSS maison, export statique servi par nginx | Interface déjà maquettée et construite ; décision du 2026-11-20 |
+| Next.js App Router, TypeScript, Tailwind, shadcn/ui | Next.js 14 *pages router*, TypeScript strict, design system maison + Tailwind v4, shadcn/ui et beUI, export statique servi par nginx | Interface déjà maquettée et construite (décision du 2026-11-20) ; TypeScript, Tailwind v4 et beUI adoptés le 2026-12-04 |
 | Garde de route dans le middleware Next | Garde côté client (`AppShell`) | L'export statique interdit le middleware ; **la vérité reste côté serveur** (chaque route revérifie) |
 | Caddy en production | nginx (frontend) ; Caddy prévu au sprint 3 (HTTPS) | Le plan place HTTPS au sprint 3 |
 | Une seule migration | `0001` → `0005` | Historique conservé ; `0005` ajoute les deux modes sans perdre les comptes |
