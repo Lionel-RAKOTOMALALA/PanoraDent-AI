@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { fetchAnalysisReaders, fetchReaders, saveAnalysisReaders } from "@/entities/analysis";
+import type { AnalysisReaders as AnalysisReadersState, Reader } from "@/entities/analysis";
 import { toAppError } from "@/shared/api";
 import { Alert, Button, Icon, Modal } from "@/shared/ui";
 
@@ -11,8 +12,12 @@ import { ReaderChecklist } from "./ReaderChecklist";
  * le déposant (ou un administrateur) modifie la liste, même après la clôture ;
  * les autres la consultent. Chaque lecteur ajouté est prévenu.
  */
-export function AnalysisReaders({ analysisId }) {
-  const [state, setState] = useState(null);
+export interface AnalysisReadersProps {
+  analysisId: string;
+}
+
+export function AnalysisReaders({ analysisId }: AnalysisReadersProps) {
+  const [state, setState] = useState<AnalysisReadersState | null>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -43,11 +48,18 @@ export function AnalysisReaders({ analysisId }) {
   );
 }
 
-function ReadersModal({ analysisId, current, onSaved, onClose }) {
-  const [all, setAll] = useState(null);
-  const [selected, setSelected] = useState(current.readers.map((r) => r.id));
+interface ReadersModalProps {
+  analysisId: string;
+  current: AnalysisReadersState;
+  onSaved: (readers: AnalysisReadersState) => void;
+  onClose: () => void;
+}
+
+function ReadersModal({ analysisId, current, onSaved, onClose }: ReadersModalProps) {
+  const [all, setAll] = useState<Reader[] | null>(null);
+  const [selected, setSelected] = useState<string[]>(current.readers.map((r) => r.id));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!current.editable) return undefined;

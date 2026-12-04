@@ -1,13 +1,76 @@
 import { useEffect, useState } from "react";
+import type { ChangeEvent, ChangeEventHandler, FormEvent } from "react";
 
+import type { Role } from "@/entities/role";
 import { SYSTEM_ROLE_ORDER, SystemRole } from "@/entities/session";
+import type { LoginMode } from "@/entities/session";
 import { createUser, updateUser } from "@/entities/user";
+import type { ManagedUser, UserUpdateInput } from "@/entities/user";
 import { ErrorCode, toAppError } from "@/shared/api";
 import { Alert, Button, Modal } from "@/shared/ui";
 
+/** Champ de saisie, liste ou zone de texte d'un formulaire. */
+type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** Ordre des rôles système, élargi pour comparer n'importe quel libellé. */
+const SYSTEM_ORDER: readonly string[] = SYSTEM_ROLE_ORDER;
+
+interface RoleOptionsProps {
+  roles: readonly Role[];
+}
+
+type NameKey = "prenom" | "nom";
+
+interface NameFieldsProps {
+  prefix: string;
+  form: Record<NameKey, string>;
+  onChange: (key: NameKey) => ChangeEventHandler<HTMLInputElement>;
+  hint?: string;
+}
+
+interface CreateUserForm {
+  prenom: string;
+  nom: string;
+  email: string;
+  roleId: string;
+  modes: LoginMode[];
+}
+
+interface CreateUserErrors {
+  email?: string;
+  modes?: string;
+  form?: string;
+}
+
+export interface CreateUserModalProps {
+  open: boolean;
+  roles: readonly Role[];
+  onClose: () => void;
+  onCreated: (user: ManagedUser) => void;
+}
+
+interface EditUserForm {
+  /** Compte dont le formulaire porte les valeurs. */
+  userId: string | null;
+  prenom: string;
+  nom: string;
+  roleId: string | null;
+  reason: string;
+}
+
+export interface EditUserModalProps {
+  /** Compte modifié ; `null` : fenêtre fermée. */
+  user: ManagedUser | null;
+  roles: readonly Role[];
+  /** Dernier administrateur actif : le serveur refusera de lui retirer ce rôle. */
+  lastAdmin?: boolean;
+  onClose: () => void;
+  onSaved: (user: ManagedUser) => void;
+}
+
 /** Options du sélecteur de rôle : rôles système, puis rôles personnalisés. */
-function RoleOptions({ roles }) {
-  const system = roles.filter((r) => r.isSystem).sort((a, b) => SYSTEM_ROLE_ORDER.indexOf(a.name) - SYSTEM_ROLE_ORDER.indexOf(b.name));
+function RoleOptions({ roles }: RoleOptionsProps) {
+  const system = roles.filter((r) => r.isSystem).sort((a, b) => SYSTEM_ORDER.indexOf(a.name) - SYSTEM_ORDER.indexOf(b.name));
   const custom = roles.filter((r) => !r.isSystem);
   return (
     <>
@@ -30,7 +93,7 @@ function RoleOptions({ roles }) {
 }
 
 /** Prénom et nom. */
-function NameFields({ prefix, form, onChange, hint }) {
+function NameFields({ prefix, form, onChange, hint }: NameFieldsProps) {
   const describedBy = hint ? `${prefix}-name-h` : undefined;
   return (
     <>
@@ -62,10 +125,10 @@ function NameFields({ prefix, form, onChange, hint }) {
  * rester vides : ils sont repris de Google au rattachement.
  * Les refus du serveur (adresse déjà prise, champ invalide) s'affichent tels quels.
  */
-export function CreateUserModal({ open, roles, onClose, onCreated }) {
+export function CreateUserModal({ open, roles, onClose, onCreated }: CreateUserModalProps) {
   const defaultRole = roles.find((r) => r.isSystem && r.name === SystemRole.PRACTITIONER) ?? roles[0];
-  const [form, setForm] = useState({ prenom: "", nom: "", email: "", roleId: "", modes: ["mot_de_passe", "google"] });
-  const [errors, setErrors] = useState({});
+  const [form, setForm] = useState<CreateUserForm>({ prenom: "", nom: "", email: "", roleId: "", modes: ["mot_de_passe", "google"] });
+  const [errors, setErrors] = useState<CreateUserErrors>({});
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -76,11 +139,11 @@ export function CreateUserModal({ open, roles, onClose, onCreated }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const toggleMode = (mode) => (e) =>
+  const set = (k: "prenom" | "nom" | "email" | "roleId") => (e: ChangeEvent<FieldElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const toggleMode = (mode: LoginMode) => (e: ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, modes: e.target.checked ? [...new Set([...f.modes, mode])] : f.modes.filter((m) => m !== mode) }));
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const email = form.email.trim();
     if (!email || email.indexOf("@") < 1) {
@@ -188,27 +251,27 @@ export function CreateUserModal({ open, roles, onClose, onCreated }) {
  * au journal). Les refus du serveur (« dernier administrateur »…) s'affichent
  * tels quels.
  */
-export function EditUserModal({ user, roles, lastAdmin, onClose, onSaved }) {
+export function EditUserModal({ user, roles, lastAdmin, onClose, onSaved }: EditUserModalProps) {
   // `userId` : le compte dont le formulaire porte les valeurs. Tant que l'effet
   // ne l'a pas rempli (premier affichage, ou autre compte ouvert), le formulaire
   // n'est pas « à jour » : sinon le motif apparaissait un instant à l'ouverture.
-  const [form, setForm] = useState({ userId: null, prenom: "", nom: "", roleId: "", reason: "" });
-  const [error, setError] = useState(null);
+  const [form, setForm] = useState<EditUserForm>({ userId: null, prenom: "", nom: "", roleId: "", reason: "" });
+  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const aJour = Boolean(user) && form.userId === user.id;
-  const roleChange = aJour && String(form.roleId) !== String(user.roleId);
+  const aJour = Boolean(user) && form.userId === user?.id;
+  const roleChange = aJour && String(form.roleId) !== String(user?.roleId);
 
   useEffect(() => {
     if (user) setForm({ userId: user.id, prenom: user.prenom, nom: user.nom, roleId: user.roleId, reason: "" });
     setError(null);
   }, [user]);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const set = (k: "prenom" | "nom" | "roleId" | "reason") => (e: ChangeEvent<FieldElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!aJour) return;
-    const patch = {};
+    if (!aJour || !user) return;
+    const patch: UserUpdateInput = {};
     if (form.prenom.trim() !== user.prenom) patch.prenom = form.prenom.trim();
     if (form.nom.trim() !== user.nom) patch.nom = form.nom.trim();
     if (roleChange) {
@@ -216,7 +279,7 @@ export function EditUserModal({ user, roles, lastAdmin, onClose, onSaved }) {
         setError("Indiquez le motif du changement de rôle : il est inscrit au journal.");
         return;
       }
-      patch.roleId = form.roleId;
+      if (form.roleId !== null) patch.roleId = form.roleId;
       patch.reason = form.reason.trim();
     }
     if (!Object.keys(patch).length) {

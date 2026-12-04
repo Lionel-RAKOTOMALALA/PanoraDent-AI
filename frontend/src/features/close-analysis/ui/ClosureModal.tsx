@@ -1,13 +1,27 @@
+import type { ReviewSummary } from "@/entities/analysis";
 import { Alert, Button, Modal } from "@/shared/ui";
+
+export interface ClosureModalProps {
+  open: boolean;
+  number: string;
+  summary: ReviewSummary;
+  conclusion: string;
+  onConclusionChange: (text: string) => void;
+  onConclusionBlur: () => void;
+  onCancel: () => void;
+  onGoNext: () => void;
+  onConfirm: () => void;
+  busy: boolean;
+}
 
 /**
  * Écran de clôture : récapitulatif des verdicts, conclusion libre,
  * confirmation. Refusée tant qu'une détection reste à revoir (le serveur le
  * vérifie aussi, et renvoie le compte).
  */
-export function ClosureModal({ open, number, summary, conclusion, onConclusionChange, onConclusionBlur, onCancel, onGoNext, onConfirm, busy }) {
+export function ClosureModal({ open, number, summary, conclusion, onConclusionChange, onConclusionBlur, onCancel, onGoNext, onConfirm, busy }: ClosureModalProps) {
   const s = summary;
-  const lines = [
+  const lines: [string, number][] = [
     ["Validées", s.validated],
     ["Corrigées", s.corrected],
     ["Ajoutées par le praticien", s.added],

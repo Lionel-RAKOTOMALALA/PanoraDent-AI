@@ -1,29 +1,59 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { summarizeRole } from "@/entities/role";
+import type { Role } from "@/entities/role";
 import { displayName, roleLabel } from "@/entities/session";
+import type { CurrentUser, LoginMode } from "@/entities/session";
 import { fetchUserSessions, resendFirstLogin, resetUserPassword, revokeUserSessions, updateUser } from "@/entities/user";
+import type { ManagedUser, UserSession } from "@/entities/user";
 import { toAppError } from "@/shared/api";
 import { formatDateTime } from "@/shared/lib";
 import { Alert, Badge, Button, GoogleMark, Icon, Modal, UserPhoto } from "@/shared/ui";
+import type { AlertTone, BadgeTone, IconName } from "@/shared/ui";
 
-const MODES = [
+/** Mode de connexion proposé : icône du design system, ou marque Google. */
+type ModeOption =
+  | { id: LoginMode; label: string; icon: IconName; google?: undefined }
+  | { id: LoginMode; label: string; google: true; icon?: undefined };
+
+interface ModeState {
+  tone: BadgeTone | undefined;
+  text: string;
+}
+
+interface SheetMessage {
+  tone: AlertTone;
+  text: string;
+}
+
+type ConfirmKind = "reset" | "sessions";
+
+const MODES: readonly ModeOption[] = [
   { id: "mot_de_passe", label: "Adresse e-mail et mot de passe", icon: "key" },
   { id: "google", label: "Compte Google", google: true },
 ];
 
 /** État d'un mode de connexion pour ce compte, en clair. */
-function modeState(user, mode) {
+function modeState(user: ManagedUser, mode: LoginMode): ModeState {
   if (!user.loginModes.includes(mode)) return { tone: undefined, text: "Non autorisé" };
   if (mode === "mot_de_passe") return user.hasPassword ? { tone: "success", text: "Mot de passe choisi" } : { tone: "warning", text: "En attente de la première connexion" };
   return user.googleLinked ? { tone: "success", text: "Compte Google rattaché" } : { tone: "warning", text: "Pas encore rattaché" };
 }
 
 /** Courte description d'un appareil à partir du User-Agent. */
-function device(agent) {
+function device(agent: string): string {
   const browser = /Edg\//.test(agent) ? "Edge" : /Firefox\//.test(agent) ? "Firefox" : /Chrome\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : null;
   const os = /Windows/.test(agent) ? "Windows" : /Android/.test(agent) ? "Android" : /iPhone|iPad/.test(agent) ? "iOS" : /Mac OS X/.test(agent) ? "macOS" : /Linux/.test(agent) ? "Linux" : null;
   return [browser, os].filter(Boolean).join(" · ") || (agent ? agent.slice(0, 40) : "Appareil inconnu");
+}
+
+export interface AccountSheetProps {
+  /** Compte affiché ; `null` : fiche fermée. */
+  user: ManagedUser | null;
+  roles: readonly Role[];
+  me: CurrentUser | null;
+  onClose: () => void;
+  onChanged: (user: ManagedUser) => void;
 }
 
 /**
@@ -33,11 +63,11 @@ function device(agent) {
  * le mot de passe, fermer les sessions. Chaque geste est confirmé dans la
  * fiche, puis inscrit au journal par le serveur.
  */
-export function AccountSheet({ user, roles, me, onClose, onChanged }) {
-  const [modes, setModes] = useState([]);
-  const [sessions, setSessions] = useState(null);
-  const [confirm, setConfirm] = useState(null); // "reset" | "sessions" | null
-  const [msg, setMsg] = useState(null);
+export function AccountSheet({ user, roles, me, onClose, onChanged }: AccountSheetProps) {
+  const [modes, setModes] = useState<LoginMode[]>([]);
+  const [sessions, setSessions] = useState<UserSession[] | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
+  const [msg, setMsg] = useState<SheetMessage | null>(null);
   const [busy, setBusy] = useState(false);
   const self = user && me && user.id === me.id;
 
@@ -70,7 +100,7 @@ export function AccountSheet({ user, roles, me, onClose, onChanged }) {
   const canResend = user.isActive && ((user.loginModes.includes("mot_de_passe") && !user.hasPassword) || (!user.loginModes.includes("mot_de_passe") && !user.googleLinked));
   const canReset = user.isActive && !self && user.loginModes.includes("mot_de_passe") && user.hasPassword;
 
-  const run = async (action, success) => {
+  const run = async (action: () => Promise<unknown>, success: string): Promise<void> => {
     setBusy(true);
     setMsg(null);
     try {
@@ -90,7 +120,7 @@ export function AccountSheet({ user, roles, me, onClose, onChanged }) {
       loadSessions();
     }, removed.length ? "Modes enregistrés. Les sessions ouvertes du compte ont été fermées." : "Modes de connexion enregistrés.");
 
-  const toggleMode = (id) => setModes((list) => (list.includes(id) ? list.filter((m) => m !== id) : [...list, id]));
+  const toggleMode = (id: LoginMode) => setModes((list) => (list.includes(id) ? list.filter((m) => m !== id) : [...list, id]));
   const name = displayName(user);
 
   return (

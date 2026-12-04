@@ -1,21 +1,38 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
 import { createRole, updateRole } from "@/entities/role";
+import type { PermissionOption, Role } from "@/entities/role";
 import { toAppError } from "@/shared/api";
 import { Alert, Button, Modal } from "@/shared/ui";
 
 import { PERMISSION_GROUPS, SENSITIVE_PERMISSIONS, permissionLabel } from "../model/permission-groups";
 import { summarizeRole } from "@/entities/role";
 
+export interface RoleFormModalProps {
+  open: boolean;
+  /** Absent ou `null` : création ; présent : modification. */
+  role?: Role | null;
+  catalog: readonly PermissionOption[];
+  onClose: () => void;
+  onSaved: (role: Role) => void;
+}
+
+interface RoleForm {
+  name: string;
+  description: string;
+  permissions: string[];
+}
+
 /**
  * Création ou modification d'un rôle personnalisé : nom, description et
  * permissions groupées par domaine, avec le résumé en clair de ce que le rôle
  * autorisera. `role` absent : création ; présent : modification.
  */
-export function RoleFormModal({ open, role, catalog, onClose, onSaved }) {
+export function RoleFormModal({ open, role, catalog, onClose, onSaved }: RoleFormModalProps) {
   const editing = Boolean(role);
-  const [form, setForm] = useState({ name: "", description: "", permissions: [] });
-  const [error, setError] = useState(null);
+  const [form, setForm] = useState<RoleForm>({ name: "", description: "", permissions: [] });
+  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -26,11 +43,11 @@ export function RoleFormModal({ open, role, catalog, onClose, onSaved }) {
   }, [open, role]);
 
   const available = new Set(catalog.map((p) => p.code));
-  const toggle = (code) =>
+  const toggle = (code: string) =>
     setForm((f) => ({ ...f, permissions: f.permissions.includes(code) ? f.permissions.filter((c) => c !== code) : [...f.permissions, code] }));
   const summary = summarizeRole(form.permissions);
 
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const name = form.name.trim();
     if (name.length < 2) {
@@ -41,7 +58,7 @@ export function RoleFormModal({ open, role, catalog, onClose, onSaved }) {
     setError(null);
     try {
       const payload = { name, description: form.description.trim(), permissions: form.permissions };
-      onSaved(editing ? await updateRole(role.id, payload) : await createRole(payload));
+      onSaved(role ? await updateRole(role.id, payload) : await createRole(payload));
     } catch (cause) {
       setError(toAppError(cause).message);
     } finally {
@@ -53,7 +70,7 @@ export function RoleFormModal({ open, role, catalog, onClose, onSaved }) {
   return (
     <Modal open={open} onClose={onClose} labelledBy={titleId} className="wide">
       <form onSubmit={submit} noValidate style={{ display: "grid", gap: "var(--space-4)" }}>
-        <h2 id={titleId}>{editing ? `Modifier le rôle « ${role.name} »` : "Créer un rôle personnalisé"}</h2>
+        <h2 id={titleId}>{role ? `Modifier le rôle « ${role.name} »` : "Créer un rôle personnalisé"}</h2>
         <div aria-live="polite">
           {error ? (
             <Alert tone="danger" role="alert">
@@ -127,7 +144,11 @@ export function RoleFormModal({ open, role, catalog, onClose, onSaved }) {
   );
 }
 
+export interface CreateRoleModalProps extends Omit<RoleFormModalProps, "role" | "onSaved"> {
+  onCreated: (role: Role) => void;
+}
+
 /** Compatibilité : création seule. */
-export function CreateRoleModal({ onCreated, ...props }) {
+export function CreateRoleModal({ onCreated, ...props }: CreateRoleModalProps) {
   return <RoleFormModal {...props} role={null} onSaved={onCreated} />;
 }

@@ -1,10 +1,22 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 
 import { toAppError } from "@/shared/api";
 import { Alert, Button } from "@/shared/ui";
 
 import { NewPasswordFields, checkNewPassword } from "./NewPasswordFields";
+import type { NewPasswordValue } from "./NewPasswordFields";
+
+export interface LinkPasswordFormProps {
+  /** Jeton du lien ; absent : lien invalide d'emblée. */
+  token?: string | null;
+  /** Appel au serveur ; en cas de succès la session est ouverte côté serveur. */
+  submit: (password: string) => Promise<unknown>;
+  onDone: () => void | Promise<void>;
+  submitLabel: string;
+  renewHint?: ReactNode;
+}
 
 /**
  * Formulaire commun aux pages atteintes par un lien reçu par e-mail
@@ -15,14 +27,14 @@ import { NewPasswordFields, checkNewPassword } from "./NewPasswordFields";
  * - un lien inexistant, expiré ou déjà utilisé (`lien_invalide`) bascule sur
  *   un état qui propose d'en redemander un, plutôt qu'une impasse.
  */
-export function LinkPasswordForm({ token, submit, onDone, submitLabel, renewHint }) {
-  const [value, setValue] = useState({ password: "", confirm: "" });
+export function LinkPasswordForm({ token, submit, onDone, submitLabel, renewHint }: LinkPasswordFormProps) {
+  const [value, setValue] = useState<NewPasswordValue>({ password: "", confirm: "" });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [linkInvalid, setLinkInvalid] = useState(!token);
-  const errorRef = useRef(null);
+  const errorRef = useRef<HTMLDivElement>(null);
 
-  const onSubmit = async (event) => {
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const problem = checkNewPassword(value);
     if (problem) {

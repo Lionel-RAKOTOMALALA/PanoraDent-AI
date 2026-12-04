@@ -1,8 +1,31 @@
+import type { ChangeEvent, ReactNode } from "react";
+
 import { PASSWORD_MIN_LENGTH, evaluatePassword } from "@/shared/lib";
 import { Field, PasswordInput } from "@/shared/ui";
 
+/** Valeur contrôlée des deux champs. */
+export interface NewPasswordValue {
+  password: string;
+  confirm: string;
+}
+
+export interface StrengthMeterProps {
+  password: string;
+  email?: string;
+  id?: string;
+}
+
+export interface NewPasswordFieldsProps {
+  value: NewPasswordValue;
+  onChange: (value: NewPasswordValue) => void;
+  email?: string;
+  idPrefix?: string;
+  disabled?: boolean;
+  error?: ReactNode;
+}
+
 /** Barre de robustesse : 4 segments, libellé en clair (jamais la couleur seule). */
-export function StrengthMeter({ password, email, id }) {
+export function StrengthMeter({ password, email, id }: StrengthMeterProps) {
   const { score, label, problem } = evaluatePassword(password, email);
   return (
     <div className="pw-meter" id={id} data-score={password ? score : undefined}>
@@ -30,9 +53,9 @@ export function StrengthMeter({ password, email, id }) {
  * robustesse et les règles en clair. Contrôlé : `value = { password, confirm }`.
  * `checkNewPassword(value, email)` donne l'erreur à afficher avant envoi.
  */
-export function NewPasswordFields({ value, onChange, email, idPrefix = "np", disabled, error }) {
-  const set = (key) => (event) => onChange({ ...value, [key]: event.target.value });
-  const mismatch = value.confirm && value.password !== value.confirm;
+export function NewPasswordFields({ value, onChange, email, idPrefix = "np", disabled, error }: NewPasswordFieldsProps) {
+  const set = (key: keyof NewPasswordValue) => (event: ChangeEvent<HTMLInputElement>) => onChange({ ...value, [key]: event.target.value });
+  const mismatch = Boolean(value.confirm) && value.password !== value.confirm;
   return (
     <>
       <Field label="Nouveau mot de passe" htmlFor={`${idPrefix}-1`}>
@@ -69,7 +92,7 @@ export function NewPasswordFields({ value, onChange, email, idPrefix = "np", dis
 }
 
 /** Erreur bloquante avant envoi, ou `null`. Le serveur revérifie de toute façon. */
-export function checkNewPassword(value, email) {
+export function checkNewPassword(value: NewPasswordValue, email?: string): string | null {
   const { valid, problem } = evaluatePassword(value.password, email);
   if (!valid) return problem;
   if (value.password !== value.confirm) return "Les deux mots de passe ne correspondent pas.";

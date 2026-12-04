@@ -2,17 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const post = vi.fn();
 vi.mock("@/shared/api", async (importOriginal) => {
-  const real = await importOriginal();
-  return { ...real, httpClient: { get: vi.fn(), post: (...a) => post(...a), put: vi.fn(), delete: vi.fn() } };
+  const real = await importOriginal<typeof import("@/shared/api")>();
+  return { ...real, httpClient: { get: vi.fn(), post: (...a: unknown[]) => post(...a), put: vi.fn(), delete: vi.fn() } };
 });
 
 import { normalizeDetection, reviewStatus } from "@/entities/detection";
 
 import { reviewSummary } from "@/entities/analysis";
+import type { ViewDetection } from "@/entities/analysis";
+import type { DetectionDto } from "@/entities/detection";
 
 import { makeReview, verdictOfStatus } from "./review-api";
 
-const dto = (over = {}) => ({
+const dto = (over: Partial<DetectionDto> = {}): DetectionDto => ({
   id: "d1",
   label: "deep_caries",
   fdi: 37,
@@ -30,7 +32,7 @@ const dto = (over = {}) => ({
   ...over,
 });
 const api = { id: "a1", width: 2000, height: 1000 };
-const viewDet = { id: "d1", label: "deep_caries", fdi: 37, status: "pending", source: "ai", note: "", box: { x: 600, y: 320, w: 40, h: 40 } };
+const viewDet = { id: "d1", label: "deep_caries", fdi: 37, status: "pending", source: "ai", note: "", box: { x: 600, y: 320, w: 40, h: 40 } } as ViewDetection;
 
 beforeEach(() => post.mockReset());
 
@@ -90,7 +92,7 @@ describe("relecture d'une vraie analyse : appels au serveur", () => {
 
   it("annuler un ajout : la détection est retirée (null)", async () => {
     post.mockResolvedValue({ data: { detection: null, retiree_id: "d9" } });
-    expect(await makeReview({ api }).undo({ id: "d9" })).toBeNull();
+    expect(await makeReview({ api }).undo({ id: "d9" } as ViewDetection)).toBeNull();
     expect(post).toHaveBeenCalledWith("/analyses/a1/detections/d9/annuler");
   });
 
@@ -108,7 +110,7 @@ describe("démonstration : mêmes gestes, rien n'est envoyé", () => {
     const rejected = await r.verdict(viewDet, "rejeter", { comment: "Artefact" });
     expect(rejected).toMatchObject({ status: "rejected", note: "Artefact", reviewedBy: "Dr Démo" });
     const back = await r.undo(rejected);
-    expect(back.status).toBe("pending");
+    expect(back?.status).toBe("pending");
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -122,7 +124,7 @@ describe("démonstration : mêmes gestes, rien n'est envoyé", () => {
 
 describe("écran de clôture et commentaire", () => {
   it("décompte par statut", () => {
-    const s = reviewSummary([{ status: "pending" }, { status: "validated" }, { status: "validated" }, { status: "rejected" }, { status: "added" }]);
+    const s = reviewSummary([{ status: "pending" }, { status: "validated" }, { status: "validated" }, { status: "rejected" }, { status: "added" }] as ViewDetection[]);
     expect(s).toEqual({ total: 5, pending: 1, optional: 0, retained: 4, validated: 2, corrected: 0, rejected: 1, added: 1 });
   });
 

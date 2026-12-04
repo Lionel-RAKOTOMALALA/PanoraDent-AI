@@ -4,6 +4,7 @@ import { useShallow } from "zustand/react/shallow";
 import { reviewSummary, useAnalysisWorkspace } from "@/entities/analysis";
 import { Button, Modal } from "@/shared/ui";
 
+import type { ClosureTarget } from "../model/closure-api";
 import { useClosure } from "../model/use-closure";
 import { ClosureModal } from "./ClosureModal";
 
@@ -12,7 +13,15 @@ import { ClosureModal } from "./ClosureModal";
  * depuis l'espace de lecture (`ui.modal`) ; `onGoNext` mène à la prochaine
  * détection à revoir quand la clôture est encore bloquée.
  */
-export function CloseAnalysisModals({ vm, reviewerName, number, onGoNext }) {
+export interface CloseAnalysisModalsProps {
+  vm: ClosureTarget | null;
+  reviewerName?: string;
+  /** Numéro affiché de l'analyse. */
+  number: string;
+  onGoNext: () => void;
+}
+
+export function CloseAnalysisModals({ vm, reviewerName, number, onGoNext }: CloseAnalysisModalsProps) {
   const closure = useClosure(vm, reviewerName);
   const { dets, ui, conclusion, patch, setClosure, run, showToast } = useAnalysisWorkspace(
     useShallow((s) => ({

@@ -1,10 +1,23 @@
 import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 
 import { PROFILES, PROFILE_LABELS, submitAccessRequest, validateAccessRequest } from "@/entities/access-request";
+import type { AccessProfile, AccessRequestForm } from "@/entities/access-request";
 import { toAppError } from "@/shared/api";
 import { Alert, Button, Modal } from "@/shared/ui";
 
-const VIDE = { name: "", profile: "Chirurgien-dentiste", office: "", city: "", email: "", message: "" };
+const VIDE: AccessRequestForm = { name: "", profile: "Chirurgien-dentiste", office: "", city: "", email: "", message: "" };
+
+export interface RequestAccessModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+interface RequestState {
+  status: "idle" | "pending" | "sent";
+  error: string | null;
+  message: string | null;
+}
 
 /**
  * Demande d'accès (sprint 13) : il n'y a pas d'inscription libre. La demande
@@ -13,10 +26,10 @@ const VIDE = { name: "", profile: "Chirurgien-dentiste", office: "", city: "", e
  * réponse est la même quoi qu'il arrive (le serveur ne dit pas si un compte
  * existe déjà pour l'adresse).
  */
-export function RequestAccessModal({ open, onClose }) {
-  const [form, setForm] = useState(VIDE);
-  const [state, setState] = useState({ status: "idle", error: null, message: null });
-  const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
+export function RequestAccessModal({ open, onClose }: RequestAccessModalProps) {
+  const [form, setForm] = useState<AccessRequestForm>(VIDE);
+  const [state, setState] = useState<RequestState>({ status: "idle", error: null, message: null });
+  const set = (key: keyof AccessRequestForm) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [key]: event.target.value }));
 
   const close = () => {
     onClose();
@@ -24,7 +37,7 @@ export function RequestAccessModal({ open, onClose }) {
     setState({ status: "idle", error: null, message: null });
   };
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const invalide = validateAccessRequest(form);
     if (invalide) {
@@ -76,7 +89,7 @@ export function RequestAccessModal({ open, onClose }) {
                   Profil
                 </label>
                 <select className="select" id="aRole" value={form.profile} onChange={set("profile")}>
-                  {PROFILES.map((p) => (
+                  {PROFILES.map((p: AccessProfile) => (
                     <option key={p} value={p}>
                       {PROFILE_LABELS[p]}
                     </option>

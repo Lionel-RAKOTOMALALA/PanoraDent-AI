@@ -15,7 +15,7 @@ describe("permissions présentées à l'écran des rôles", () => {
   });
 
   it("la réouverture d'une analyse clôturée : groupe de la revue, libellé clair, sensible", () => {
-    expect(PERMISSION_GROUPS.find((g) => g.codes.includes("analysis:reopen")).legend).toBe("Revue des détections");
+    expect(PERMISSION_GROUPS.find((g) => g.codes.includes("analysis:reopen"))?.legend).toBe("Revue des détections");
     expect(permissionLabel("analysis:reopen")).toMatch(/Réouverture d’une analyse clôturée/);
     expect(SENSITIVE_PERMISSIONS.has("analysis:reopen")).toBe(true);
     const ordre = orderedPermissions(CATALOGUE.map((code) => ({ code })));

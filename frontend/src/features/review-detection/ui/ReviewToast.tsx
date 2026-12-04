@@ -11,7 +11,7 @@ export function ReviewToast() {
         <button
           type="button"
           onClick={() => {
-            toast.undo();
+            toast.undo?.();
             hideToast();
           }}
         >

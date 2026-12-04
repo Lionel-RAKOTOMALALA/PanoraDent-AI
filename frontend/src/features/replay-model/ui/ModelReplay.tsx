@@ -2,6 +2,7 @@ import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
 import { canReplay, fetchComparison, replayAnalysis } from "@/entities/analysis";
+import type { AnalysisViewModel, Comparison } from "@/entities/analysis";
 import { detectionLabelText } from "@/entities/detection";
 import { activeVersion, fetchModelVersions } from "@/entities/model-version";
 import { toAppError } from "@/shared/api";
@@ -14,11 +15,17 @@ import { Alert, Button, Icon, Modal } from "@/shared/ui";
  *   actif ; celle-ci reste telle quelle (même clôturée) ;
  * - sur un rejeu, « Comparer » : propositions des deux modèles, classe par classe.
  */
-export function ModelReplay({ vm, canCreate }) {
+export interface ModelReplayProps {
+  vm: AnalysisViewModel | null;
+  /** Droit de créer une analyse (le rejeu en crée une). */
+  canCreate: boolean;
+}
+
+export function ModelReplay({ vm, canCreate }: ModelReplayProps) {
   const router = useRouter();
   const { data: versions } = useAsyncResource(fetchModelVersions);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const active = activeVersion(versions);
 
@@ -28,7 +35,7 @@ export function ModelReplay({ vm, canCreate }) {
     setBusy(true);
     setError(null);
     try {
-      const copy = await replayAnalysis(vm.id);
+      const copy = await replayAnalysis(vm.id as string); // hors démonstration, l'analyse a un identifiant
       await router.push(`/analyse?id=${encodeURIComponent(copy.id)}`);
     } catch (cause) {
       setError(toAppError(cause).message);
@@ -48,7 +55,7 @@ export function ModelReplay({ vm, canCreate }) {
       {canCreate && canReplay(vm, active) ? (
         <button type="button" className="vbtn outline" onClick={replay} disabled={busy} title="Nouvelle analyse du même cliché avec le modèle actif ; celle-ci reste inchangée">
           <Icon name="refresh" />
-          {busy ? "Rejeu…" : `Rejouer avec ${active.version}`}
+          {busy ? "Rejeu…" : `Rejouer avec ${active?.version}`}
         </button>
       ) : null}
       {error ? (
@@ -56,13 +63,23 @@ export function ModelReplay({ vm, canCreate }) {
           {error}
         </span>
       ) : null}
-      {open ? <ComparisonModal analysisId={vm.id} onClose={() => setOpen(false)} /> : null}
+      {open ? <ComparisonModal analysisId={vm.id as string} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
 
-function ComparisonModal({ analysisId, onClose }) {
-  const [state, setState] = useState({ data: null, error: null });
+interface ComparisonModalProps {
+  analysisId: string;
+  onClose: () => void;
+}
+
+interface ComparisonState {
+  data: Comparison | null;
+  error: string | null;
+}
+
+function ComparisonModal({ analysisId, onClose }: ComparisonModalProps) {
+  const [state, setState] = useState<ComparisonState>({ data: null, error: null });
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +93,13 @@ function ComparisonModal({ analysisId, onClose }) {
 
   const c = state.data;
   return (
-    <Modal open onClose={onClose} labelledBy="cmp-t" wide>
+    <Modal
+      open
+      onClose={onClose}
+      labelledBy="cmp-t"
+      // @ts-expect-error -- `wide` attend une largeur en pixels ; `true` donne « min(truepx, 100%) », ignoré par le navigateur. Conservé tel quel (TODO(T4)).
+      wide
+    >
       <div style={{ display: "grid", gap: "var(--space-4)" }}>
         <h2 id="cmp-t">Comparaison des deux modèles</h2>
         {state.error ? (

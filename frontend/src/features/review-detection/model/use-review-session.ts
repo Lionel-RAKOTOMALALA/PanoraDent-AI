@@ -12,16 +12,80 @@ import {
   stepDetection,
   useAnalysisWorkspace,
 } from "@/entities/analysis";
+import type { AnalysisViewModel, DetectionSort, ReviewSummary, ViewDetection, WorkspaceState, WorkspaceUi } from "@/entities/analysis";
 import { Verdict, detectionType } from "@/entities/detection";
+import type { Box } from "@/entities/detection";
 import { keyBelongsToField } from "@/shared/lib";
 
 import { makeReview, readResume, verdictOfStatus, writeResume } from "./review-api";
+import type { NewReviewDetection, VerdictOptions } from "./review-api";
 
-const espace = () => useAnalysisWorkspace.getState();
-const courante = () => {
+/** Ce que la session attend de la visionneuse (référence impérative). */
+export interface ViewerHandle {
+  centerOn(box: Box): void;
+  zoomIn(): void;
+  zoomOut(): void;
+  fit(): void;
+}
+
+export interface ReviewSessionOptions {
+  vm: AnalysisViewModel | null;
+  reviewerName?: string;
+  viewerRef: { readonly current: ViewerHandle | null };
+  canReview: boolean;
+  pending: boolean;
+}
+
+/** Gestes de relecture offerts à la liste, à la visionneuse et au schéma. */
+export interface ReviewActions {
+  select: (detId: string | null) => void;
+  hover: (detId: string | null) => void;
+  setThreshold: (threshold: number | null) => void;
+  setSort: (sort: DetectionSort) => void;
+  setOnlyPending: (onlyPending: boolean) => void;
+  setTooth: (tooth: number | null) => void;
+  setFilters: (filters: { type?: string | null; quadrant?: number | null }) => void;
+  setAutoNext: (autoNext: boolean) => void;
+  validate: (comment?: string) => Promise<boolean>;
+  reject: (comment?: string) => Promise<boolean>;
+  saveNote: (comment?: string) => Promise<boolean>;
+  undo: () => Promise<boolean>;
+  startCorrect: () => void;
+  cancelCorrect: () => void;
+  saveCorrect: (values: { label: string; fdi: number | null }, comment?: string) => Promise<void>;
+  askAbout: (d: Pick<ViewDetection, "fdi">) => void;
+  startDraw: () => void;
+  cancelDraw: () => void;
+  saveNew: (values: Omit<NewReviewDetection, "box">) => Promise<boolean>;
+}
+
+export interface ReviewProgress {
+  total: number;
+  done: number;
+  left: number;
+}
+
+export interface ReviewSession {
+  actions: ReviewActions;
+  select: (detId: string | null, fromList?: boolean) => void;
+  pickTooth: (fdi: number) => void;
+  onDrawEnd: () => void;
+  goNext: () => void;
+  canEdit: boolean;
+  progress: ReviewProgress;
+  recap: ReviewSummary;
+}
+
+/** Valeurs d'origine d'une détection pendant sa correction. */
+type CorrectionBackup = Pick<ViewDetection, "box" | "label" | "fdi">;
+
+const espace = (): WorkspaceState => useAnalysisWorkspace.getState();
+const courante = (): ViewDetection | undefined => {
   const { dets, ui } = espace();
   return dets.find((d) => d.id === ui.sel);
 };
+/** Détection sélectionnée, pour les gestes que l'interface n'offre qu'avec une sélection. */
+const selection = (): ViewDetection => courante() as ViewDetection;
 
 /**
  * Session de relecture d'une analyse : verdicts, correction et ajout de cadres,
@@ -32,11 +96,11 @@ const courante = () => {
  * `viewerRef` : visionneuse (centrage, zoom) ; `pending` : analyse encore en
  * traitement (aucun raccourci).
  */
-export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pending }) {
+export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pending }: ReviewSessionOptions): ReviewSession {
   const review = useMemo(() => makeReview(vm, reviewerName), [vm, reviewerName]);
   const { dets, ui } = useAnalysisWorkspace(useShallow((s) => ({ dets: s.dets, ui: s.ui })));
   // Cadre d'origine pendant une correction (rétabli si on l'abandonne).
-  const backup = useRef(null);
+  const backup = useRef<CorrectionBackup | null>(null);
 
   // Ouverture d'une analyse : ses détections, sa clôture, et la reprise d'une
   // relecture interrompue (la détection où l'on s'était arrêté).
@@ -69,7 +133,7 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
   };
 
   /** Sélectionne une détection ; depuis la liste ou le clavier, la visionneuse la centre. */
-  const select = (detId, fromList) => {
+  const select = (detId: string | null, fromList?: boolean): void => {
     const { ui: u, dets: list, patch } = espace();
     if (u.mode === "correct") restoreBackup();
     patch({ sel: detId, tooth: null, mode: null, hint: "" });
@@ -77,7 +141,7 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
     if (d && fromList) viewerRef.current?.centerOn(d.box);
   };
 
-  const goNextPending = (list) => {
+  const goNextPending = (list: ViewDetection[]): void => {
     const { ui: u, patch } = espace();
     if (!u.autoNext) return;
     const order = sortDetections(list.filter((x) => awaitsVerdict(x, u.thresholds) && aboveThreshold(x, u)), u.sort);
@@ -85,7 +149,7 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
   };
 
   /** Verdict sur une détection, puis (au choix) passage à la suivante à revoir. */
-  function decide(d, verdict, opts, { quiet = false } = {}) {
+  function decide(d: ViewDetection | undefined, verdict: Verdict, opts: VerdictOptions, { quiet = false }: { quiet?: boolean } = {}): Promise<boolean> {
     if (!d) return Promise.resolve(false);
     return espace().run(async () => {
       const next = await review.verdict(d, verdict, opts);
@@ -99,7 +163,7 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
   }
 
   /** Annule le dernier verdict d'une détection (un ajout annulé est retiré). */
-  function undoLast(d) {
+  function undoLast(d: ViewDetection): Promise<boolean> {
     return espace().run(async () => {
       const next = await review.undo(d);
       const { setDets, patch, showToast } = espace();
@@ -115,9 +179,9 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
     });
   }
 
-  const patch = (p) => espace().patch(p);
+  const patch = (p: Partial<WorkspaceUi>): void => espace().patch(p);
 
-  const actions = {
+  const actions: ReviewActions = {
     select: (detId) => select(detId, true),
     hover: (detId) => patch({ hover: detId }),
     setThreshold: (threshold) => patch({ threshold }),
@@ -130,12 +194,12 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
     validate: (comment) => decide(courante(), Verdict.VALIDATE, { comment }),
     reject: (comment) => decide(courante(), Verdict.REJECT, { comment }),
     saveNote: (comment) => {
-      const current = courante();
+      const current = selection();
       return decide(current, verdictOfStatus(current.status), { comment }, { quiet: true });
     },
-    undo: () => undoLast(courante()),
+    undo: () => undoLast(selection()),
     startCorrect: () => {
-      const current = courante();
+      const current = selection();
       backup.current = { box: { ...current.box }, label: current.label, fdi: current.fdi };
       patch({ mode: "correct", hint: "Correction : déplacez ou redimensionnez le cadre" });
     },
@@ -144,7 +208,7 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
       patch({ mode: null, hint: "" });
     },
     saveCorrect: async ({ label, fdi }, comment) => {
-      const current = courante();
+      const current = selection();
       const original = backup.current;
       const ok = await decide(current, Verdict.CORRECT, { comment, label, fdi, box: current.box, originalBox: original?.box });
       if (ok) {
@@ -160,7 +224,8 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
     cancelDraw: () => patch({ mode: null, draft: null }),
     saveNew: ({ label, fdi, note }) =>
       espace().run(async () => {
-        const d = await review.add({ label, fdi, box: espace().ui.draft, note });
+        // L'enregistrement suit un tracé (mode « drawn ») : le cadre existe.
+        const d = await review.add({ label, fdi, box: espace().ui.draft as Box, note });
         espace().setDets((list) => [...list, d]);
         patch({ mode: null, draft: null, sel: d.id });
         espace().showToast(`Détection ajoutée sur la dent ${fdi}.`, () => undoLast(d));
@@ -168,43 +233,43 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
   };
 
   /** Fin d'un tracé : un cadre trop petit est abandonné. */
-  const onDrawEnd = () => {
+  const onDrawEnd = (): void => {
     const { draft } = espace().ui;
     const minSize = 10 * ((vm?.width ?? 1200) / 1200);
-    if (draft && draft.w > minSize && draft.h > minSize) patch({ mode: "drawn", hint: "", nearTooth: nearestTooth(vm.teeth, draft) });
+    if (draft && draft.w > minSize && draft.h > minSize) patch({ mode: "drawn", hint: "", nearTooth: nearestTooth(vm!.teeth, draft) });
     else patch({ draft: null });
   };
 
   /** Clic sur une dent (schéma ou image) : filtre sur elle, sa première anomalie sélectionnée. */
-  const pickTooth = (fdi) => {
+  const pickTooth = (fdi: number): void => {
     const { ui: u, dets: list } = espace();
     const tooth = u.tooth === fdi ? null : fdi;
     const first = sortDetections(list.filter((d) => d.fdi === fdi), u.sort)[0];
     patch({ tooth, quadrant: null, sel: first ? first.id : null, mode: null, tab: "det" });
-    const t = vm.teeth.find((x) => x.fdi === fdi);
+    const t = vm!.teeth.find((x) => x.fdi === fdi);
     if (t) viewerRef.current?.centerOn(t.box);
   };
 
   /** Détection suivante (+1) ou précédente (−1) parmi celles affichées, dans l'ordre de la liste. */
-  const step = (dir) => {
+  const step = (dir: number): void => {
     const { ui: u, dets: list } = espace();
     const next = stepDetection(list.filter((d) => isVisible(d, u)), u.sel, dir, u.sort);
     if (next) select(next, true);
   };
 
   /** Première détection encore à revoir ; masquée par le curseur, on revient aux seuils du modèle. */
-  const goNext = () => {
+  const goNext = (): void => {
     const { ui: u, dets: list } = espace();
     const order = sortDetections(list.filter((x) => awaitsVerdict(x, u.thresholds)), u.sort);
     if (!order.length) return;
-    if (!aboveThreshold(order[0], u)) patch({ threshold: u.thresholds ? null : Math.max(0, order[0].confidence - 1) });
+    if (!aboveThreshold(order[0], u)) patch({ threshold: u.thresholds ? null : Math.max(0, (order[0].confidence as number) - 1) });
     select(order[0].id, true);
   };
 
   const canEdit = canReview && !ui.closed && !ui.busy;
 
   // Raccourcis clavier de la visionneuse (sauf pendant une saisie ou une fenêtre ouverte).
-  const keyRef = useRef(null);
+  const keyRef = useRef<((e: KeyboardEvent) => void) | null>(null);
   keyRef.current = (e) => {
     const { ui: u } = espace();
     if (!vm || pending || u.modal || e.ctrlKey || e.metaKey || e.altKey || keyBelongsToField(e.target, e.key)) return;
@@ -225,7 +290,7 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
     e.preventDefault();
   };
   useEffect(() => {
-    const onKey = (e) => keyRef.current?.(e);
+    const onKey = (e: KeyboardEvent) => keyRef.current?.(e);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);

@@ -1,9 +1,20 @@
+import type { Reader } from "@/entities/analysis";
+
+export interface ReaderChecklistProps {
+  readers: readonly Pick<Reader, "id" | "name" | "email">[];
+  /** Identifiants cochés. */
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  disabled?: boolean;
+  legend?: string;
+}
+
 /**
  * Lecteurs à qui confier une analyse : une case par compte. Sans lecteur
  * dans le cabinet, un simple message (l'administrateur en crée un).
  */
-export function ReaderChecklist({ readers, selected, onChange, disabled = false, legend = "Confier à un lecteur" }) {
-  const toggle = (id, on) => onChange(on ? [...selected, id] : selected.filter((x) => x !== id));
+export function ReaderChecklist({ readers, selected, onChange, disabled = false, legend = "Confier à un lecteur" }: ReaderChecklistProps) {
+  const toggle = (id: string, on: boolean): void => onChange(on ? [...selected, id] : selected.filter((x) => x !== id));
   return (
     <fieldset className="choices" data-lecteurs disabled={disabled}>
       <legend>{legend}</legend>
