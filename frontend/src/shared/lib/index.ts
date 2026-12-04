@@ -13,3 +13,8 @@ export { AsyncStatus, useAsyncAction } from "./use-async-action";
 export type { AsyncAction, AsyncStatusValue } from "./use-async-action";
 export { useAsyncResource } from "./use-async-resource";
 export type { AsyncResource, AsyncResourceState } from "./use-async-resource";
+
+/* Socle des composants beUI : textes traduits, courbes de mouvement */
+export { LocaleProvider, useLocale, useMessages } from "./i18n";
+export type { LocaleMessages, Messages } from "./i18n";
+export { EASE_DRAWER, EASE_IN_OUT, EASE_OUT, SPRING_LAYOUT, SPRING_PANEL, SPRING_PRESS } from "./ease";

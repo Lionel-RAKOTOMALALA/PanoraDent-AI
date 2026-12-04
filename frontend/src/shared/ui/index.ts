@@ -65,3 +65,16 @@ export { DateCell, IconAction, IdChip, NumChip, Pager, Person, WhoChip, paginate
 export type { ChipProps, DateCellProps, IconActionProps, Page, PagerProps, PersonProps, WhoChipProps } from "./table";
 export { PhotoStack } from "./photo-stack";
 export type { PhotoStackProps, StackPhoto } from "./photo-stack";
+
+/* Composants animés beUI (source copiée dans ./motion, adaptée à React 18) */
+export { AnimatedNumber } from "./motion/animated-number";
+export type { AnimatedNumberProps } from "./motion/animated-number";
+export { CommandPalette } from "./motion/command-palette";
+export type { CommandItem, CommandPaletteProps } from "./motion/command-palette";
+export { Loader } from "./motion/loader";
+export type { LoaderProps, LoaderVariant } from "./motion/loader";
+export { NumberTicker } from "./motion/number-ticker";
+export type { NumberTickerProps } from "./motion/number-ticker";
+export { Tooltip, TooltipProvider } from "./motion/tooltip";
+export type { TooltipProps } from "./motion/tooltip";
+export { BEUI_MESSAGES_FR } from "./motion/messages-fr";

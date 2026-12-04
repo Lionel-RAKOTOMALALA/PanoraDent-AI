@@ -110,6 +110,37 @@
 
   --z-index-sticky: 50;
   --container-sidebar: var(--sidebar-w);
+  --animate-marquee: marquee 30s linear infinite;
+  --animate-marquee-vertical: marquee-vertical 30s linear infinite;
+  --animate-shimmer: shimmer 2.5s linear infinite;
+  --color-glass-thin-bg: var(--glass-thin-bg);
+  --color-glass-strong-bg: var(--glass-strong-bg);
+  --color-glass-border: var(--glass-border);
+  --color-glass-bg: var(--glass-bg);
+  @keyframes marquee {
+  from {
+    transform: translateX(0);
+    }
+  to {
+    transform: translateX(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+    }
+  to {
+    transform: translateY(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes shimmer {
+  from {
+    background-position: 200% 0;
+    }
+  to {
+    background-position: -200% 0;
+    }
+  }
 }
 
 /* Le texte n'hérite pas d'une hauteur de ligne imposée par l'échelle (comme en v3). */
@@ -121,16 +152,6 @@
   --text-xl--line-height: inherit;
   --text-2xl--line-height: inherit;
   --text-3xl--line-height: inherit;
-  --animate-shimmer: shimmer 2.5s linear infinite;
-
-  @keyframes shimmer {
-    from {
-      background-position: 200% 0;
-    }
-    to {
-      background-position: -200% 0;
-    }
-  }
 }
 
 /* Utilitaires de beUI, aux couleurs du projet */
@@ -141,14 +162,43 @@
   }
 }
 @utility glass {
-  background: color-mix(in oklab, hsl(var(--card)) 70%, transparent);
+  background: var(--glass-bg);
   backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid hsl(var(--border) / 0.7);
+  border: 1px solid var(--glass-border);
   box-shadow: var(--card-shadow);
+}
+@utility glass-strong {
+  background: var(--glass-strong-bg);
+  backdrop-filter: blur(16px);
+}
+@utility glass-thin {
+  background: var(--glass-thin-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
 }
 @utility press {
   transition: transform var(--duration-fast) var(--ease-out);
   &:active {
     transform: scale(0.97);
   }
+}
+@utility mask-radial-fade {
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
+}
+@utility mask-b-fade {
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+/* Verre (beUI) : surfaces translucides, teintées de l'encre du projet. */
+:root {
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-border: rgb(15 42 67 / 0.08);
+  --glass-strong-bg: rgb(255 255 255 / 0.8);
+  --glass-thin-bg: rgb(255 255 255 / 0.55);
+}
+:root[data-theme="dark"] {
+  --glass-bg: rgb(17 28 46 / 0.6);
+  --glass-border: rgb(226 232 240 / 0.08);
+  --glass-strong-bg: rgb(17 28 46 / 0.7);
+  --glass-thin-bg: rgb(11 18 32 / 0.5);
 }
