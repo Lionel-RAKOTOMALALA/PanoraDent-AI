@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Captures de référence de toutes les pages (refonte de l'interface en shadcn/ui).
@@ -12,11 +13,11 @@ import { expect, test } from "@playwright/test";
  * données qu'il crée (comptes, une analyse) sont donc toujours les mêmes.
  *
  *   # 1. références, sur le code d'avant la modification
- *   VISUEL=1 E2E_BASE_URL=http://localhost:3100 npx playwright test e2e/visuel.spec.js --update-snapshots
+ *   VISUEL=1 E2E_BASE_URL=http://localhost:3100 npx playwright test e2e/visuel.spec.ts --update-snapshots
  *   # 2. comparaison, sur le code modifié (stack refaite à neuf)
- *   VISUEL=1 E2E_BASE_URL=http://localhost:3100 npx playwright test e2e/visuel.spec.js
+ *   VISUEL=1 E2E_BASE_URL=http://localhost:3100 npx playwright test e2e/visuel.spec.ts
  *
- * Les images de référence (`visuel.spec.js-snapshots/`) ne sont pas versionnées.
+ * Les images de référence (`visuel.spec.ts-snapshots/`) ne sont pas versionnées.
  */
 
 test.skip(!process.env.VISUEL, "captures de référence : VISUEL=1 seulement");
@@ -29,11 +30,11 @@ const PRATICIEN = "praticien.visuel@e2e.example.org";
 const LECTEUR = "lecteur.visuel@e2e.example.org";
 
 // Tolérance : quelques pixels d'anticrénelage et l'heure affichée varient d'une prise à l'autre.
-const CAPTURE = { fullPage: true, animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.01, timeout: 30_000 };
+const CAPTURE = { fullPage: true, animations: "disabled", caret: "hide", maxDiffPixelRatio: 0.01, timeout: 30_000 } as const;
 const BUREAU = { width: 1440, height: 1000 };
 const TELEPHONE = { width: 390, height: 844 };
 
-async function signIn(page, email, arrivee) {
+async function signIn(page: Page, email: string, arrivee: RegExp) {
   await page.context().clearCookies(); // une session déjà ouverte redirigerait la page de connexion
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
@@ -44,13 +45,13 @@ async function signIn(page, email, arrivee) {
 }
 
 /** Attend une page stable : réseau calme, polices chargées, pas d'indicateur de chargement. */
-async function stable(page) {
+async function stable(page: Page) {
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
 }
 
-async function capturer(page, chemin, nom, { sombre = false } = {}) {
+async function capturer(page: Page, chemin: string, nom: string, { sombre = false } = {}) {
   await page.goto(chemin);
   await stable(page);
   if (sombre) {
@@ -65,15 +66,15 @@ async function capturer(page, chemin, nom, { sombre = false } = {}) {
   await expect(page).toHaveScreenshot(`${nom}.png`, { ...CAPTURE, mask: masques.map((s) => page.locator(s)) });
 }
 
-let analyse = null;
+let analyse = null as string | null;
 
 test("préparer : comptes, une analyse confiée au lecteur", async ({ page }) => {
   test.setTimeout(180_000);
   await signIn(page, ADMIN_EMAIL, /\/admin\/comptes/);
-  const roles = await (await page.request.get("/api/v1/roles")).json();
+  const roles: { id: string; libelle: string }[] = await (await page.request.get("/api/v1/roles")).json();
   for (const [email, libelle, prenom] of [[PRATICIEN, "Praticien", "Hery"], [LECTEUR, "Lecteur", "Lova"]]) {
     const r = await page.request.post("/api/v1/utilisateurs", {
-      data: { email, nom: "Visuel", prenom, role_id: roles.find((x) => x.libelle === libelle).id, modes_connexion: ["google"] },
+      data: { email, nom: "Visuel", prenom, role_id: roles.find((x) => x.libelle === libelle)!.id, modes_connexion: ["google"] },
     });
     expect([201, 409]).toContain(r.status());
   }
@@ -82,11 +83,11 @@ test("préparer : comptes, une analyse confiée au lecteur", async ({ page }) =>
   await page.setInputFiles("#file", PANO);
   await page.getByRole("button", { name: "Confirmer et lancer l’analyse" }).click();
   await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 120_000 });
-  const [premiere] = await (await page.request.get("/api/v1/analyses?mine=true")).json();
+  const [premiere]: { id: string }[] = await (await page.request.get("/api/v1/analyses?mine=true")).json();
   analyse = premiere.id;
-  const lecteurs = await (await page.request.get("/api/v1/lecteurs")).json();
+  const lecteurs: { id: string; email: string }[] = await (await page.request.get("/api/v1/lecteurs")).json();
   const r = await page.request.put(`/api/v1/analyses/${analyse}/lecteurs`, {
-    data: { lecteurs: [lecteurs.find((l) => l.email === LECTEUR).id] },
+    data: { lecteurs: [lecteurs.find((l) => l.email === LECTEUR)!.id] },
   });
   expect(r.status()).toBe(200);
 });

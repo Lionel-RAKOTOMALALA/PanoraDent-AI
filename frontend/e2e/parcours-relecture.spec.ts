@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 /**
  * Parcours du sprint 5, contre la stack de test (`docker-compose.e2e.yml`) :
@@ -16,7 +17,7 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PANO = path.join(ICI, "fixtures", "panoramique-inscriptions.png");
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -24,28 +25,34 @@ async function signInWithGoogle(page, email) {
   await page.locator("button[type=submit]").click();
 }
 
-async function firstLoginLink(request, email) {
-  let lien = null;
+interface Courriel {
+  destinataire: string;
+  sujet: string;
+  texte: string;
+}
+
+async function firstLoginLink(request: APIRequestContext, email: string) {
+  let lien = null as string | null;
   await expect
     .poll(async () => {
       const r = await request.get("/api/v1/test/courriels", { params: { destinataire: email } });
-      const m = (await r.json()).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
-      lien = m.length ? m.at(-1).texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)[0] : null;
+      const m = ((await r.json()) as Courriel[]).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
+      lien = m.length ? m.at(-1)!.texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)![0] : null;
       return Boolean(lien);
     })
     .toBe(true);
-  const url = new URL(lien);
+  const url = new URL(lien!);
   return `${url.pathname}${url.search}`;
 }
 
-const avancement = (page) => page.locator(".strip strong").first();
-const detail = (page) => page.locator(".detail");
-const statut = (page) => detail(page).locator(".st").first();
+const avancement = (page: Page) => page.locator(".strip strong").first();
+const detail = (page: Page) => page.locator(".detail");
+const statut = (page: Page) => detail(page).locator(".st").first();
 
 test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
   const email = `relecture.e2e.${Date.now()}@e2e.example.org`;
   const password = "mot de passe du praticien relecture";
-  let analyseUrl = null;
+  let analyseUrl = null as string | null;
 
   test("un praticien est créé, active son compte et importe une panoramique", async ({ page, request }) => {
     await signInWithGoogle(page, ADMIN_EMAIL);
@@ -88,7 +95,7 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
   });
 
   test("verdicts, correction du cadre, annulation, ajout, reprise après rechargement", async ({ page }) => {
-    await page.goto(analyseUrl);
+    await page.goto(analyseUrl!);
     await expect(avancement(page)).toHaveText("0 sur 3 détections revues");
 
     // V : valider la détection sélectionnée ; la suivante à revoir est sélectionnée.
@@ -114,7 +121,7 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
     await expect(statut(page)).toHaveText("À revoir");
     await page.keyboard.press("c");
     await detail(page).locator("#cType").selectOption("periapical_lesion");
-    const poignee = await page.locator("[data-handle=br]").boundingBox();
+    const poignee = (await page.locator("[data-handle=br]").boundingBox())!;
     await page.mouse.move(poignee.x + poignee.width / 2, poignee.y + poignee.height / 2);
     await page.mouse.down();
     await page.mouse.move(poignee.x + 30, poignee.y + 20, { steps: 5 });
@@ -136,7 +143,7 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
 
     // Ajouter une détection que le modèle n'a pas vue, par tracé direct.
     await page.getByRole("button", { name: "Ajouter une détection" }).click();
-    const scene = await page.locator(".stage .layer").boundingBox();
+    const scene = (await page.locator(".stage .layer").boundingBox())!;
     await page.mouse.move(scene.x + scene.width * 0.08, scene.y + scene.height * 0.72);
     await page.mouse.down();
     await page.mouse.move(scene.x + scene.width * 0.16, scene.y + scene.height * 0.86, { steps: 6 });
@@ -156,7 +163,7 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
   });
 
   test("clôture avec conclusion : l'analyse passe en lecture seule", async ({ page }) => {
-    await page.goto(analyseUrl);
+    await page.goto(analyseUrl!);
     await page.getByRole("button", { name: "Clôturer l'analyse" }).first().click();
     const cloture = page.getByRole("dialog", { name: /Clôturer l'analyse/ });
     await expect(cloture.locator(".closure-recap")).toContainText("Rejetées");
@@ -175,7 +182,7 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
   test("l'administrateur rouvre l'analyse, avec un motif", async ({ page }) => {
     await signInWithGoogle(page, ADMIN_EMAIL);
     await page.waitForURL(/\/admin\/comptes/);
-    await page.goto(analyseUrl);
+    await page.goto(analyseUrl!);
     await page.getByRole("button", { name: "Rouvrir l'analyse" }).click();
     const dialog = page.getByRole("dialog", { name: /Rouvrir l'analyse/ });
     await expect(dialog.getByRole("button", { name: "Rouvrir l'analyse" })).toBeDisabled();

@@ -22,7 +22,7 @@ cd "$ICI"
 ARGS=()
 [ "$MODE" = "reference" ] && ARGS+=(--update-snapshots)
 set +e
-VISUEL=1 E2E_BASE_URL=http://localhost:3100 npx playwright test e2e/visuel.spec.js "${ARGS[@]}"
+VISUEL=1 E2E_BASE_URL=http://localhost:3100 npx playwright test e2e/visuel.spec.ts "${ARGS[@]}"
 CODE=$?
 set -e
 

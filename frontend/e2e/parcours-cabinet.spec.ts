@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 8, lot A — paramètres du cabinet (en-tête des comptes rendus) :
@@ -13,7 +14,7 @@ const LOGO_PNG = Buffer.from(
   "base64",
 );
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -43,7 +44,7 @@ test("l'administrateur règle l'en-tête du cabinet, logo compris", async ({ pag
   await expect(page.getByRole("status").filter({ hasText: "Logo importé." })).toBeVisible();
   const logo = page.getByRole("img", { name: "Logo du cabinet" });
   await expect(logo).toBeVisible();
-  expect(await logo.evaluate((img) => img.naturalWidth)).toBe(4);   // servi par l'API, lisible
+  expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(4);   // servi par l'API, lisible
 
   await page.reload();
   await expect(page.getByLabel("Nom du cabinet")).toHaveValue(nom);

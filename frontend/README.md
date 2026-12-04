@@ -252,7 +252,7 @@ stack Docker, où nginx sert l'application et l'API sur la même origine.
 
 ### Tests de bout en bout (Playwright)
 
-[`e2e/parcours-connexion.spec.js`](e2e/parcours-connexion.spec.js) joue le
+[`e2e/parcours-connexion.spec.ts`](e2e/parcours-connexion.spec.ts) joue le
 parcours réel contre le **fournisseur d'identité de remplacement** du backend,
 actif seulement avec `APP_ENV=test` et `IDENTITY_PROVIDER=fake` :
 `/auth/google/demarrer` redirige vers `/api/v1/auth/fake/autoriser`, un

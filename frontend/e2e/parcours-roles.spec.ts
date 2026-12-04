@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 /**
  * Parcours du sprint 2, contre la stack de test (`docker-compose.e2e.yml`) :
@@ -9,7 +10,7 @@ import { expect, test } from "@playwright/test";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -17,33 +18,39 @@ async function signInWithGoogle(page, email) {
   await page.locator("button[type=submit]").click();
 }
 
-async function signInWithPassword(page, email, password) {
+async function signInWithPassword(page: Page, email: string, password: string) {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail", { exact: true }).fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
 
-async function signOut(page) {
+async function signOut(page: Page) {
   await page.locator("#sidebar").getByRole("button", { name: "Se déconnecter" }).click();
   await page.waitForURL(/\/connexion/);
 }
 
-async function firstLoginLink(request, email) {
-  let lien = null;
+interface Courriel {
+  destinataire: string;
+  sujet: string;
+  texte: string;
+}
+
+async function firstLoginLink(request: APIRequestContext, email: string) {
+  let lien = null as string | null;
   await expect
     .poll(async () => {
       const r = await request.get("/api/v1/test/courriels", { params: { destinataire: email } });
-      const m = (await r.json()).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
-      lien = m.length ? m.at(-1).texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)[0] : null;
+      const m = ((await r.json()) as Courriel[]).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
+      lien = m.length ? m.at(-1)!.texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)![0] : null;
       return Boolean(lien);
     })
     .toBe(true);
-  const url = new URL(lien);
+  const url = new URL(lien!);
   return `${url.pathname}${url.search}`;
 }
 
-const nav = (page) => page.getByRole("navigation", { name: "Navigation principale" });
+const nav = (page: Page) => page.getByRole("navigation", { name: "Navigation principale" });
 
 test.describe.serial("parcours du sprint 2 : rôles, permissions et comptes", () => {
   const holder = { email: `accueil.e2e.${Date.now()}@e2e.example.org`, password: "mot de passe de l accueil" };

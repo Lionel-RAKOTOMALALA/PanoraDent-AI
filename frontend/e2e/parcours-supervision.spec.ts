@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 11, lot B — supervision : la page lit les quatre sondes réelles et
@@ -11,7 +12,7 @@ import { expect, test } from "@playwright/test";
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 const SAINE = { statut: "ok", services: { base: "ok", stockage: "ok", file: "ok", inference: "ok" } };
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -34,7 +35,7 @@ test("la supervision lit les vraies sondes, sans donnée fictive", async ({ page
   await expect(page.locator("main").getByText(/démonstration|données fictives/)).toHaveCount(0);
 
   // Mêmes états que la page de santé publique, qui ne dit rien de plus.
-  const sante = await (await page.request.get("/api/v1/health")).json();
+  const sante: unknown = await (await page.request.get("/api/v1/health")).json();
   expect(sante).toEqual(SAINE);
 });
 

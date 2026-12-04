@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 /**
  * Parcours du sprint 1, joué contre une stack de test complète
@@ -21,7 +22,7 @@ import { expect, test } from "@playwright/test";
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
 /** Connexion Google : lien « Continuer avec Google » → formulaire de remplacement → retour. */
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -29,35 +30,41 @@ async function signInWithGoogle(page, email) {
   await page.locator("button[type=submit]").click();
 }
 
-async function signInWithPassword(page, email, password) {
+async function signInWithPassword(page: Page, email: string, password: string) {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail", { exact: true }).fill(email);
   await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
 
-async function signOut(page) {
+async function signOut(page: Page) {
   await page.locator("#sidebar").getByRole("button", { name: "Se déconnecter" }).click();
   await page.waitForURL(/\/connexion/);
   await expect(page.getByText("Vous êtes déconnecté.")).toBeVisible();
 }
 
+interface Courriel {
+  destinataire: string;
+  sujet: string;
+  texte: string;
+}
+
 /** Dernier lien reçu par `email` dont le chemin contient `chemin`, en chemin relatif. */
-async function lastLink(request, email, chemin) {
-  let messages = [];
+async function lastLink(request: APIRequestContext, email: string, chemin: string) {
+  let messages: Courriel[] = [];
   await expect
     .poll(async () => {
       const r = await request.get("/api/v1/test/courriels", { params: { destinataire: email } });
-      messages = (await r.json()).filter((m) => m.texte.includes(chemin));
+      messages = ((await r.json()) as Courriel[]).filter((m) => m.texte.includes(chemin));
       return messages.length;
     })
     .toBeGreaterThan(0);
-  const lien = messages.at(-1).texte.match(/https?:\/\/\S+/g).find((url) => url.includes(chemin));
-  const url = new URL(lien);
+  const lien = messages.at(-1)!.texte.match(/https?:\/\/\S+/g)!.find((url) => url.includes(chemin));
+  const url = new URL(lien!);
   return `${url.pathname}${url.search}`;
 }
 
-async function choosePassword(page, password) {
+async function choosePassword(page: Page, password: string) {
   await page.getByLabel("Nouveau mot de passe", { exact: true }).fill(password);
   await page.getByLabel("Confirmez le mot de passe", { exact: true }).fill(password);
 }

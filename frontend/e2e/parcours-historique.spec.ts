@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 8, lot D — historique servi par le serveur : recherche par
@@ -14,7 +15,7 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PANO = path.join(ICI, "fixtures", "panoramique-inscriptions.png");
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -30,7 +31,7 @@ test("historique : recherche, fiche, filtres, pagination et export CSV", async (
   await page.setInputFiles("#file", PANO);
   await page.getByRole("button", { name: "Confirmer et lancer l’analyse" }).click();
   await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
-  const reference = (await page.locator("[data-etat=import-termine]").innerText()).match(/PDX-\d{4}-\d{4}/)[0];
+  const reference = (await page.locator("[data-etat=import-termine]").innerText()).match(/PDX-\d{4}-\d{4}/)![0];
 
   await page.goto("/historique");
   const lignes = page.locator("tbody tr");
@@ -60,7 +61,7 @@ test("historique : recherche, fiche, filtres, pagination et export CSV", async (
 
   // Pagination par clé, quand le cabinet compte plus d'une page.
   const texte = await page.getByTestId("pagination").innerText();
-  const total = Number(texte.match(/sur (\d+)/)[1]);
+  const total = Number(texte.match(/sur (\d+)/)![1]);
   if (total > 10) {
     await page.getByRole("button", { name: /Suivantes/ }).click();
     await expect(page.getByTestId("pagination")).toContainText(`11–${Math.min(20, total)} sur ${total}`);

@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 8, lot E — le rôle lecteur consulte, en lecture seule : il retrouve
@@ -16,7 +17,7 @@ const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "a
 const LECTEUR = `lecteur.e2e.${Date.now()}@e2e.example.org`;
 const CAPTURES = process.env.CAPTURES;
 
-async function signInWithGoogle(page, email, landing) {
+async function signInWithGoogle(page: Page, email: string, landing: RegExp) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -25,10 +26,10 @@ async function signInWithGoogle(page, email, landing) {
   await page.waitForURL(landing);
 }
 
-const capture = async (page, nom) => (CAPTURES ? page.screenshot({ path: `${CAPTURES}/lecteur-${nom}.png` }) : null);
+const capture = async (page: Page, nom: string) => (CAPTURES ? page.screenshot({ path: `${CAPTURES}/lecteur-${nom}.png` }) : null);
 
 test.describe.serial("le rôle lecteur consulte, en lecture seule", () => {
-  let reference = null;
+  let reference = null as string | null;
 
   test("l'administrateur importe une analyse et crée un compte lecteur", async ({ page }) => {
     await signInWithGoogle(page, ADMIN_EMAIL, /\/admin\/comptes/);
@@ -36,7 +37,7 @@ test.describe.serial("le rôle lecteur consulte, en lecture seule", () => {
     await page.setInputFiles("#file", PANO);
     await page.getByRole("button", { name: "Confirmer et lancer l’analyse" }).click();
     await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
-    reference = (await page.locator("[data-etat=import-termine]").innerText()).match(/PDX-\d{4}-\d{4}/)[0];
+    reference = (await page.locator("[data-etat=import-termine]").innerText()).match(/PDX-\d{4}-\d{4}/)![0];
 
     await page.goto("/admin/comptes");
     await page.getByRole("button", { name: "Créer un compte" }).click();
@@ -49,10 +50,10 @@ test.describe.serial("le rôle lecteur consulte, en lecture seule", () => {
     await expect(page.getByRole("status").filter({ hasText: "Compte créé" })).toBeVisible();
 
     // Le lecteur ne voit que les analyses qui lui sont confiées : on lui confie celle-ci.
-    const lecteurs = await (await page.request.get("/api/v1/lecteurs")).json();
-    const [analyse] = (await (await page.request.get(`/api/v1/historique?q=${reference}`)).json()).elements;
+    const lecteurs: { id: string; email: string }[] = await (await page.request.get("/api/v1/lecteurs")).json();
+    const [analyse] = ((await (await page.request.get(`/api/v1/historique?q=${reference}`)).json()) as { elements: { id: string }[] }).elements;
     const r = await page.request.put(`/api/v1/analyses/${analyse.id}/lecteurs`, {
-      data: { lecteurs: [lecteurs.find((l) => l.email === LECTEUR).id] },
+      data: { lecteurs: [lecteurs.find((l) => l.email === LECTEUR)!.id] },
     });
     expect(r.status()).toBe(200);
   });
@@ -74,7 +75,7 @@ test.describe.serial("le rôle lecteur consulte, en lecture seule", () => {
     await signInWithGoogle(page, LECTEUR, /\/tableau-de-bord/);
     await page.goto("/historique");
     await expect(page.getByText("Accès en lecture seule")).toBeVisible();
-    await page.getByLabel("Référence, n°, note ou conclusion").fill(reference);
+    await page.getByLabel("Référence, n°, note ou conclusion").fill(reference!);
     const ligne = page.locator("tbody tr");
     await expect(ligne).toHaveCount(1, { timeout: 30_000 });
     await expect(ligne.getByRole("button", { name: /Supprimer/ })).toHaveCount(0);

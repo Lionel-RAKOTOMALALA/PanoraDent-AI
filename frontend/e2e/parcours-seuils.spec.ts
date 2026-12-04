@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Seuils d'exploitation par classe, contre la stack de test (service
@@ -27,7 +28,7 @@ const VERSION = `e2e-${Date.now()}-seuils`;
 const SEUIL = 0.75;
 const SEUILS = { caries: SEUIL, deep_caries: SEUIL, periapical_lesion: SEUIL, impacted_tooth: SEUIL };
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -36,11 +37,16 @@ async function signInWithGoogle(page, email) {
   await page.waitForURL(/\/admin\/comptes/);
 }
 
-function deposerPoids(version) {
+interface Empreintes {
+  dents: string;
+  anomalies: string;
+}
+
+function deposerPoids(version: string) {
   const dossier = path.join(POIDS, version);
   mkdirSync(dossier, { recursive: true });
-  const sha = {};
-  for (const role of ["dents", "anomalies"]) {
+  const sha = {} as Empreintes;
+  for (const role of ["dents", "anomalies"] as const) {
     const contenu = randomBytes(256);
     writeFileSync(path.join(dossier, `${role}.pt`), contenu);
     sha[role] = createHash("sha256").update(contenu).digest("hex");
@@ -48,13 +54,25 @@ function deposerPoids(version) {
   return sha;
 }
 
-const lignes = (page) => page.locator(".list > .row");
-const sousLeSeuil = (page) => page.locator(".list details.below");
+const lignes = (page: Page) => page.locator(".list > .row");
+const sousLeSeuil = (page: Page) => page.locator(".list details.below");
+
+interface Attendues {
+  proposees: number;
+  facultatives: number;
+}
+
+interface Analyse {
+  seuils: Record<string, number> | null;
+  detections: { label: string; confidence: number }[];
+  avancement: { revues: number; total: number };
+  cloturee: boolean;
+}
 
 test.describe.serial("seuils d'exploitation par classe", () => {
-  let analyseUrl = null;
-  let analyseId = null;
-  let attendues = null; // { proposees, facultatives } d'après l'API
+  let analyseUrl = null as string | null;
+  let analyseId = null as string | null;
+  let attendues = null as Attendues | null; // { proposees, facultatives } d'après l'API
 
   test.beforeAll(async ({ request }) => {
     const sha = deposerPoids(VERSION);
@@ -90,7 +108,7 @@ test.describe.serial("seuils d'exploitation par classe", () => {
     analyseId = new URL(page.url()).searchParams.get("id");
     await expect(page.locator(".trace")).toContainText(VERSION, { timeout: 90_000 });
 
-    const a = await (await page.request.get(`/api/v1/analyses/${analyseId}`)).json();
+    const a: Analyse = await (await page.request.get(`/api/v1/analyses/${analyseId}`)).json();
     expect(a.seuils).toEqual(SEUILS);
     const anomalies = a.detections.filter((d) => d.label !== "tooth");
     attendues = {
@@ -103,13 +121,13 @@ test.describe.serial("seuils d'exploitation par classe", () => {
   });
 
   test("la liste suit les seuils de chaque classe ; le curseur les remplace, puis y revient", async ({ page }) => {
-    await page.goto(analyseUrl);
+    await page.goto(analyseUrl!);
     await expect(page.locator(".thr output")).toHaveText("par classe", { timeout: 30_000 });
     await expect(page.getByTestId("seuils-modele")).toContainText("Carie 75 %");
     await expect(page.locator(".trace")).toContainText("seuil par classe (modèle)");
-    await expect(lignes(page)).toHaveCount(attendues.proposees);
-    await expect(sousLeSeuil(page).locator("summary")).toContainText(`Sous le seuil de leur classe (${attendues.facultatives})`);
-    await expect(page.locator(".strip")).toContainText(`${attendues.proposees} à revoir`);
+    await expect(lignes(page)).toHaveCount(attendues!.proposees);
+    await expect(sousLeSeuil(page).locator("summary")).toContainText(`Sous le seuil de leur classe (${attendues!.facultatives})`);
+    await expect(page.locator(".strip")).toContainText(`${attendues!.proposees} à revoir`);
 
     // Sous le seuil : visible, « Facultative », verdict non exigé.
     await sousLeSeuil(page).locator("summary").click();
@@ -121,32 +139,32 @@ test.describe.serial("seuils d'exploitation par classe", () => {
     // Curseur à 0 : tout s'affiche ; retour aux seuils du modèle.
     await page.locator("#thr").fill("0");
     await expect(page.locator(".thr output")).toHaveText("0 %");
-    await expect(lignes(page)).toHaveCount(attendues.proposees + attendues.facultatives);
+    await expect(lignes(page)).toHaveCount(attendues!.proposees + attendues!.facultatives);
     await page.getByRole("button", { name: "Revenir aux seuils du modèle" }).click();
     await expect(page.locator(".thr output")).toHaveText("par classe");
-    await expect(lignes(page)).toHaveCount(attendues.proposees);
+    await expect(lignes(page)).toHaveCount(attendues!.proposees);
   });
 
   test("la clôture n'exige de verdict que sur les détections proposées", async ({ page }) => {
-    await page.goto(analyseUrl);
-    await expect(lignes(page)).toHaveCount(attendues.proposees, { timeout: 30_000 });
-    for (let i = 0; i < attendues.proposees; i += 1) {
+    await page.goto(analyseUrl!);
+    await expect(lignes(page)).toHaveCount(attendues!.proposees, { timeout: 30_000 });
+    for (let i = 0; i < attendues!.proposees; i += 1) {
       await lignes(page).nth(i).click();
       await page.locator(".detail").getByRole("button", { name: "Valider", exact: true }).click();
       await expect(lignes(page).nth(i)).toContainText("Validée");
     }
-    await expect(page.locator(".strip")).toContainText(`${attendues.proposees} sur ${attendues.proposees} détections revues`);
+    await expect(page.locator(".strip")).toContainText(`${attendues!.proposees} sur ${attendues!.proposees} détections revues`);
 
     await page.getByRole("button", { name: "Clôturer l'analyse" }).click();
     const modale = page.getByRole("dialog");
-    await expect(modale).toContainText(`${attendues.facultatives} détection`);
+    await expect(modale).toContainText(`${attendues!.facultatives} détection`);
     await expect(modale).toContainText("sous le seuil, sans verdict");
     await modale.getByRole("button", { name: /^Clôturer/ }).click();
     await expect(page.getByText("Analyse clôturée — lecture seule")).toBeVisible();
-    await expect(page.getByText(new RegExp(`${attendues.proposees} détections? retenues?`))).toBeVisible();
+    await expect(page.getByText(new RegExp(`${attendues!.proposees} détections? retenues?`))).toBeVisible();
 
-    const a = await (await page.request.get(`/api/v1/analyses/${analyseId}`)).json();
+    const a: Analyse = await (await page.request.get(`/api/v1/analyses/${analyseId}`)).json();
     expect(a.cloturee).toBe(true);
-    expect(a.avancement).toEqual({ revues: attendues.proposees, total: attendues.proposees });
+    expect(a.avancement).toEqual({ revues: attendues!.proposees, total: attendues!.proposees });
   });
 });

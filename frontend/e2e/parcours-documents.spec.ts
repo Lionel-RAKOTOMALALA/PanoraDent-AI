@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 9, lot D — base documentaire de l'assistant : l'administrateur
@@ -9,7 +10,7 @@ import { expect, test } from "@playwright/test";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -18,7 +19,11 @@ async function signInWithGoogle(page, email) {
   await page.waitForURL(/\/admin\/comptes/);
 }
 
-const markdown = (texte) => ({ name: "guide-de-lecture.md", mimeType: "text/markdown", buffer: Buffer.from(texte, "utf-8") });
+interface Journal {
+  sessions: { entrees: { action: string; precision: string | null }[] }[];
+}
+
+const markdown = (texte: string) => ({ name: "guide-de-lecture.md", mimeType: "text/markdown", buffer: Buffer.from(texte, "utf-8") });
 
 test("l'administrateur tient la base documentaire de l'assistant", async ({ page }) => {
   const marque = Date.now();   // contenu unique : la pile e2e peut être réutilisée
@@ -68,7 +73,7 @@ test("l'administrateur tient la base documentaire de l'assistant", async ({ page
   await expect(ligne.getByText("Indexé")).toBeVisible({ timeout: 30_000 });
 
   // Le fichier s'ouvre depuis la liste.
-  const fichier = await page.request.get(await ligne.getByRole("link", { name: `Ouvrir « ${titre} »` }).getAttribute("href"));
+  const fichier = await page.request.get((await ligne.getByRole("link", { name: `Ouvrir « ${titre} »` }).getAttribute("href"))!);
   expect(fichier.status()).toBe(200);
   expect(await fichier.text()).toContain(`Version revue ${marque}`);
 
@@ -79,7 +84,7 @@ test("l'administrateur tient la base documentaire de l'assistant", async ({ page
   await expect(page.getByRole("row").filter({ hasText: titre })).toHaveCount(0);
 
   // Chaque geste est au journal d'audit, dans la catégorie de l'assistant.
-  const journal = await (await page.request.get("/api/v1/journal", { params: { jours: 1, categorie: "Assistant documentaire" } })).json();
+  const journal: Journal = await (await page.request.get("/api/v1/journal", { params: { jours: 1, categorie: "Assistant documentaire" } })).json();
   const actions = journal.sessions.flatMap((s) => s.entrees.filter((e) => (e.precision || "").includes(titre)).map((e) => e.action));
   for (const action of ["document_depose", "document_indexe", "document_remplace", "document_reindexation", "document_supprime"]) {
     expect(actions).toContain(action);

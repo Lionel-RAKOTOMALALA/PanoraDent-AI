@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 /**
  * Parcours du sprint 3, contre la stack de test (`docker-compose.e2e.yml`) :
@@ -15,7 +16,7 @@ const PANO = path.join(ICI, "fixtures", "panoramique-inscriptions.png");
 const PETITE = path.join(ICI, "fixtures", "image-trop-petite.png");
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -23,24 +24,30 @@ async function signInWithGoogle(page, email) {
   await page.locator("button[type=submit]").click();
 }
 
-async function firstLoginLink(request, email) {
-  let lien = null;
+interface Courriel {
+  destinataire: string;
+  sujet: string;
+  texte: string;
+}
+
+async function firstLoginLink(request: APIRequestContext, email: string) {
+  let lien = null as string | null;
   await expect
     .poll(async () => {
       const r = await request.get("/api/v1/test/courriels", { params: { destinataire: email } });
-      const m = (await r.json()).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
-      lien = m.length ? m.at(-1).texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)[0] : null;
+      const m = ((await r.json()) as Courriel[]).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
+      lien = m.length ? m.at(-1)!.texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)![0] : null;
       return Boolean(lien);
     })
     .toBe(true);
-  const url = new URL(lien);
+  const url = new URL(lien!);
   return `${url.pathname}${url.search}`;
 }
 
 /** Nombre d'analyses déposées par le compte connecté (vu par l'API). */
-async function mesAnalyses(page) {
+async function mesAnalyses(page: Page) {
   const r = await page.request.get("/api/v1/analyses", { params: { mine: "true" } });
-  return (await r.json()).length;
+  return ((await r.json()) as unknown[]).length;
 }
 
 test.describe.serial("parcours du sprint 3 : import anonymisé", () => {
@@ -93,7 +100,7 @@ test.describe.serial("parcours du sprint 3 : import anonymisé", () => {
     await expect(page.locator(".zone-auto")).toHaveCount(2);
     await expect(page.getByText("2 inscriptions masquées automatiquement")).toBeVisible();
 
-    const box = await page.locator("[data-testid=mask-surface]").boundingBox();
+    const box = (await page.locator("[data-testid=mask-surface]").boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.45);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.55, { steps: 5 });
@@ -111,7 +118,7 @@ test.describe.serial("parcours du sprint 3 : import anonymisé", () => {
     await page.goto("/nouvelle-analyse");
     await page.setInputFiles("#file", PANO);
     await expect(page.locator(".zone-auto")).toHaveCount(2);
-    const box = await page.locator("[data-testid=mask-surface]").boundingBox();
+    const box = (await page.locator("[data-testid=mask-surface]").boundingBox())!;
     await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.45);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.55, { steps: 5 });

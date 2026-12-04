@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 /**
  * Sprint 13 — demandes d'accès : il n'y a pas d'inscription libre. Un visiteur
@@ -10,7 +11,7 @@ import { expect, test } from "@playwright/test";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signIn(page, email, arrivee) {
+async function signIn(page: Page, email: string, arrivee: RegExp) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -19,7 +20,29 @@ async function signIn(page, email, arrivee) {
   await page.waitForURL(arrivee);
 }
 
-async function demander(browser, { nom, email, profil, cabinet, ville, message }) {
+interface Demande {
+  nom: string;
+  email: string;
+  profil: string;
+  cabinet: string;
+  ville: string;
+  message: string;
+}
+
+interface Utilisateur {
+  email: string;
+  nom: string;
+  prenom: string;
+  role: { libelle: string };
+}
+
+interface Courriel {
+  destinataire: string;
+  sujet: string;
+  texte: string;
+}
+
+async function demander(browser: Browser, { nom, email, profil, cabinet, ville, message }: Demande) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const v = await ctx.newPage();
   await v.goto("/decouvrir");                // la vitrine publique (« / » aiguille selon la session)
@@ -74,11 +97,11 @@ test("demande d'accès : prévenu en direct, acceptée avec le rôle choisi, ou 
   await expect(page.getByRole("status").filter({ hasText: `Compte créé pour ${hery.email}` })).toBeVisible();
   await expect(page.getByRole("article", { name: `Demande de ${hery.nom}` })).toHaveCount(0);   // plus en attente
 
-  const comptes = await (await page.request.get("/api/v1/utilisateurs")).json();
-  const compte = comptes.find((u) => u.email === hery.email);
+  const comptes: Utilisateur[] = await (await page.request.get("/api/v1/utilisateurs")).json();
+  const compte = comptes.find((u) => u.email === hery.email)!;
   expect(compte.role.libelle).toBe("Lecteur");
   expect([compte.nom, compte.prenom]).toEqual([`Rasoanaivo ${marque}`, "Hery"]);
-  const recus = await (await page.request.get("/api/v1/test/courriels", { params: { destinataire: hery.email } })).json();
+  const recus: Courriel[] = await (await page.request.get("/api/v1/test/courriels", { params: { destinataire: hery.email } })).json();
   expect(recus.map((m) => m.sujet)).toEqual(["Votre compte PanoraDent AI"]);
   expect(recus[0].texte).toContain("premiere-connexion?jeton=");
 
@@ -91,14 +114,14 @@ test("demande d'accès : prévenu en direct, acceptée avec le rôle choisi, ou 
   await refus.getByLabel(/Motif/).fill("Accès réservé au cabinet.");
   await refus.getByRole("button", { name: "Refuser la demande" }).click();
   await expect(page.getByRole("status").filter({ hasText: `Demande de ${intrus.nom} refusée` })).toBeVisible();
-  const lettre = await (await page.request.get("/api/v1/test/courriels", { params: { destinataire: intrus.email } })).json();
+  const lettre: Courriel[] = await (await page.request.get("/api/v1/test/courriels", { params: { destinataire: intrus.email } })).json();
   expect(lettre[0].texte).toContain("Motif indiqué : Accès réservé au cabinet.");
   await page.getByRole("button", { name: "Refusées" }).click();
   await expect(page.getByRole("article", { name: `Demande de ${intrus.nom}` })).toContainText("Motif du refus : Accès réservé au cabinet.");
 
   // Même réponse pour une adresse qui a déjà un compte : rien ne se devine de l'extérieur.
   expect(await demander(browser, { ...hery, nom: `Encore ${marque}` })).toBe(reponse);
-  const visibles = await (await page.request.get("/api/v1/administration/demandes-acces", { params: { statut: "en_attente" } })).json();
+  const visibles: { demandes: { email: string }[] } = await (await page.request.get("/api/v1/administration/demandes-acces", { params: { statut: "en_attente" } })).json();
   expect(visibles.demandes.some((d) => d.email === hery.email)).toBe(false);
 });
 

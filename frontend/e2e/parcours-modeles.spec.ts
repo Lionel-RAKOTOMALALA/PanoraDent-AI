@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 /**
  * Parcours du sprint 6 (registre des modèles), contre la stack de test
@@ -29,7 +30,7 @@ const V1 = `e2e-${suffixe}-a`;
 const V2 = `e2e-${suffixe}-b`;
 const SANS_POIDS = `e2e-${suffixe}-sans-poids`;
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -37,26 +38,37 @@ async function signInWithGoogle(page, email) {
   await page.locator("button[type=submit]").click();
 }
 
-async function firstLoginLink(request, email) {
-  let lien = null;
+interface Courriel {
+  destinataire: string;
+  sujet: string;
+  texte: string;
+}
+
+async function firstLoginLink(request: APIRequestContext, email: string) {
+  let lien = null as string | null;
   await expect
     .poll(async () => {
       const r = await request.get("/api/v1/test/courriels", { params: { destinataire: email } });
-      const m = (await r.json()).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
-      lien = m.length ? m.at(-1).texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)[0] : null;
+      const m = ((await r.json()) as Courriel[]).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
+      lien = m.length ? m.at(-1)!.texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)![0] : null;
       return Boolean(lien);
     })
     .toBe(true);
-  const url = new URL(lien);
+  const url = new URL(lien!);
   return `${url.pathname}${url.search}`;
 }
 
 /** Dépose deux fichiers de poids factices et renvoie leurs empreintes. */
-function deposerPoids(version) {
+interface Empreintes {
+  dents: string;
+  anomalies: string;
+}
+
+function deposerPoids(version: string) {
   const dossier = path.join(POIDS, version);
   mkdirSync(dossier, { recursive: true });
-  const sha = {};
-  for (const role of ["dents", "anomalies"]) {
+  const sha = {} as Empreintes;
+  for (const role of ["dents", "anomalies"] as const) {
     const contenu = randomBytes(256);
     writeFileSync(path.join(dossier, `${role}.pt`), contenu);
     sha[role] = createHash("sha256").update(contenu).digest("hex");
@@ -64,14 +76,14 @@ function deposerPoids(version) {
   return sha;
 }
 
-async function publier(request, version, sha, map50) {
+async function publier(request: APIRequestContext, version: string, sha: Empreintes, map50: number) {
   const r = await request.post("/api/v1/test/modeles", {
     data: { version, sha_dents: sha.dents, sha_anomalies: sha.anomalies, map50 },
   });
   expect(r.status()).toBe(201);
 }
 
-async function activer(page, version, motif) {
+async function activer(page: Page, version: string, motif: string) {
   await page.getByRole("button", { name: `Activer la version ${version}` }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Motif").fill(motif);
@@ -79,14 +91,14 @@ async function activer(page, version, motif) {
   return dialog;
 }
 
-const ligne = (page, version) => page.locator(`tr[data-version="${version}"]`);
+const ligne = (page: Page, version: string) => page.locator(`tr[data-version="${version}"]`);
 // Le badge « Active », pas le bouton « Activer » (qui contient le même mot).
-const badgeActive = (page, version) => ligne(page, version).getByText("Active", { exact: true });
+const badgeActive = (page: Page, version: string) => ligne(page, version).getByText("Active", { exact: true });
 
 test.describe.serial("parcours du sprint 6 : registre des modèles, bascule, rejeu", () => {
   const email = `modeles.e2e.${suffixe}@e2e.example.org`;
   const password = "mot de passe du praticien modèles";
-  let analyseUrl = null;
+  let analyseUrl = null as string | null;
 
   test.beforeAll(async ({ request }) => {
     await publier(request, V1, deposerPoids(V1), 0.42);
@@ -173,11 +185,11 @@ test.describe.serial("parcours du sprint 6 : registre des modèles, bascule, rej
     await page.getByRole("button", { name: "Se connecter" }).click();
     await page.waitForURL(/\/tableau-de-bord/);
 
-    await page.goto(analyseUrl);
+    await page.goto(analyseUrl!);
     const rejouer = page.getByRole("button", { name: `Rejouer avec ${V2}` });
     await expect(rejouer).toBeVisible({ timeout: 30_000 });
     await rejouer.click();
-    await page.waitForURL((url) => url.search !== new URL(analyseUrl, "http://x").search);
+    await page.waitForURL((url) => url.search !== new URL(analyseUrl!, "http://x").search);
     await expect(page.locator(".trace")).toContainText(V2, { timeout: 90_000 });
 
     await page.getByRole("button", { name: "Comparer avec l’analyse d’origine" }).click();
@@ -187,7 +199,7 @@ test.describe.serial("parcours du sprint 6 : registre des modèles, bascule, rej
     await expect(comparaison.locator("table[data-comparaison] tbody tr").first()).toBeVisible();
 
     // L'analyse d'origine est restée telle quelle, avec son modèle.
-    await page.goto(analyseUrl);
+    await page.goto(analyseUrl!);
     await expect(page.locator(".trace")).toContainText(V1, { timeout: 30_000 });
   });
 });

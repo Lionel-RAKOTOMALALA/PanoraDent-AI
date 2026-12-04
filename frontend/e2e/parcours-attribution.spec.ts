@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 /**
  * Analyses confiées à un lecteur : le praticien (ici l'administrateur, qui
@@ -14,11 +15,31 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PANO = path.join(ICI, "fixtures", "panoramique-inscriptions.png");
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 const MARQUE = Date.now();
+
+interface Lecteur {
+  email: string;
+  prenom: string;
+  nom: string;
+}
+
+interface Role {
+  id: string;
+  libelle: string;
+}
+
+interface Historique {
+  elements: { id: string; reference: string }[];
+}
+
+interface Notifications {
+  notifications: { type: string; reference: string | null }[];
+}
+
 const L1 = { email: `lecteur1.attrib.${MARQUE}@e2e.example.org`, prenom: "Lova", nom: `Confiance${MARQUE}` };
 const L2 = { email: `lecteur2.attrib.${MARQUE}@e2e.example.org`, prenom: "Tiana", nom: `Relais${MARQUE}` };
-const nomDe = (l) => `${l.prenom} ${l.nom}`;
+const nomDe = (l: Lecteur) => `${l.prenom} ${l.nom}`;
 
-async function signIn(page, email, arrivee) {
+async function signIn(page: Page, email: string, arrivee: RegExp) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -27,7 +48,7 @@ async function signIn(page, email, arrivee) {
   await page.waitForURL(arrivee);
 }
 
-async function enLecteur(browser, lecteur, action) {
+async function enLecteur(browser: Browser, lecteur: Lecteur, action: (page: Page) => Promise<void>) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await ctx.newPage();
   await signIn(page, lecteur.email, /\/tableau-de-bord/);
@@ -42,8 +63,8 @@ test("confier une analyse à un lecteur, puis changer de lecteur", async ({ page
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await signIn(page, ADMIN_EMAIL, /\/admin\/comptes/);
-  const roles = await (await page.request.get("/api/v1/roles")).json();
-  const lecteurRole = roles.find((r) => r.libelle === "Lecteur").id;
+  const roles: Role[] = await (await page.request.get("/api/v1/roles")).json();
+  const lecteurRole = roles.find((r) => r.libelle === "Lecteur")!.id;
   for (const l of [L1, L2]) {
     const r = await page.request.post("/api/v1/utilisateurs", {
       data: { email: l.email, nom: l.nom, prenom: l.prenom, role_id: lecteurRole, modes_connexion: ["google"] },
@@ -59,14 +80,14 @@ test("confier une analyse à un lecteur, puis changer de lecteur", async ({ page
   await choix.getByLabel(new RegExp(nomDe(L1))).check();
   await page.getByRole("button", { name: "Confirmer et lancer l’analyse" }).click();
   await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
-  const reference = (await page.locator("[data-etat=import-termine]").innerText()).match(/PDX-\d{4}-\d{4}/)[0];
-  const [analyse] = (await (await page.request.get(`/api/v1/historique?q=${reference}`)).json()).elements;
+  const reference = (await page.locator("[data-etat=import-termine]").innerText()).match(/PDX-\d{4}-\d{4}/)![0];
+  const [analyse] = ((await (await page.request.get(`/api/v1/historique?q=${reference}`)).json()) as Historique).elements;
 
   // L1 est prévenu, retrouve l'analyse, et elle seule.
   await enLecteur(browser, L1, async (p) => {
-    const notifs = (await (await p.request.get("/api/v1/moi/notifications")).json()).notifications;
+    const notifs = ((await (await p.request.get("/api/v1/moi/notifications")).json()) as Notifications).notifications;
     expect(notifs.find((n) => n.type === "analyse_confiee")?.reference).toBe(reference);
-    const h = await (await p.request.get("/api/v1/historique")).json();
+    const h: Historique = await (await p.request.get("/api/v1/historique")).json();
     expect(h.elements.map((e) => e.reference)).toEqual([reference]);
     await p.goto("/historique");
     await expect(p.locator("tbody tr")).toHaveCount(1, { timeout: 30_000 });

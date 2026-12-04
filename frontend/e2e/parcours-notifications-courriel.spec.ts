@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 13, lot C — l'analyse qu'un praticien avait clôturée est rouverte par
@@ -14,7 +15,7 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PANO = path.join(ICI, "fixtures", "panoramique-inscriptions.png");
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signIn(page, email, arrivee) {
+async function signIn(page: Page, email: string, arrivee: RegExp) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -23,14 +24,24 @@ async function signIn(page, email, arrivee) {
   await page.waitForURL(arrivee);
 }
 
-async function analyseCloturee(p) {
+interface Analyse {
+  id: string;
+  reference: string;
+  detections: { id: string; label: string }[];
+}
+
+interface Journal {
+  sessions: { entrees: { action: string; precision: string | null }[] }[];
+}
+
+async function analyseCloturee(p: Page) {
   await p.goto("/nouvelle-analyse");
   await p.setInputFiles("#file", PANO);
   await expect(p.locator(".zone-auto")).toHaveCount(2);
   await p.getByRole("button", { name: "Confirmer et lancer l’analyse" }).click();
   await expect(p.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
-  const liste = await (await p.request.get("/api/v1/analyses", { params: { mine: true } })).json();
-  const a = await (await p.request.get(`/api/v1/analyses/${liste[0].id}`)).json();
+  const liste: { id: string }[] = await (await p.request.get("/api/v1/analyses", { params: { mine: true } })).json();
+  const a: Analyse = await (await p.request.get(`/api/v1/analyses/${liste[0].id}`)).json();
   for (const d of a.detections.filter((x) => x.label !== "tooth")) {
     expect((await p.request.post(`/api/v1/analyses/${a.id}/detections/${d.id}/verdict`, { data: { action: "valider" } })).status()).toBe(200);
   }
@@ -38,18 +49,18 @@ async function analyseCloturee(p) {
   return a;
 }
 
-const envoisAuJournal = async (page, reference) => {
-  const j = await (await page.request.get("/api/v1/journal", { params: { jours: 1, categorie: "Analyses" } })).json();
+const envoisAuJournal = async (page: Page, reference: string) => {
+  const j: Journal = await (await page.request.get("/api/v1/journal", { params: { jours: 1, categorie: "Analyses" } })).json();
   return j.sessions.flatMap((s) => s.entrees).filter((e) => e.action === "notifications_envoyees" && (e.precision || "").includes(reference));
 };
 
 test("réouverture : cloche et e-mail, selon la préférence", async ({ page, browser }) => {
   test.setTimeout(240_000);
   await signIn(page, ADMIN_EMAIL, /\/admin\/comptes/);
-  const roles = await (await page.request.get("/api/v1/roles")).json();
+  const roles: { id: string; libelle: string }[] = await (await page.request.get("/api/v1/roles")).json();
   const email = `dr.courriel.${Date.now()}@e2e.example.org`;
   expect((await page.request.post("/api/v1/utilisateurs", {
-    data: { email, nom: "Courriel", prenom: "Voahangy", role_id: roles.find((r) => r.libelle === "Praticien").id, modes_connexion: ["google"] },
+    data: { email, nom: "Courriel", prenom: "Voahangy", role_id: roles.find((r) => r.libelle === "Praticien")!.id, modes_connexion: ["google"] },
   })).status()).toBe(201);
 
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });

@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 /**
  * Parcours du sprint 7, contre la stack de test (`docker-compose.e2e.yml`,
@@ -20,12 +21,12 @@ const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "a
 const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
 const LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
 /** Dent à droite dans le schéma, ou elle-même au bout de l'arcade. */
-const aDroite = (fdi) => {
+const aDroite = (fdi: number) => {
   const arcade = UPPER.includes(fdi) ? UPPER : LOWER;
   return arcade[Math.min(arcade.indexOf(fdi) + 1, arcade.length - 1)];
 };
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -34,20 +35,20 @@ async function signInWithGoogle(page, email) {
   await page.waitForURL(/\/admin\/comptes/);
 }
 
-const schema = (page) => page.locator(".odonto");
-const dent = (page, fdi) => schema(page).locator(`.tooth[data-fdi="${fdi}"]`);
-const fiche = (page) => page.locator(".tooth-card");
-const lignes = (page) => page.locator(".list > .row");
-const fdiDe = async (loc) => Number(await loc.getAttribute("data-fdi"));
+const schema = (page: Page) => page.locator(".odonto");
+const dent = (page: Page, fdi: number) => schema(page).locator(`.tooth[data-fdi="${fdi}"]`);
+const fiche = (page: Page) => page.locator(".tooth-card");
+const lignes = (page: Page) => page.locator(".list > .row");
+const fdiDe = async (loc: Locator) => Number(await loc.getAttribute("data-fdi"));
 
 test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire", () => {
-  let analyseUrl = null;
+  let analyseUrl = null as string | null;
 
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await signInWithGoogle(page, ADMIN_EMAIL);
     if (analyseUrl) {
-      await page.goto(analyseUrl);
+      await page.goto(analyseUrl!);
       await expect(schema(page).locator(".tooth")).toHaveCount(32, { timeout: 30_000 });
     }
   });
@@ -94,7 +95,7 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
   test("résumé par type et par quadrant : chaque case filtre la liste", async ({ page }) => {
     const resume = page.locator(".sumtab");
     await expect(resume).toBeVisible();
-    const total = Number((await resume.locator("caption").textContent()).match(/:\s*(\d+)/)[1]);
+    const total = Number((await resume.locator("caption").textContent())!.match(/:\s*(\d+)/)![1]);
     await expect(lignes(page)).toHaveCount(total);
 
     // Un compte non nul : la liste ne garde que ce type dans ce quadrant.
@@ -110,7 +111,7 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
     await expect(lignes(page)).toHaveCount(total);
 
     // Le sélecteur de quadrant filtre aussi ; le filtre se retire depuis sa puce.
-    const q = Number((await resume.locator("thead .sumcell").first().getAttribute("aria-label")).match(/:\s*(\d+)/)[1]);
+    const q = Number((await resume.locator("thead .sumcell").first().getAttribute("aria-label"))!.match(/:\s*(\d+)/)![1]);
     await page.locator("#quadrant").selectOption("1");
     await expect(lignes(page)).toHaveCount(q);
     await page.getByRole("button", { name: "Retirer le filtre du quadrant 1" }).click();

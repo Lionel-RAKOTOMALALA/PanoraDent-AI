@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 11, lot D — conservation du journal : la durée se règle dans les
@@ -10,7 +11,7 @@ import { expect, test } from "@playwright/test";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -44,7 +45,7 @@ test("abaisser la durée de conservation bloque la purge dans la même session",
   await expect(carte).toContainText(`${nouvelle} jours`);
   await expect(carte).toContainText("la purge n’y est pas possible");
   await expect(carte.getByRole("button", { name: "Purger les entrées anciennes" })).toBeDisabled();
-  const journal = await (await page.request.get("/api/v1/journal", { params: { jours: 1, action: "retention_journal" } })).json();
+  const journal: { sessions: { entrees: { precision: string | null }[] }[] } = await (await page.request.get("/api/v1/journal", { params: { jours: 1, action: "retention_journal" } })).json();
   expect(journal.sessions.flatMap((s) => s.entrees).some((e) => e.precision === `${avant} → ${nouvelle} jours`)).toBe(true);
 
   // Depuis une autre session, la purge n'est plus bloquée (rien à purger sur une pile neuve).
@@ -55,7 +56,7 @@ test("abaisser la durée de conservation bloque la purge dans la même session",
   const carte2 = page2.getByRole("region", { name: "Conservation et purge" });
   await expect(carte2).toContainText(`${nouvelle} jours`);
   await expect(carte2).not.toContainText("la purge n’y est pas possible");
-  const r = await (await page2.request.get("/api/v1/journal/retention")).json();
+  const r: { purge_bloquee: boolean } = await (await page2.request.get("/api/v1/journal/retention")).json();
   expect(r.purge_bloquee).toBe(false);
   await autre.close();
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 12, lot B — historique avancé : les filtres et le tri vivent dans
@@ -9,7 +10,7 @@ import { expect, test } from "@playwright/test";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signIn(page, email, arrivee) {
+async function signIn(page: Page, email: string, arrivee: RegExp) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -44,10 +45,10 @@ test("filtres partagés par l'adresse et vues enregistrées", async ({ page, bro
   await expect(page.getByLabel("Référence, n°, note ou conclusion")).toHaveValue("lésion");
 
   // Un confrère (rôle lecteur) ouvre le même lien : même sélection.
-  const roles = await (await page.request.get("/api/v1/roles")).json();
+  const roles: { id: string; libelle: string }[] = await (await page.request.get("/api/v1/roles")).json();
   const lecteur = `lecteur.lien.${Date.now()}@e2e.example.org`;
   const cree = await page.request.post("/api/v1/utilisateurs", {
-    data: { email: lecteur, nom: "Lien", prenom: "Voahangy", role_id: roles.find((r) => r.libelle === "Lecteur").id, modes_connexion: ["google"] },
+    data: { email: lecteur, nom: "Lien", prenom: "Voahangy", role_id: roles.find((r) => r.libelle === "Lecteur")!.id, modes_connexion: ["google"] },
   });
   expect(cree.status()).toBe(201);
   const autre = await browser.newContext();

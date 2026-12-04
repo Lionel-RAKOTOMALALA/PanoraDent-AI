@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 11, lot E — tableau de bord d'administration et comptes : les
@@ -12,7 +13,16 @@ import { expect, test } from "@playwright/test";
 
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signInWithGoogle(page, email) {
+interface Role {
+  id: string;
+  libelle: string;
+}
+
+interface Journal {
+  sessions: { entrees: unknown[] }[];
+}
+
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -27,8 +37,8 @@ test("tableau de bord réel, export des comptes et renvoi groupé des liens", as
 
   // Un compte jamais connecté (le lien de première connexion part à la création).
   const email = `dr.relance.${Date.now()}@e2e.example.org`;
-  const roles = await (await page.request.get("/api/v1/roles")).json();
-  const praticien = roles.find((r) => r.libelle === "Praticien");
+  const roles: Role[] = await (await page.request.get("/api/v1/roles")).json();
+  const praticien = roles.find((r) => r.libelle === "Praticien")!;
   const cree = await page.request.post("/api/v1/utilisateurs", {
     data: { email, nom: "Relance", prenom: "Hery", role_id: praticien.id, modes_connexion: ["mot_de_passe", "google"] },
   });
@@ -56,17 +66,17 @@ test("tableau de bord réel, export des comptes et renvoi groupé des liens", as
   const csv = readFileSync(await fichier.path(), "utf-8");
   expect(csv.startsWith("﻿Nom;Prénom;Adresse e-mail;Rôle;État;")).toBe(true);
   expect(csv).toContain(`Relance;Hery;${email};Praticien;Actif;`);
-  const journal = await (await page.request.get("/api/v1/journal", { params: { jours: 1, action: "export_comptes" } })).json();
+  const journal: Journal = await (await page.request.get("/api/v1/journal", { params: { jours: 1, action: "export_comptes" } })).json();
   expect(journal.sessions.flatMap((s) => s.entrees).length).toBeGreaterThan(0);
 
   // Renvoi groupé : le compte jamais connecté reçoit un nouveau lien.
-  const avant = (await (await page.request.get("/api/v1/test/courriels", { params: { destinataire: email } })).json()).length;
+  const avant = ((await (await page.request.get("/api/v1/test/courriels", { params: { destinataire: email } })).json()) as unknown[]).length;
   await page.getByRole("button", { name: /^Renvoyer les liens \(\d+\)$/ }).click();
   const dialogue = page.getByRole("dialog");
   await expect(dialogue).toContainText(email);
   await dialogue.getByRole("button", { name: "Renvoyer les liens" }).click();
   await expect(page.getByText(/liens? de première connexion envoyés?/)).toBeVisible();
   await expect
-    .poll(async () => (await (await page.request.get("/api/v1/test/courriels", { params: { destinataire: email } })).json()).length)
+    .poll(async () => ((await (await page.request.get("/api/v1/test/courriels", { params: { destinataire: email } })).json()) as unknown[]).length)
     .toBe(avant + 1);
 });

@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 8, lots B et C — compte rendu produit par le serveur : avant la
@@ -14,7 +15,7 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const PANO = path.join(ICI, "fixtures", "panoramique-inscriptions.png");
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "admin@e2e.example.org";
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -24,15 +25,15 @@ async function signInWithGoogle(page, email) {
 }
 
 /** Texte brut du PDF affiché dans l'aperçu (le PDF n'est pas compressé). */
-async function pdfAffiche(page) {
+async function pdfAffiche(page: Page) {
   const apercu = page.getByTestId("apercu-pdf");
   await expect(apercu).toBeVisible({ timeout: 30_000 });
   const src = await apercu.getAttribute("src");
-  return page.evaluate(async (url) => new TextDecoder("latin1").decode(await (await fetch(url)).arrayBuffer()), src);
+  return page.evaluate(async (url: string) => new TextDecoder("latin1").decode(await (await fetch(url)).arrayBuffer()), src!);
 }
 
 test.describe.serial("compte rendu produit par le serveur", () => {
-  let analyseUrl = null;
+  let analyseUrl = null as string | null;
 
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -59,7 +60,7 @@ test.describe.serial("compte rendu produit par le serveur", () => {
   });
 
   test("après la clôture : PDF définitif, options suivies, téléchargement", async ({ page }) => {
-    await page.goto(analyseUrl);
+    await page.goto(analyseUrl!);
     const lignes = page.locator(".list > .row");
     await expect(lignes.first()).toBeVisible({ timeout: 30_000 });
     const n = await lignes.count();
@@ -79,7 +80,7 @@ test.describe.serial("compte rendu produit par le serveur", () => {
 
     await page.getByRole("link", { name: "Générer le compte rendu" }).click();
     await expect(page.getByText(/Analyse clôturée le .* Le compte rendu se reconstruit à l’identique/)).toBeVisible({ timeout: 30_000 });
-    let pdf = await pdfAffiche(page);
+    let pdf: string | Buffer = await pdfAffiche(page);
     expect(pdf).not.toContain("BROUILLON");
     expect(pdf).toContain("prototype de recherche non certifi");
     expect(pdf).not.toContain("Propositions rejet");
@@ -94,6 +95,6 @@ test.describe.serial("compte rendu produit par le serveur", () => {
     expect(fichier.suggestedFilename()).toMatch(/^compte-rendu-PDX-\d{4}-\d{4}\.pdf$/);
     await expect(page.getByRole("status").filter({ hasText: "Compte rendu téléchargé" })).toBeVisible();
     pdf = await fichier.path().then((p) => import("node:fs").then((fs) => fs.readFileSync(p)));
-    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    expect((pdf as Buffer).subarray(0, 5).toString()).toBe("%PDF-");
   });
 });

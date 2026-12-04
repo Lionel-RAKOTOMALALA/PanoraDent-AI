@@ -1264,7 +1264,7 @@ Vue de synthèse. Chaque ligne renvoie à la section détaillée.
 |---|---|---|---|---|
 | §3 | Import DICOM / JPG / PNG | ✅ | `services/anonymize.py` | 5.1 |
 | §3 / §9.1 | Anonymisation avant tout stockage | ✅ | 13 tags + ré-encodage PNG, testé | 5.1 |
-| §3 / §5.2 | Numérotation FDI | ✅ | `inference/app/fdi.py`, `backend/app/services/numerotation.py`, schéma `views/analyse` ; parcours `e2e/parcours-numerotation.spec.js` | 5.2, 10.7 |
+| §3 / §5.2 | Numérotation FDI | ✅ | `inference/app/fdi.py`, `backend/app/services/numerotation.py`, schéma `views/analyse` ; parcours `e2e/parcours-numerotation.spec.ts` | 5.2, 10.7 |
 | §3 / §5.2 | 4 classes d'anomalies | ⚠️ | `inference/app/config.py` | 1.3 |
 | §3 / §5.2 | Seuil de décision paramétrable | ⚠️ | `MODEL_CONF_THRESHOLD`, service seulement | 5.2 |
 | §3 | Affichage superposé des détections | ✅ | `widgets/detection-viewer` | 4 |

@@ -22,7 +22,7 @@ test("en-têtes de sécurité et bornes de l'API à travers le relais", async ({
     data: `{"email":"x@e2e.example.org","mot_de_passe":"${"a".repeat(1100 * 1024)}"}`,
   });
   expect(gros.status()).toBe(413);
-  expect((await gros.json()).code).toBe("requete_trop_volumineuse");
+  expect(((await gros.json()) as { code: string }).code).toBe("requete_trop_volumineuse");
 });
 
 test("un refus de débit s'affiche avec son délai", async ({ page }) => {

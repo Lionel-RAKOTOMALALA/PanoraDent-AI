@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
+import type { APIRequestContext, Page, Request } from "@playwright/test";
 
 /**
  * Parcours du sprint 4, contre la stack de test (`docker-compose.e2e.yml`) :
@@ -24,7 +25,7 @@ const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || process.env.ADMIN_EMAIL || "a
 
 /* ---------- Conteneurs de la stack de test ---------- */
 
-function conteneur(service) {
+function conteneur(service: string) {
   const projet = process.env.E2E_COMPOSE_PROJECT;
   const filtres = [`label=com.docker.compose.service=${service}`, ...(projet ? [`label=com.docker.compose.project=${projet}`] : [])];
   try {
@@ -39,18 +40,18 @@ function conteneur(service) {
   }
 }
 
-const docker = (...args) => execFileSync("docker", args, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+const docker = (...args: string[]) => execFileSync("docker", args, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
 const WORKER = conteneur("worker");
 const INFERENCE = conteneur("inference");
 const PILOTABLE = Boolean(WORKER && INFERENCE);
 
 async function inferencePrete() {
-  await expect.poll(() => docker("inspect", "-f", "{{.State.Health.Status}}", INFERENCE), { timeout: 120_000 }).toBe("healthy");
+  await expect.poll(() => docker("inspect", "-f", "{{.State.Health.Status}}", INFERENCE!), { timeout: 120_000 }).toBe("healthy");
 }
 
 /* ---------- Comptes ---------- */
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -58,21 +59,27 @@ async function signInWithGoogle(page, email) {
   await page.locator("button[type=submit]").click();
 }
 
-async function firstLoginLink(request, email) {
-  let lien = null;
+interface Courriel {
+  destinataire: string;
+  sujet: string;
+  texte: string;
+}
+
+async function firstLoginLink(request: APIRequestContext, email: string) {
+  let lien = null as string | null;
   await expect
     .poll(async () => {
       const r = await request.get("/api/v1/test/courriels", { params: { destinataire: email } });
-      const m = (await r.json()).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
-      lien = m.length ? m.at(-1).texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)[0] : null;
+      const m = ((await r.json()) as Courriel[]).filter((x) => x.texte.includes("/premiere-connexion?jeton="));
+      lien = m.length ? m.at(-1)!.texte.match(/https?:\/\/\S+premiere-connexion\?jeton=\S+/)![0] : null;
       return Boolean(lien);
     })
     .toBe(true);
-  const url = new URL(lien);
+  const url = new URL(lien!);
   return `${url.pathname}${url.search}`;
 }
 
-async function importer(page) {
+async function importer(page: Page) {
   await page.goto("/nouvelle-analyse");
   await page.setInputFiles("#file", PANO);
   await expect(page.locator(".zone-auto")).toHaveCount(2);
@@ -80,9 +87,9 @@ async function importer(page) {
 }
 
 /** Position relative d'un cadre dans le calque de l'image (indépendante du zoom si aligné). */
-async function positionDansImage(page, selecteur) {
-  const calque = await page.locator(".stage .layer").boundingBox();
-  const cadre = await page.locator(selecteur).boundingBox();
+async function positionDansImage(page: Page, selecteur: string) {
+  const calque = (await page.locator(".stage .layer").boundingBox())!;
+  const cadre = (await page.locator(selecteur).boundingBox())!;
   return { x: (cadre.x - calque.x) / calque.width, y: (cadre.y - calque.y) / calque.height, w: cadre.width / calque.width };
 }
 
@@ -94,8 +101,8 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
     // Jamais de stack laissée sans worker ni modèle.
     if (!PILOTABLE) return;
     try {
-      docker("start", INFERENCE);
-      docker("start", WORKER);
+      docker("start", INFERENCE!);
+      docker("start", WORKER!);
     } catch {
       /* déjà démarrés */
     }
@@ -133,7 +140,7 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
 
   test("la confirmation met l'analyse en file ; le worker la traite", async ({ page }) => {
     test.skip(!PILOTABLE, "docker non accessible : impossible d'arrêter le worker de la stack de test");
-    docker("stop", WORKER);
+    docker("stop", WORKER!);
     await importer(page);
     // Réponse immédiate : image enregistrée, analyse en attente du worker.
     const attente = page.locator("[data-etat=en-file]");
@@ -144,7 +151,7 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
     await page.goto("/historique");
     await expect(page.locator("tbody").getByText("En file d’attente").first()).toBeVisible();
 
-    docker("start", WORKER);
+    docker("start", WORKER!);
     // La liste se relit seule tant qu'une analyse est en traitement.
     await expect(page.locator("tbody").getByText("À relire").first()).toBeVisible({ timeout: 60_000 });
   });
@@ -152,7 +159,7 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
   test("modèle injoignable : échec, puis relance sans réimporter", async ({ page }) => {
     test.skip(!PILOTABLE, "docker non accessible : impossible d'arrêter le service d'inférence de la stack de test");
     test.setTimeout(240_000);
-    docker("stop", INFERENCE);
+    docker("stop", INFERENCE!);
     try {
       await importer(page);
       const echec = page.locator("[data-etat=echec-analyse]");
@@ -160,7 +167,7 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
       await expect(echec).toContainText("Échec de l’analyse");
       await expect(echec).toContainText("ne répond pas");
     } finally {
-      docker("start", INFERENCE);
+      docker("start", INFERENCE!);
     }
     await inferencePrete();
     await page.getByRole("button", { name: "Relancer l’analyse" }).click();
@@ -179,8 +186,8 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
     await expect(page.getByText(/Modèle .* en \d/)).toBeVisible(); // version et durée de traitement
 
     // Seuil : filtrage local, aucune requête vers l'API.
-    const requetes = [];
-    const ecoute = (r) => r.url().includes("/api/") && requetes.push(r.url());
+    const requetes: string[] = [];
+    const ecoute = (r: Request) => r.url().includes("/api/") && requetes.push(r.url());
     page.on("request", ecoute);
     const n = await page.locator("[data-det]").count();
     expect(n).toBeGreaterThan(0);

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 /**
  * Sprint 10, lot D — page Performances : les mesures affichées sont celles
@@ -13,7 +14,7 @@ const A = `perf-${marque}-a`;
 const B = `perf-${marque}-b`;
 const C = `perf-${marque}-c`;
 
-const mesures = (map50) => ({
+const mesures = (map50: number) => ({
   map50, precision: 0.5424, recall: 0.5166, test_images: 109, partition: "test",
   anomalies: {
     detection: {
@@ -37,7 +38,7 @@ const mesures = (map50) => ({
   },
 });
 
-async function signInWithGoogle(page, email) {
+async function signInWithGoogle(page: Page, email: string) {
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Continuer avec Google" }).click();
   await page.waitForURL(/\/api\/v1\/auth\/fake\/autoriser/);
@@ -47,7 +48,7 @@ async function signInWithGoogle(page, email) {
 }
 
 test("la page Performances lit le registre et compare honnêtement", async ({ page, request }) => {
-  for (const [version, map50, empreinte] of [[A, 0.4597, `e2e-${marque}`], [B, 0.5097, `e2e-${marque}`], [C, 0.9, `autre-${marque}`]]) {
+  for (const [version, map50, empreinte] of [[A, 0.4597, `e2e-${marque}`], [B, 0.5097, `e2e-${marque}`], [C, 0.9, `autre-${marque}`]] as const) {
     const r = await request.post("/api/v1/test/modeles", {
       data: { version, sha_dents: "a".repeat(64), sha_anomalies: "b".repeat(64), metrics: mesures(map50), empreinte },
     });
@@ -102,7 +103,7 @@ test("la page Performances lit le registre et compare honnêtement", async ({ pa
   await expect(comparaison.getByRole("row", { name: /Toutes classes/ })).toContainText("0,90");
 
   // Une version publiée sans seuils le dit, sans courbe inventée.
-  const versions = await (await page.request.get("/api/v1/model/versions")).json();
+  const versions: { version: string; metrics: { seuils_exploitation?: unknown } | null }[] = await (await page.request.get("/api/v1/model/versions")).json();
   const sansSeuils = versions.find((v) => !v.metrics?.seuils_exploitation);
   if (sansSeuils) {
     await page.getByLabel("Version affichée").selectOption(sansSeuils.version);
