@@ -29,6 +29,10 @@ export const BEUI_MESSAGES_FR: LocaleMessages = {
     close: "Fermer la fenêtre",
     dismiss: "Fermer la fenêtre",
   },
+  tabs: {
+    scrollLeft: "Faire défiler les onglets vers la gauche",
+    scrollRight: "Faire défiler les onglets vers la droite",
+  },
   animatedSidebar: {
     label: "Barre latérale",
     toggle: "Réduire ou déployer la barre latérale (Ctrl B)",

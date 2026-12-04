@@ -106,4 +106,5 @@ export {
   DropdownMenuTrigger,
 } from "./motion/dropdown-menu";
 export type { DrawerProps } from "./motion/drawer";
+export { Tabs, TabsContent, TabsList, TabsTrigger } from "./motion/tabs";
 export { BEUI_MESSAGES_FR } from "./motion/messages-fr";
