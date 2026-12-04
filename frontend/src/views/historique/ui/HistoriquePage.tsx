@@ -30,14 +30,32 @@ import { Permission, useCurrentUser } from "@/entities/session";
 import { toAppError } from "@/shared/api";
 import type { AppError } from "@/shared/api";
 import { formatDate } from "@/shared/lib";
-import { Alert, Badge, Button, Icon, IconAction, IdChip, Modal, NumChip, WhoChip, useToast } from "@/shared/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Icon,
+  IconAction,
+  IdChip,
+  Modal,
+  NumChip,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  WhoChip,
+  useToast,
+} from "@/shared/ui";
 import { AppShell } from "@/widgets/app-shell";
 
 import { AnalysisTimeline } from "./AnalysisTimeline";
 
 const PAGE_SIZE = 10;
 const PERIOD: Readonly<Record<string, string>> = { today: "Aujourd’hui", 7: "7 jours", 30: "30 jours", custom: "Personnalisée" };
-const REPORT_FILTER: Readonly<Record<string, string>> = { telecharge: "Compte rendu téléchargé", non_telecharge: "Compte rendu pas encore téléchargé" };
+const REPORT_FILTER: Readonly<Record<string, string>> = {
+  telecharge: "Compte rendu téléchargé",
+  non_telecharge: "Compte rendu pas encore téléchargé",
+};
 // Tri : colonne et sens, dans les termes de l'écran.
 const SORT_OPTIONS: readonly (readonly [field: string, desc: boolean, label: string])[] = [
   ["date", true, "Date d’import, récentes d’abord"],
@@ -51,7 +69,16 @@ const SORT_OPTIONS: readonly (readonly [field: string, desc: boolean, label: str
 ];
 const sortValue = (k: SortKey | null | undefined): string => (k ? `${k.field}:${k.desc ? "desc" : "asc"}` : "");
 const sortKey = (v: string): SortKey | null => (v ? { field: v.split(":")[0], desc: v.endsWith(":desc") } : null);
-const STATUS_FILTER: Readonly<Record<string, string>> = { queued: "En file d’attente", running: "Analyse en cours", pending: "À relire", inprogress: "Relecture en cours", closed: "Clôturée", failed: "Échec" };
+// Onglets du statut de revue (beUI Tabs) : ils remplacent la liste déroulante « Statut de revue ».
+const STATUS_TABS: readonly (readonly [value: string, label: string])[] = [
+  ["all", "Toutes"],
+  ["pending", "À relire"],
+  ["inprogress", "En relecture"],
+  ["closed", "Clôturées"],
+  ["queued", "En file"],
+  ["running", "En analyse"],
+  ["failed", "Échecs"],
+];
 const isProcessing = (r: Pick<AnalysisSummary, "status">): boolean => r.status === AnalysisStatus.QUEUED || r.status === AnalysisStatus.RUNNING;
 const EMPTY_PAGE: HistoryPage = { items: [], total: 0, next: null, depositors: [], readers: [], typesPresent: [] };
 
@@ -121,10 +148,13 @@ export function HistoriquePage() {
       .catch(() => setViews([]));
   }, []);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setQuery(f);
-      setCursors([""]);
-    }, f.q === query.q ? 0 : 300);
+    const timer = setTimeout(
+      () => {
+        setQuery(f);
+        setCursors([""]);
+      },
+      f.q === query.q ? 0 : 300,
+    );
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f]);
@@ -162,7 +192,9 @@ export function HistoriquePage() {
     return () => clearTimeout(timer);
   }, [page, processingCount]);
 
-  const hasFilters = Boolean(f.q.trim() || f.owner !== "all" || f.period !== "all" || f.status !== "all" || f.types.length || f.tooth || f.report || f.reader);
+  const hasFilters = Boolean(
+    f.q.trim() || f.owner !== "all" || f.period !== "all" || f.status !== "all" || f.types.length || f.tooth || f.report || f.reader,
+  );
   const sortKeys = parseSort(f.sort);
   const setSort = (primary: SortKey | null | undefined, secondary: SortKey | null | undefined) =>
     set({ sort: formatSort([primary, secondary].filter((k): k is SortKey => Boolean(k))) });
@@ -201,7 +233,8 @@ export function HistoriquePage() {
     }
   };
   const set = (patch: Partial<HistoryFilters>) => setF((v) => ({ ...v, ...patch }));
-  const ownerLabel = (o: string) => (o === "mine" ? "Mes analyses" : `Déposées par ${page.depositors.find((d) => d.id === o)?.name ?? "un praticien"}`);
+  const ownerLabel = (o: string) =>
+    o === "mine" ? "Mes analyses" : `Déposées par ${page.depositors.find((d) => d.id === o)?.name ?? "un praticien"}`;
 
   // Types proposés au filtre : ceux du modèle actif, plus ceux déjà présents dans les analyses (anciens
   // modèles) et ceux choisis : un filtre n'est jamais retiré à qui en a besoin.
@@ -210,7 +243,6 @@ export function HistoriquePage() {
   if (f.q.trim()) chips.push(["q", `Recherche : ${f.q.trim()}`, { q: "" }]);
   if (f.owner !== "all") chips.push(["owner", ownerLabel(f.owner), { owner: "all" }]);
   if (f.period !== "all") chips.push(["period", `Période : ${PERIOD[f.period]}`, { period: "all", from: "", to: "" }]);
-  if (f.status !== "all") chips.push(["status", `Statut : ${STATUS_FILTER[f.status]}`, { status: "all" }]);
   f.types.forEach((t) => chips.push([`type:${t}`, `Anomalie : ${DETECTION_TYPES[t]!.label}`, { types: f.types.filter((x) => x !== t) }]));
   if (f.tooth) chips.push(["tooth", `Dent ${f.tooth}`, { tooth: "" }]);
   if (f.report) chips.push(["report", REPORT_FILTER[f.report], { report: "" }]);
@@ -232,7 +264,12 @@ export function HistoriquePage() {
   const relaunch = async (r: HistoryItem) => {
     try {
       const next = await launchAnalysis(r.id);
-      setPageData((pg) => ({ ...pg, items: pg.items.map((x) => (x.id === r.id ? { ...x, processing: next.processing, status: displayStatus(next.processing, x.closed, x.reviewed) } : x)) }));
+      setPageData((pg) => ({
+        ...pg,
+        items: pg.items.map((x) =>
+          x.id === r.id ? { ...x, processing: next.processing, status: displayStatus(next.processing, x.closed, x.reviewed) } : x,
+        ),
+      }));
       toast(`Analyse ${r.ref} remise en file d’attente.`);
     } catch (cause) {
       toast(toAppError(cause).message);
@@ -306,7 +343,11 @@ export function HistoriquePage() {
       <div className="card state-box">
         <Icon name="search" className="ill" />
         <h3>Aucune analyse ne correspond à ces critères.</h3>
-        <p>{f.owner === "mine" ? "Vous n’avez pas encore déposé d’analyse correspondante : affichez celles de tout le cabinet." : "Vérifiez la référence saisie ou élargissez la période."}</p>
+        <p>
+          {f.owner === "mine"
+            ? "Vous n’avez pas encore déposé d’analyse correspondante : affichez celles de tout le cabinet."
+            : "Vérifiez la référence saisie ou élargissez la période."}
+        </p>
         <Button variant="secondary" onClick={() => setF(EMPTY_HISTORY_FILTERS)}>
           Effacer les filtres
         </Button>
@@ -357,7 +398,10 @@ export function HistoriquePage() {
                   </td>
                   <td data-label="Anomalies retenues">
                     <span className="dets">
-                      <span className="n mono" title={notReady ? undefined : `${r.detectionCount} détection${r.detectionCount > 1 ? "s" : ""} du modèle`}>
+                      <span
+                        className="n mono"
+                        title={notReady ? undefined : `${r.detectionCount} détection${r.detectionCount > 1 ? "s" : ""} du modèle`}
+                      >
                         {notReady ? "—" : r.retainedCount}
                       </span>
                       <span className="sw">
@@ -394,8 +438,21 @@ export function HistoriquePage() {
                           title="Le compte rendu n’est disponible qu’une fois l’analyse clôturée."
                         />
                       )}
-                      <IconAction icon="history" label={`Historique de l’analyse n° ${n}`} title="Historique de l’analyse" onClick={() => setTimeline(r)} />
-                      {canDeleteRow(r) ? <IconAction icon="trash" danger label={`Supprimer l’analyse ${r.ref}`} title="Supprimer" onClick={() => setPendingDelete(r)} /> : null}
+                      <IconAction
+                        icon="history"
+                        label={`Historique de l’analyse n° ${n}`}
+                        title="Historique de l’analyse"
+                        onClick={() => setTimeline(r)}
+                      />
+                      {canDeleteRow(r) ? (
+                        <IconAction
+                          icon="trash"
+                          danger
+                          label={`Supprimer l’analyse ${r.ref}`}
+                          title="Supprimer"
+                          onClick={() => setPendingDelete(r)}
+                        />
+                      ) : null}
                     </div>
                   </td>
                 </tr>
@@ -419,21 +476,24 @@ export function HistoriquePage() {
       className="v-historique"
       overlay={
         <>
-        <AnalysisTimeline analysis={timeline} onClose={() => setTimeline(null)} />
-        <Modal open={Boolean(pendingDelete)} onClose={() => setPendingDelete(null)} labelledBy="del-title">
-          <h2 id="del-title">
-            Supprimer l’analyse <span className="mono">{pendingDelete?.ref ?? ""}</span> ?
-          </h2>
-          <p>Cette action est définitive : l’image anonymisée, ses détections et son compte rendu sont effacés du serveur. L’opération est inscrite au journal d’audit.</p>
-          <div className="modal-actions">
-            <Button variant="secondary" onClick={() => setPendingDelete(null)}>
-              Annuler
-            </Button>
-            <Button variant="danger" onClick={confirmDelete}>
-              Supprimer définitivement
-            </Button>
-          </div>
-        </Modal>
+          <AnalysisTimeline analysis={timeline} onClose={() => setTimeline(null)} />
+          <Modal open={Boolean(pendingDelete)} onClose={() => setPendingDelete(null)} labelledBy="del-title">
+            <h2 id="del-title">
+              Supprimer l’analyse <span className="mono">{pendingDelete?.ref ?? ""}</span> ?
+            </h2>
+            <p>
+              Cette action est définitive : l’image anonymisée, ses détections et son compte rendu sont effacés du serveur. L’opération est inscrite
+              au journal d’audit.
+            </p>
+            <div className="modal-actions">
+              <Button variant="secondary" onClick={() => setPendingDelete(null)}>
+                Annuler
+              </Button>
+              <Button variant="danger" onClick={confirmDelete}>
+                Supprimer définitivement
+              </Button>
+            </div>
+          </Modal>
         </>
       }
     >
@@ -489,7 +549,14 @@ export function HistoriquePage() {
             <label className="label" htmlFor="vue-nom">
               Enregistrer la sélection sous le nom
             </label>
-            <input className="input" id="vue-nom" maxLength={80} placeholder="Par exemple : mes caries à relire" value={viewName} onChange={(e) => setViewName(e.target.value)} />
+            <input
+              className="input"
+              id="vue-nom"
+              maxLength={80}
+              placeholder="Par exemple : mes caries à relire"
+              value={viewName}
+              onChange={(e) => setViewName(e.target.value)}
+            />
           </div>
           <Button type="submit" variant="secondary" disabled={!viewName.trim() || savingView}>
             <Icon name="plus" />
@@ -514,7 +581,12 @@ export function HistoriquePage() {
         ) : null}
       </section>
 
-      <section className="card card-pad filters" aria-label="Recherche et filtres" data-ouvert={filtresOuverts ? "oui" : "non"} style={{ opacity: error || (!isLoading && rows.length === 0 && !hasFilters && !everHadRows) ? 0.5 : undefined }}>
+      <section
+        className="card card-pad filters"
+        aria-label="Recherche et filtres"
+        data-ouvert={filtresOuverts ? "oui" : "non"}
+        style={{ opacity: error || (!isLoading && rows.length === 0 && !hasFilters && !everHadRows) ? 0.5 : undefined }}
+      >
         <div className="filters-row">
           <div className="field search-wrap-col">
             <label className="label" htmlFor="q">
@@ -522,7 +594,15 @@ export function HistoriquePage() {
             </label>
             <div className="search-wrap">
               <Icon name="search" />
-              <input className="input" id="q" type="search" placeholder="Par exemple : PDX-2026-0042, 0042 ou lésion" autoComplete="off" value={f.q} onChange={(e) => set({ q: e.target.value })} />
+              <input
+                className="input"
+                id="q"
+                type="search"
+                placeholder="Par exemple : PDX-2026-0042, 0042 ou lésion"
+                autoComplete="off"
+                value={f.q}
+                onChange={(e) => set({ q: e.target.value })}
+              />
             </div>
           </div>
           <div className="field">
@@ -551,20 +631,6 @@ export function HistoriquePage() {
               <option value="7">7 jours</option>
               <option value="30">30 jours</option>
               <option value="custom">Personnalisée</option>
-            </select>
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="status">
-              Statut de revue
-            </label>
-            <select className="select" id="status" value={f.status} onChange={(e) => set({ status: e.target.value })}>
-              <option value="all">Tous les statuts</option>
-              <option value="queued">En file d’attente</option>
-              <option value="running">Analyse en cours</option>
-              <option value="pending">À relire</option>
-              <option value="inprogress">Relecture en cours</option>
-              <option value="closed">Clôturée</option>
-              <option value="failed">Échec</option>
             </select>
           </div>
           <div className="field">
@@ -610,38 +676,6 @@ export function HistoriquePage() {
             </div>
           ) : null}
         </div>
-        <div className="filters-row sort-row">
-          <div className="field">
-            <label className="label" htmlFor="sort">
-              Trier par
-            </label>
-            <select className="select" id="sort" value={sortValue(sortKeys[0])} onChange={(e) => setSort(sortKey(e.target.value), sortKeys[1])}>
-              {SORT_OPTIONS.map(([field, desc, label]) => (
-                <option key={`${field}:${desc}`} value={sortValue({ field, desc })}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label className="label" htmlFor="sort2">
-              Puis par
-            </label>
-            <select
-              className="select"
-              id="sort2"
-              value={sortValue(sortKeys[1])}
-              onChange={(e) => setSort(sortKeys[0], e.target.value ? sortKey(e.target.value) : null)}
-            >
-              <option value="">—</option>
-              {SORT_OPTIONS.filter(([field]) => field !== sortKeys[0]?.field).map(([field, desc, label]) => (
-                <option key={`${field}:${desc}`} value={sortValue({ field, desc })}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
         <div className="filters-row" hidden={f.period !== "custom"} style={{ gridTemplateColumns: "1fr 1fr" }}>
           <div className="field">
             <label className="label" htmlFor="from">
@@ -656,22 +690,61 @@ export function HistoriquePage() {
             <input className="input" id="to" type="date" value={f.to} onChange={(e) => set({ to: e.target.value })} />
           </div>
         </div>
-        <fieldset className="types">
-          <legend>Type d’anomalie</legend>
-          {typeFilterLabels.map((k) => (
-            <label key={k} className="check">
-              <input
-                type="checkbox"
-                value={k}
-                checked={f.types.includes(k)}
-                onChange={(e) => set({ types: e.target.checked ? [...f.types, k] : f.types.filter((t) => t !== k) })}
-              />
-              <span className={`det-swatch ${DETECTION_TYPES[k].cls}`} aria-hidden="true" />
-              {DETECTION_TYPES[k].label}
-            </label>
-          ))}
-        </fieldset>
-        <button type="button" className="btn btn-sm btn-secondary filters-toggle" aria-expanded={filtresOuverts} onClick={() => setFiltresOuverts((v) => !v)}>
+        <div className="filters-bottom">
+          <div className="sort-row">
+            <div className="field">
+              <label className="label" htmlFor="sort">
+                Trier par
+              </label>
+              <select className="select" id="sort" value={sortValue(sortKeys[0])} onChange={(e) => setSort(sortKey(e.target.value), sortKeys[1])}>
+                {SORT_OPTIONS.map(([field, desc, label]) => (
+                  <option key={`${field}:${desc}`} value={sortValue({ field, desc })}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="sort2">
+                Puis par
+              </label>
+              <select
+                className="select"
+                id="sort2"
+                value={sortValue(sortKeys[1])}
+                onChange={(e) => setSort(sortKeys[0], e.target.value ? sortKey(e.target.value) : null)}
+              >
+                <option value="">—</option>
+                {SORT_OPTIONS.filter(([field]) => field !== sortKeys[0]?.field).map(([field, desc, label]) => (
+                  <option key={`${field}:${desc}`} value={sortValue({ field, desc })}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <fieldset className="types">
+            <legend>Type d’anomalie</legend>
+            {typeFilterLabels.map((k) => (
+              <label key={k} className="check">
+                <input
+                  type="checkbox"
+                  value={k}
+                  checked={f.types.includes(k)}
+                  onChange={(e) => set({ types: e.target.checked ? [...f.types, k] : f.types.filter((t) => t !== k) })}
+                />
+                <span className={`det-swatch ${DETECTION_TYPES[k].cls}`} aria-hidden="true" />
+                {DETECTION_TYPES[k].label}
+              </label>
+            ))}
+          </fieldset>
+        </div>
+        <button
+          type="button"
+          className="btn btn-sm btn-secondary filters-toggle"
+          aria-expanded={filtresOuverts}
+          onClick={() => setFiltresOuverts((v) => !v)}
+        >
           <Icon name="filter" />
           {filtresOuverts ? "Masquer les filtres" : `Plus de filtres${chips.length ? ` (${chips.length} actif${chips.length > 1 ? "s" : ""})` : ""}`}
         </button>
@@ -692,26 +765,37 @@ export function HistoriquePage() {
         </div>
       </section>
 
-      <section aria-label="Liste des analyses" aria-busy={isLoading}>
-        {content}
-      </section>
+      <Tabs value={f.status} onValueChange={(status) => set({ status })} variant="pill" className="page-tabs hist-tabs">
+        <TabsList aria-label="Statut de revue">
+          {STATUS_TABS.map(([value, label]) => (
+            <TabsTrigger key={value} value={value}>
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value={f.status} className="hist-panel">
+          <section aria-label="Liste des analyses" aria-busy={isLoading}>
+            {content}
+          </section>
 
-      {showFoot ? (
-        <div className="foot">
-          <p className="muted" data-testid="pagination">
-            {first}–{first + rows.length - 1} sur {page.total} analyse{page.total > 1 ? "s" : ""}
-            {hasFilters ? ` trouvée${page.total > 1 ? "s" : ""}` : ""}
-          </p>
-          <div className="btn-row" role="group" aria-label="Pagination">
-            <Button size="sm" variant="secondary" disabled={cursors.length === 1} onClick={() => setCursors((c) => c.slice(0, -1))}>
-              <Icon name="chevronleft" /> Précédentes
-            </Button>
-            <Button size="sm" variant="secondary" disabled={!page.next} onClick={() => setCursors((c) => [...c, page.next!])}>
-              Suivantes <Icon name="chevron" />
-            </Button>
-          </div>
-        </div>
-      ) : null}
+          {showFoot ? (
+            <div className="foot">
+              <p className="muted" data-testid="pagination">
+                {first}–{first + rows.length - 1} sur {page.total} analyse{page.total > 1 ? "s" : ""}
+                {hasFilters ? ` trouvée${page.total > 1 ? "s" : ""}` : ""}
+              </p>
+              <div className="btn-row" role="group" aria-label="Pagination">
+                <Button size="sm" variant="secondary" disabled={cursors.length === 1} onClick={() => setCursors((c) => c.slice(0, -1))}>
+                  <Icon name="chevronleft" /> Précédentes
+                </Button>
+                <Button size="sm" variant="secondary" disabled={!page.next} onClick={() => setCursors((c) => [...c, page.next!])}>
+                  Suivantes <Icon name="chevron" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </TabsContent>
+      </Tabs>
     </AppShell>
   );
 }

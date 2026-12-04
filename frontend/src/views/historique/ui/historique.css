@@ -29,15 +29,44 @@
   .toast { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: 120; background: var(--color-ink); color: #fff; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); font-size: var(--text-sm); max-width: calc(100vw - 2 * var(--space-4)); }
   .ro { display: inline-flex; align-items: center; gap: 6px; }
   .ro svg { width: 14px; height: 14px; }
-  @media (max-width: 860px) { .filters-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .search-wrap-col { grid-column: 1 / -1; } }
+  /* Vues enregistrées : une seule ligne (choisir, enregistrer, copier le lien), les vues en pastilles dessous. */
+  .views-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); }
+  .views-bar > .field { flex: 1 1 220px; max-width: 320px; }
+  .views-save { display: flex; align-items: flex-end; gap: var(--space-2); flex: 2 1 380px; }
+  .views-save .field { flex: 1; min-width: 0; }
+  .views-bar > .btn-ghost { margin-left: auto; }
+  .views-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); width: 100%; }
+  .views-list li { display: inline-flex; align-items: center; gap: 2px; padding: 2px 2px 2px var(--space-3); border: 1px solid var(--color-border); border-radius: 999px; font-size: var(--text-sm); }
+  .views-list .link-btn { border: 0; background: transparent; padding: 0; font: inherit; color: var(--color-primary); cursor: pointer; }
+
+  /* Filtres en ligne : la recherche, puis autant de listes que la largeur le permet ;
+     tri et types d'anomalie partagent la ligne suivante. */
+  .filters-row { grid-template-columns: minmax(260px, 2fr) repeat(auto-fit, minmax(160px, 1fr)); }
+  .filters-bottom { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-6); }
+  .sort-row { display: grid; grid-template-columns: repeat(2, minmax(200px, 280px)); gap: var(--space-4); }
+  .filters-bottom .types { flex: 1 1 320px; column-gap: var(--space-4); }
+  .filters-bottom .types legend { float: none; line-height: 1.4; margin: 0 0 var(--space-2); }
+
+  /* Onglets du statut de revue, juste au-dessus de la liste */
+  .hist-tabs { min-width: 0; }
+  .hist-tabs [role="tabpanel"] { margin-top: var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  /* Liste plus dense : cellules resserrées, la colonne d'actions toujours visible */
+  .hist-panel .table th, .hist-panel .table td { padding-inline: var(--space-3); }
+  .hist-panel .table td.td-actions { position: sticky; right: 0; background: var(--color-surface); }
+  .foot .btn-row { display: flex; align-items: center; gap: var(--space-2); }
+  @media (max-width: 860px) { .filters-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); } .search-wrap-col { grid-column: 1 / -1; } .sort-row { grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; } }
   /* Le bouton de repli n'existe que sur petit écran. */
   .filters-toggle { display: none; }
   @media (max-width: 640px) {
-    .filters-row { grid-template-columns: minmax(0,1fr); }
+    .filters-row, .sort-row { grid-template-columns: minmax(0,1fr); }
+    .views-save { flex-wrap: wrap; }
+    .views-save .field { flex: 1 1 100%; }
+    .hist-panel .table td.td-actions { position: static; }
+    .views-bar > .field { max-width: none; }
     /* Filtres repliés : la recherche et les puces des filtres actifs restent visibles. */
     .filters-toggle { display: inline-flex; justify-self: start; }
     .filters[data-ouvert="non"] .filters-row > .field:not(.search-wrap-col),
-    .filters[data-ouvert="non"] .sort-row,
+    .filters[data-ouvert="non"] .filters-bottom,
     .filters[data-ouvert="non"] .types { display: none; }
     .types legend { float: none; display: block; line-height: 1.4; margin-bottom: var(--space-1); width: 100%; }
     .toast { right: var(--space-4); bottom: var(--space-4); }
@@ -57,12 +86,4 @@
 .timeline .tl-when { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
 .timeline .tl-detail { margin: 2px 0 0; font-size: var(--text-sm); }
 .timeline .tl-who { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-muted); }
-.timeline .tl-cancelled b { text-decoration: line-through;   /* Sprint 12 : vues enregistrées, tri sur deux colonnes. */
-  .views-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); margin-bottom: var(--space-4); }
-  .views-bar > .field { min-width: 220px; }
-  .views-save { display: flex; align-items: flex-end; gap: var(--space-2); flex-wrap: wrap; }
-  .views-save .field { min-width: 260px; }
-  .views-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); width: 100%; }
-  .views-list li { display: inline-flex; align-items: center; gap: 2px; padding: 2px 2px 2px var(--space-3); border: 1px solid var(--color-border); border-radius: 999px; font-size: var(--text-sm); }
-  .sort-row { grid-template-columns: repeat(2, minmax(0, 320px)); }
-}
+.timeline .tl-cancelled b { text-decoration: line-through; }

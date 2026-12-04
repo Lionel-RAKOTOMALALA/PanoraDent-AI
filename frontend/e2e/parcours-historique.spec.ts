@@ -52,9 +52,9 @@ test("historique : recherche, fiche, filtres, pagination et export CSV", async (
   await fiche.getByRole("button", { name: "Fermer" }).click();
 
   // Filtre par état : l'analyse vient d'être traitée, elle est « à relire ».
-  await page.locator("#status").selectOption("pending");
+  await page.getByRole("tab", { name: "À relire" }).click();
   await expect(lignes).toHaveCount(1);
-  await page.locator("#status").selectOption("closed");
+  await page.getByRole("tab", { name: "Clôturées" }).click();
   await expect(page.getByText("Aucune analyse ne correspond à ces critères.")).toBeVisible();
   await page.getByRole("button", { name: "Effacer les filtres" }).first().click();
   await page.locator("#owner").selectOption("all");
