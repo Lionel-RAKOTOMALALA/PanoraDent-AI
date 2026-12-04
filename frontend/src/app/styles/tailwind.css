@@ -210,3 +210,6 @@
 :where(.sidebar) :where(button) { background: transparent; border: 0; padding: 0; font: inherit; color: inherit; }
 /* Voiles des fenêtres, du tiroir et du menu sur téléphone (boutons plein écran). */
 :where(button.fixed.inset-0) { border: 0; padding: 0; margin: 0; }
+/* Rangées des menus déroulants (boutons) */
+:where(button[data-menu-item]) { border: 0; background: transparent; font: inherit; color: inherit; }
+:where(hr) { border: 0; }

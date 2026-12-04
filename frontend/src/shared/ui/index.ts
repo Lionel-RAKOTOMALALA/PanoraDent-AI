@@ -97,5 +97,13 @@ export type { AnimatedSidebarMenuButtonProps, AnimatedSidebarProps, AnimatedSide
 export { CenterMorphModal, CenterMorphModalClose, CenterMorphModalContent, CenterMorphModalTrigger } from "./motion/center-morph-modal";
 export type { CenterMorphModalContentProps, CenterMorphModalProps } from "./motion/center-morph-modal";
 export { Drawer } from "./motion/drawer";
+export {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./motion/dropdown-menu";
 export type { DrawerProps } from "./motion/drawer";
 export { BEUI_MESSAGES_FR } from "./motion/messages-fr";
