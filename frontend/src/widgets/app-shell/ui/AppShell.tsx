@@ -1,32 +1,98 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { fetchModelVersions } from "@/entities/model-version";
 import { SessionStatus, displayName, roleLabel, updateMyPreferences, useCurrentUser } from "@/entities/session";
 import type { PermissionCode } from "@/entities/session";
 import { cx, switchThemeWithWipe, useAppTheme } from "@/shared/lib";
-import { Avatar, Button, Card, Icon, Loader, Logo, UserPhoto } from "@/shared/ui";
+import {
+  AnimatedSidebar,
+  AnimatedSidebarContent,
+  AnimatedSidebarFooter,
+  AnimatedSidebarGroup,
+  AnimatedSidebarGroupLabel,
+  AnimatedSidebarHeader,
+  AnimatedSidebarMenu,
+  AnimatedSidebarMenuButton,
+  AnimatedSidebarMenuItem,
+  AnimatedSidebarProvider,
+  AnimatedSidebarRail,
+  AnimatedSidebarTrigger,
+  Avatar,
+  Button,
+  Card,
+  Icon,
+  Loader,
+  Logo,
+  UserPhoto,
+  useAnimatedSidebar,
+} from "@/shared/ui";
 
-import { isNavGroup, visibleNavigation } from "../model/navigation";
+import { type NavLinkItem, isNavGroup, visibleNavigation } from "../model/navigation";
 import { CommandMenu } from "./CommandMenu";
 import { NotificationBell } from "./NotificationBell";
 import { ServiceAlerts } from "./ServiceAlerts";
 
-interface SidebarProps {
-  page?: string;
-  open: boolean;
-  rail?: boolean;
-  onNavigate: () => void;
+/** Préférence « barre latérale dépliée » du poste, gardée d'une page à l'autre. */
+const SIDEBAR_PREF = "panoradent:barre-laterale";
+
+function readSidebarPref(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_PREF) !== "repliee";
+  } catch {
+    return true;
+  }
 }
 
-function Sidebar({ page, open, rail, onNavigate }: SidebarProps) {
+function writeSidebarPref(open: boolean) {
+  try {
+    window.localStorage.setItem(SIDEBAR_PREF, open ? "depliee" : "repliee");
+  } catch {
+    /* stockage indisponible : la préférence vaut pour la page */
+  }
+}
+
+/** Largeurs de la barre latérale beUI, reprises des jetons du projet. */
+const SIDEBAR_STYLE = {
+  "--sidebar-width": "var(--sidebar-w)",
+  "--sidebar-width-icon": "var(--sidebar-w-icon)",
+} as CSSProperties;
+
+interface NavSection {
+  label: string | null;
+  items: NavLinkItem[];
+}
+
+/** Entrées visibles, rangées par groupe (le premier groupe n'a pas de titre). */
+function navSections(entries: ReturnType<typeof visibleNavigation>): NavSection[] {
+  const sections: NavSection[] = [{ label: null, items: [] }];
+  for (const entry of entries) {
+    if (isNavGroup(entry)) sections.push({ label: entry.group, items: [] });
+    else sections[sections.length - 1].items.push(entry);
+  }
+  return sections.filter((section) => section.items.length > 0);
+}
+
+interface SidebarProps {
+  page?: string;
+}
+
+/**
+ * Barre latérale (beUI Animated Sidebar) aux couleurs de la marque : repliable
+ * en rail d'icônes (Ctrl B, bouton de la barre du haut, ou clic sur son bord),
+ * surlignage qui glisse d'une entrée à l'autre au survol, panneau modal sur
+ * téléphone.
+ */
+function Sidebar({ page }: SidebarProps) {
   const { user, can, canAny, logout } = useCurrentUser();
+  const { open, isMobile } = useAnimatedSidebar();
   const router = useRouter();
   const [modelVersion, setModelVersion] = useState<string | null>(null);
   const name = displayName(user);
+  const collapsed = !open && !isMobile;
 
   useEffect(() => {
     if (!can("model:read")) return undefined;
@@ -48,56 +114,73 @@ function Sidebar({ page, open, rail, onNavigate }: SidebarProps) {
   };
 
   return (
-    <aside className={rail ? "sidebar rail" : "sidebar"} id="sidebar" data-open={open ? "true" : "false"}>
-      <div className="brand">
-        <Logo href="/" variant={rail ? "icon" : "dark"} />
-      </div>
-      <nav aria-label="Navigation principale" style={{ display: "grid", gap: 2 }} onClick={onNavigate}>
-        {visibleNavigation(can, canAny).map((item) =>
-          isNavGroup(item) ? (
-            <div key={item.group} className="nav-label">
-              {item.group}
-            </div>
-          ) : (
-            // aria-label et title : en mode réduit (poste de lecture), le libellé est masqué.
-            <Link key={item.href} className="nav-link" href={item.href} aria-current={page === item.page ? "page" : undefined} aria-label={item.label} title={item.label}>
-              <span className="nav-ic">
-                <Icon name={item.icon} />
-              </span>
-              <span>{item.label}</span>
-            </Link>
-          ),
-        )}
-      </nav>
-      <div className="sidebar-foot">
-        <div className="user-chip">
+    <AnimatedSidebar
+      id="sidebar"
+      ariaLabel="Barre latérale"
+      collapsible="icon"
+      className="sidebar"
+      panelClassName="sidebar-panel"
+    >
+      <AnimatedSidebarHeader className="brand">
+        <Logo href="/" variant={collapsed ? "icon" : "dark"} />
+      </AnimatedSidebarHeader>
+      <AnimatedSidebarContent className="scrollbar-hide">
+        <nav aria-label="Navigation principale">
+          {navSections(visibleNavigation(can, canAny)).map((section) => (
+            <AnimatedSidebarGroup key={section.label ?? "principal"}>
+              {section.label ? <AnimatedSidebarGroupLabel className="sb-label">{section.label}</AnimatedSidebarGroupLabel> : null}
+              <AnimatedSidebarMenu>
+                {section.items.map((item) => (
+                  <AnimatedSidebarMenuItem key={item.href}>
+                    <AnimatedSidebarMenuButton href={item.href} isActive={page === item.page} icon={<Icon name={item.icon} />} className="nav-link">
+                      {item.label}
+                    </AnimatedSidebarMenuButton>
+                  </AnimatedSidebarMenuItem>
+                ))}
+              </AnimatedSidebarMenu>
+            </AnimatedSidebarGroup>
+          ))}
+        </nav>
+      </AnimatedSidebarContent>
+      <AnimatedSidebarFooter className="sb-foot">
+        <div className="user-chip" title={collapsed ? name : undefined}>
           <Avatar src={user?.photoUrl} name={name} />
-          <span style={{ minWidth: 0 }}>
-            <span style={{ display: "block", fontWeight: 600, fontSize: "var(--text-sm)", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
-            <span className="muted" style={{ fontSize: "var(--text-xs)" }}>
-              {roleLabel(user?.role)}
-            </span>
+          <span className="user-chip-text">
+            <span className="user-chip-name">{name}</span>
+            <span className="muted">{roleLabel(user?.role)}</span>
           </span>
         </div>
-        <Link className="nav-link" href="/profil" aria-current={page === "profil" ? "page" : undefined} aria-label="Profil" title="Profil">
-          <span className="nav-ic">
-            <Icon name="user" />
-          </span>
-          <span>Profil</span>
-        </Link>
-        <button type="button" className="nav-link" onClick={signOut} aria-label="Se déconnecter" title="Se déconnecter" style={{ background: "none", border: 0, width: "100%", cursor: "pointer", textAlign: "left" }}>
-          <span className="nav-ic">
-            <Icon name="logout" />
-          </span>
-          <span>Se déconnecter</span>
-        </button>
+        <AnimatedSidebarMenu>
+          <AnimatedSidebarMenuItem>
+            <AnimatedSidebarMenuButton href="/profil" isActive={page === "profil"} icon={<Icon name="user" />} className="nav-link">
+              Profil
+            </AnimatedSidebarMenuButton>
+          </AnimatedSidebarMenuItem>
+          <AnimatedSidebarMenuItem>
+            <AnimatedSidebarMenuButton onSelect={signOut} icon={<Icon name="logout" />} className="nav-link">
+              Se déconnecter
+            </AnimatedSidebarMenuButton>
+          </AnimatedSidebarMenuItem>
+        </AnimatedSidebarMenu>
         {modelVersion ? (
-          <p className="muted" style={{ fontSize: "var(--text-xs)", padding: "var(--space-2) var(--space-3) 0" }}>
+          <p className="sb-model muted">
             Modèle <span className="mono">{modelVersion}</span>
           </p>
         ) : null}
-      </div>
-    </aside>
+      </AnimatedSidebarFooter>
+      <AnimatedSidebarRail />
+    </AnimatedSidebar>
+  );
+}
+
+/** Bouton de la barre du haut : replie ou déplie la barre latérale ; ouvre le menu sur téléphone. */
+function SidebarToggle() {
+  const { open, openMobile, isMobile } = useAnimatedSidebar();
+  const label = isMobile ? (openMobile ? "Fermer le menu" : "Ouvrir le menu") : open ? "Réduire la barre latérale" : "Déployer la barre latérale";
+  return (
+    <AnimatedSidebarTrigger className="btn btn-ghost btn-sm menu-btn" aria-label={label} title={isMobile ? label : `${label} (Ctrl B)`}>
+      <Icon name="menu" />
+    </AnimatedSidebarTrigger>
   );
 }
 
@@ -106,10 +189,9 @@ interface TopbarProps {
   crumbs?: ReactNode;
   headerContent?: ReactNode;
   headerActions?: ReactNode;
-  onMenu: () => void;
 }
 
-function Topbar({ title, crumbs, headerContent, headerActions, onMenu }: TopbarProps) {
+function Topbar({ title, crumbs, headerContent, headerActions }: TopbarProps) {
   const { user, setUser } = useCurrentUser();
   // Préférence du compte, lue avec `/moi` au chargement de l'application.
   const { theme, toggle } = useAppTheme(user?.preferences?.theme);
@@ -129,9 +211,7 @@ function Topbar({ title, crumbs, headerContent, headerActions, onMenu }: TopbarP
   const name = displayName(user);
   return (
     <header className="topbar">
-      <button type="button" className="btn btn-ghost btn-sm menu-btn" aria-label="Ouvrir le menu" onClick={onMenu}>
-        <Icon name="menu" />
-      </button>
+      <SidebarToggle />
       {headerContent ?? (
         <div>
           <p className="crumbs">{crumbs}</p>
@@ -210,7 +290,8 @@ export interface AppShellProps {
  *   page — le backend refuse de toute façon, la garde ne sert qu'à l'ergonomie.
  *
  * `className` : classe racine de la vue (`v-<nom>`), qui confine ses styles.
- * `rail` : barre latérale réduite aux icônes (écran de lecture).
+ * `rail` : barre latérale repliée en rail d'icônes à l'ouverture (écran de
+ *   lecture) ; ailleurs, elle suit la préférence du poste.
  * `bare` : le contenu remplit `.main` sans le gabarit `.page`.
  * `headerContent` / `headerActions` : en-tête personnalisé de la barre du haut.
  * `overlay` : modales de la vue, rendues hors de la zone principale.
@@ -218,7 +299,15 @@ export interface AppShellProps {
 export function AppShell({ page, title, crumbs = "Application", docTitle, permission, anyOf, className, overlay, rail, bare, headerContent, headerActions, children }: AppShellProps) {
   const { status, endReason, canAny, user } = useCurrentUser();
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
+  // Écran de lecture : repliée d'office ; ailleurs, la préférence du poste.
+  const [sidebarOpen, setSidebarOpen] = useState(() => (rail ? false : readSidebarPref()));
+  const changeSidebar = useCallback(
+    (next: boolean) => {
+      setSidebarOpen(next);
+      if (!rail) writeSidebarPref(next);
+    },
+    [rail],
+  );
   const mustChangePassword = status === SessionStatus.AUTHENTICATED && Boolean(user?.mustChangePassword);
 
   useEffect(() => {
@@ -255,15 +344,14 @@ export function AppShell({ page, title, crumbs = "Application", docTitle, permis
   return (
     <div className={cx("app-root", className)}>
       {head}
-      <div className="app">
-        <Sidebar page={page} open={menuOpen} rail={rail} onNavigate={() => setMenuOpen(false)} />
+      <AnimatedSidebarProvider className="app" open={sidebarOpen} onOpenChange={changeSidebar} style={SIDEBAR_STYLE}>
+        <Sidebar page={page} />
         <div className="main">
           <Topbar
             title={title}
             crumbs={crumbs}
             headerContent={allowed ? headerContent : undefined}
             headerActions={allowed ? headerActions : undefined}
-            onMenu={() => setMenuOpen((v) => !v)}
           />
           <ServiceAlerts />
           {allowed && bare ? children : <main className="page">{allowed ? children : <Forbidden />}</main>}
@@ -272,7 +360,7 @@ export function AppShell({ page, title, crumbs = "Application", docTitle, permis
             <span>Prototype d’aide à la décision — non certifié. Le praticien garde la décision.</span>
           </footer>
         </div>
-      </div>
+      </AnimatedSidebarProvider>
       {allowed ? overlay : null}
     </div>
   );

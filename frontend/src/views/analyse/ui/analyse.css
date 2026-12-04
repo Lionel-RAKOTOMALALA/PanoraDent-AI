@@ -3,13 +3,8 @@
 @keyframes blink { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 
 .v-analyse {
-  /* Barre latérale réduite en rail sur l'écran de lecture */
-  .sidebar.rail { width: 72px; padding-inline: var(--space-2); }
-  .sidebar.rail .nav-link { justify-content: center; padding: 0; }
-  .sidebar.rail .nav-link > span:not(.nav-ic), .sidebar.rail .nav-label, .sidebar.rail .user-chip > span:last-child,
-  .sidebar.rail .sidebar-foot p, .sidebar.rail .logo span { display: none; }
-  .sidebar.rail .user-chip { justify-content: center; padding-inline: 0; }
-  .sidebar.rail .brand { padding-inline: 0; display: flex; justify-content: center; }
+  /* Barre latérale : repliée en rail d'icônes par défaut sur l'écran de lecture
+     (AppShell `rail`), dépliable par Ctrl B ou le bouton de la barre du haut. */
 
   .topbar { flex-wrap: wrap; padding-block: var(--space-2); }
   .head-meta { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-top: 2px; }
@@ -309,7 +304,7 @@
   .vskel { background: linear-gradient(90deg, var(--color-viewer-panel), var(--color-viewer-raised), var(--color-viewer-panel)); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; border-radius: var(--radius-sm); }
 
   /* Grand écran : espace de lecture verrouillé à la fenêtre (comme une application) */
-  @media (min-width: 1181px) and (min-height: 900px) { .app { min-height: 0; } .main, .sidebar { height: 100vh; } .ws { overflow: hidden; } }
+  @media (min-width: 1181px) and (min-height: 900px) { .app { min-height: 0; } .main { height: 100vh; } .ws { overflow: hidden; } }
   /* Fenêtre plus basse : la page défile normalement, le panneau reste épinglé à droite */
   @media (min-width: 1181px) and (max-height: 899px) {
     .ws { overflow: visible; }

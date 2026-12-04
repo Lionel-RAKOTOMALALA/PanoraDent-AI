@@ -12,7 +12,7 @@
 }
 :root[data-theme="dark"] a { color: #67E8F9; }
 :root[data-theme="dark"] .btn-primary { color: #fff; }
-:root[data-theme="dark"] .sidebar { background: #0F2A43; }
+:root[data-theme="dark"] { --sidebar-bg: #0F2A43; }
 :root[data-theme="dark"] .alert-success, :root[data-theme="dark"] .alert-warning,
 :root[data-theme="dark"] .alert-danger, :root[data-theme="dark"] .alert-info { color: var(--color-ink); border-color: var(--color-border); }
 :root[data-theme="dark"] .badge-success { color: #4ADE80; border-color: rgba(74,222,128,.35); }
