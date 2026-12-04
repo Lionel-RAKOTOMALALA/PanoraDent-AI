@@ -2,6 +2,7 @@
 
 import { useIsPresent } from "motion/react";
 import { type CSSProperties, type ReactNode, type RefObject, forwardRef, useCallback, useState } from "react";
+import { inertAttr } from "@/shared/lib/presence-gate";
 import { type TooltipSide, useTooltipPosition } from "./use-position";
 
 type PositionProps = Parameters<typeof useTooltipPosition>[0];
@@ -24,7 +25,7 @@ export function TooltipPositioner({
   return (
     <span
       ref={position.floatingRef as RefObject<HTMLSpanElement>}
-      inert={!present}
+      inert={inertAttr(!present)}
       aria-hidden={!present || undefined}
       className="pointer-events-none fixed left-0 top-0 z-[9999] w-max"
       style={{ visibility: "hidden", maxWidth: "calc(100vw - 16px)" }}

@@ -20,7 +20,7 @@ import { useOnOpen } from "@/shared/lib/hooks/use-on-open";
 import { useRowCursor } from "@/shared/lib/hooks/use-row-cursor";
 import { useMessages } from "@/shared/lib/i18n";
 import { useTouchCapable } from "@/shared/lib/hooks/use-touch-capable";
-import { PresenceGate } from "@/shared/lib/presence-gate";
+import { inertAttr, PresenceGate } from "@/shared/lib/presence-gate";
 import { useScrollLock } from "@/shared/lib/scroll-lock";
 import { cn } from "@/shared/lib/index";
 import { searchCommands } from "@/shared/lib/command-search";
@@ -408,7 +408,7 @@ export function CommandPalette({
             // The layer itself never takes pointer events, so it carries
             // `inert` alone rather than the gate's pointer-events value.
             <div
-              inert={!isPresent}
+              inert={inertAttr(!isPresent)}
               className="pointer-events-none fixed inset-x-4 bottom-4 top-[18vh] z-[100] flex items-start justify-center"
             >
               <motion.div

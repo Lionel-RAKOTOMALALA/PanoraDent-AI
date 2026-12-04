@@ -22,9 +22,18 @@ export interface PresenceGateRenderProps {
    * `pointer-events-none` is not overwritten.
    */
   gate: {
-    inert: boolean;
+    inert: boolean | undefined;
     style: { pointerEvents: "auto" | "none" };
   };
+}
+
+/**
+ * Valeur de l'attribut `inert` lisible par React 18 : il ne connaît pas `inert`
+ * et n'écrit pas un booléen `true` dans le DOM ; la chaîne vide, si (React 19
+ * accepte le booléen). `undefined` retire l'attribut.
+ */
+export function inertAttr(on: boolean): boolean | undefined {
+  return (on ? "" : undefined) as unknown as boolean | undefined;
 }
 
 export interface PresenceGateProps {
@@ -45,7 +54,7 @@ export function PresenceGate({ children }: PresenceGateProps) {
   return children({
     isPresent,
     gate: {
-      inert: !isPresent,
+      inert: inertAttr(!isPresent),
       style: { pointerEvents: isPresent ? "auto" : "none" },
     },
   });
