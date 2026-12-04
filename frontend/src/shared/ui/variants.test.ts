@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buttonVariants } from "./button";
 import { alertVariants, badgeVariants } from "./feedback";
 
-const classes = (s) => s.split(/\s+/).filter(Boolean).sort();
+const classes = (s: string) => s.split(/\s+/).filter(Boolean).sort();
 
 describe("variantes shadcn : mêmes classes que le design system d'avant", () => {
   it("bouton : variante, taille, effet lumière (et « discret » sur le secondaire)", () => {

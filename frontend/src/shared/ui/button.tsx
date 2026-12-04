@@ -1,7 +1,7 @@
 import { Slot } from "@radix-ui/react-slot";
-import { cva } from "class-variance-authority";
+import { type VariantProps, cva } from "class-variance-authority";
 import Link from "next/link";
-import { forwardRef } from "react";
+import { type ComponentPropsWithoutRef, type Ref, forwardRef } from "react";
 
 import { cn } from "../lib/cn";
 
@@ -26,8 +26,22 @@ export const buttonVariants = cva("btn", {
   defaultVariants: { variant: "primary", size: "default", lumiere: false },
 });
 
+type ButtonVariantProps = VariantProps<typeof buttonVariants>;
+
+/** Variante visuelle du bouton. */
+export type ButtonVariant = NonNullable<ButtonVariantProps["variant"]>;
+
+export interface ButtonProps extends ComponentPropsWithoutRef<"button">, Omit<ButtonVariantProps, "lumiere"> {
+  /** Rend un lien Next (navigation interne) avec l'apparence d'un bouton. */
+  href?: string;
+  /** Applique l'apparence à l'élément enfant (Radix `Slot`). */
+  asChild?: boolean;
+  /** `false` pour couper l'effet lumière sur un principal/secondaire. */
+  lumiere?: boolean;
+}
+
 /** Variantes qui reçoivent l'effet « lumière » (pilule, libellé révélé). */
-const LUMIERE_VARIANTS = new Set(["primary", "secondary"]);
+const LUMIERE_VARIANTS = new Set<ButtonVariantProps["variant"]>(["primary", "secondary"]);
 
 /**
  * Bouton du design system (structure shadcn/ui).
@@ -42,7 +56,7 @@ const LUMIERE_VARIANTS = new Set(["primary", "secondary"]);
  * L'effet lumière double le libellé : la copie « allumée » est masquée aux
  * technologies d'assistance, le libellé de base reste le nom accessible.
  */
-export const Button = forwardRef(function Button(
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = "primary", size, href, asChild = false, lumiere = true, className, children, type = "button", ...rest },
   ref,
 ) {
@@ -68,7 +82,8 @@ export const Button = forwardRef(function Button(
   }
   if (href) {
     return (
-      <Link ref={ref} href={href} className={classes} {...rest}>
+      // Avec `href`, la référence désigne en fait le lien `<a>` rendu par Next.
+      <Link ref={ref as Ref<HTMLAnchorElement>} href={href} className={classes} {...(rest as ComponentPropsWithoutRef<"a">)}>
         {content}
       </Link>
     );

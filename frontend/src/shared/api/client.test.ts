@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { httpClient, setSessionExpiredHandler } from "./client";
@@ -8,10 +8,13 @@ import { httpClient, setSessionExpiredHandler } from "./client";
  * tout le reste — intercepteurs, rejeu, partage du rafraîchissement — tourne
  * pour de vrai.
  */
-function reply(config, status, data = {}) {
-  const response = { status, data, headers: {}, config, statusText: String(status) };
+/** Erreur HTTP simulée : la forme minimale que lit l'intercepteur. */
+type FakeHttpError = Error & { response?: AxiosResponse; config?: InternalAxiosRequestConfig };
+
+function reply(config: InternalAxiosRequestConfig, status: number, data: unknown = {}): Promise<AxiosResponse> {
+  const response: AxiosResponse = { status, data, headers: {}, config, statusText: String(status) };
   if (status >= 400) {
-    const error = new Error(`HTTP ${status}`);
+    const error: FakeHttpError = new Error(`HTTP ${status}`);
     error.response = response;
     error.config = config;
     return Promise.reject(error);
@@ -20,17 +23,17 @@ function reply(config, status, data = {}) {
 }
 
 describe("client HTTP unique", () => {
-  let calls;
-  let sessionValid;
-  let refreshOk;
+  let calls: string[];
+  let sessionValid: boolean;
+  let refreshOk: boolean;
   const original = { client: httpClient.defaults.adapter, bare: axios.defaults.adapter };
 
   beforeEach(() => {
     calls = [];
     sessionValid = false;
     refreshOk = true;
-    const adapter = async (config) => {
-      const path = config.url.replace(/^.*\/api\/v1/, "");
+    const adapter: AxiosAdapter = async (config) => {
+      const path = config.url!.replace(/^.*\/api\/v1/, "");
       calls.push(path);
       if (path === "/auth/rafraichir") {
         await new Promise((r) => setTimeout(r, 5));

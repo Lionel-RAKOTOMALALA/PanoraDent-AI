@@ -9,9 +9,30 @@ export const ErrorCode = {
   CONFLICT: "conflict",
   SERVER: "server",
   UNKNOWN: "unknown",
-};
+} as const;
 
-const DEFAULT_MESSAGES = {
+/** Une des catégories de `ErrorCode` (`"network"`, `"timeout"`…). */
+export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+/** Options du constructeur d'`AppError`. */
+export interface AppErrorOptions {
+  cause?: unknown;
+  serverCode?: string | null;
+  status?: number | null;
+  details?: unknown;
+}
+
+/**
+ * Corps d'erreur du backend : `{ "code": "…", "message": "…", "details"?: … }`.
+ * Tous les champs sont optionnels : un proxy peut renvoyer autre chose.
+ */
+export interface ApiErrorBody {
+  code?: unknown;
+  message?: unknown;
+  details?: unknown;
+}
+
+const DEFAULT_MESSAGES: Record<ErrorCodeValue, string> = {
   [ErrorCode.NETWORK]: "Backend injoignable. Vérifiez que la stack est démarrée.",
   [ErrorCode.TIMEOUT]: "Le serveur met trop de temps à répondre. Réessayez.",
   [ErrorCode.VALIDATION]: "Données invalides.",
@@ -32,7 +53,16 @@ const DEFAULT_MESSAGES = {
  * - `details` : précisions éventuelles du backend (champs invalides…).
  */
 export class AppError extends Error {
-  constructor(code, message, { cause, serverCode = null, status = null, details } = {}) {
+  code: ErrorCodeValue;
+  serverCode: string | null;
+  status: number | null;
+  details: unknown;
+
+  constructor(
+    code: ErrorCodeValue,
+    message?: string,
+    { cause, serverCode = null, status = null, details }: AppErrorOptions = {},
+  ) {
     super(message ?? DEFAULT_MESSAGES[code] ?? DEFAULT_MESSAGES[ErrorCode.UNKNOWN]);
     this.name = "AppError";
     this.code = code;
@@ -43,7 +73,7 @@ export class AppError extends Error {
   }
 }
 
-function codeFromStatus(status) {
+function codeFromStatus(status: number): ErrorCodeValue {
   if (status === 400 || status === 422) return ErrorCode.VALIDATION;
   if (status === 401) return ErrorCode.UNAUTHORIZED;
   if (status === 403) return ErrorCode.FORBIDDEN;
@@ -51,6 +81,12 @@ function codeFromStatus(status) {
   if (status === 409) return ErrorCode.CONFLICT;
   if (status >= 500) return ErrorCode.SERVER;
   return ErrorCode.UNKNOWN;
+}
+
+/** Forme minimale d'une erreur axios (ou assimilée) lue par `toAppError`. */
+interface HttpLikeError {
+  code?: unknown;
+  response?: { status: number; data?: unknown } | null;
 }
 
 /**
@@ -61,19 +97,20 @@ function codeFromStatus(status) {
  * et s'affiche tel quel ; à défaut, on retombe sur le message générique de la
  * catégorie (erreur réseau, proxy, page HTML d'erreur…).
  */
-export function toAppError(error) {
+export function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
 
-  if (error?.code === "ECONNABORTED" || error?.code === "ETIMEDOUT") {
+  const candidate = error as HttpLikeError | null | undefined;
+  if (candidate?.code === "ECONNABORTED" || candidate?.code === "ETIMEDOUT") {
     return new AppError(ErrorCode.TIMEOUT, undefined, { cause: error });
   }
 
-  const response = error?.response;
+  const response = candidate?.response;
   if (!response) {
     return new AppError(ErrorCode.NETWORK, undefined, { cause: error });
   }
 
-  const body = response.data && typeof response.data === "object" ? response.data : {};
+  const body: ApiErrorBody = response.data && typeof response.data === "object" ? (response.data as ApiErrorBody) : {};
   const message = typeof body.message === "string" && body.message.trim() ? body.message : undefined;
   return new AppError(codeFromStatus(response.status), message, {
     cause: error,
@@ -84,10 +121,10 @@ export function toAppError(error) {
 }
 
 /** Réponse `fetch` en erreur → `AppError`, avec le message du backend s'il y en a un. */
-export async function errorFromResponse(response) {
-  let body = {};
+export async function errorFromResponse(response: Response): Promise<AppError> {
+  let body: ApiErrorBody | null = {};
   try {
-    body = await response.json();
+    body = (await response.json()) as ApiErrorBody | null;
   } catch {
     body = {};
   }

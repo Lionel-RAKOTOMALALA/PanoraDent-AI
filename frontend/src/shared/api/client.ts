@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { type AxiosError, type AxiosResponse } from "axios";
 
 import { API_BASE_URL, API_TIMEOUT_MS } from "@/shared/config";
 
@@ -34,10 +34,13 @@ const AUTH_PATHS = [
   "/auth/premiere-connexion",
 ];
 
-let onSessionExpired = () => {};
+/** Rappel de la couche session quand le rafraîchissement échoue. */
+export type SessionExpiredHandler = () => void;
+
+let onSessionExpired: SessionExpiredHandler = () => {};
 
 /** Branché par la couche session : appelé quand le rafraîchissement échoue. */
-export function setSessionExpiredHandler(handler) {
+export function setSessionExpiredHandler(handler: SessionExpiredHandler | null | undefined): void {
   onSessionExpired = typeof handler === "function" ? handler : () => {};
 }
 
@@ -47,9 +50,9 @@ export function setSessionExpiredHandler(handler) {
  * fois. Si le rafraîchissement échoue, `onSessionExpired` prévient la couche
  * session, et la garde de route renvoie vers `/connexion`.
  */
-let refreshInFlight = null;
+let refreshInFlight: Promise<AxiosResponse> | null = null;
 
-function refreshSession() {
+function refreshSession(): Promise<AxiosResponse> {
   if (!refreshInFlight) {
     // Instance nue : ni l'intercepteur ci-dessous, ni risque de boucle.
     refreshInFlight = axios
@@ -63,7 +66,7 @@ function refreshSession() {
 
 httpClient.interceptors.response.use(
   (response) => response,
-  async (error) => {
+  async (error: AxiosError) => {
     const { response, config } = error;
     if (
       response?.status !== 401 ||
@@ -92,7 +95,7 @@ httpClient.interceptors.response.use(
  * fil de l'eau dans un navigateur) : mêmes cookies, même rafraîchissement
  * partagé de la session sur 401, une seule relance.
  */
-export async function fetchWithSession(path, init = {}) {
+export async function fetchWithSession(path: string, init: RequestInit = {}): Promise<Response> {
   const url = `${API_BASE_URL}${path}`;
   const response = await fetch(url, { credentials: "include", ...init });
   if (response.status !== 401) return response;

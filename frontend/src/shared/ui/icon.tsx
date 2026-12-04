@@ -1,10 +1,17 @@
-import { ICONS } from "./icons";
+import type { ComponentPropsWithoutRef } from "react";
+
+import { type IconName, ICONS } from "./icons";
+
+export interface IconProps extends Omit<ComponentPropsWithoutRef<"svg">, "dangerouslySetInnerHTML"> {
+  /** Nom du jeu d'icônes ; un nom inconnu retombe sur `info`. */
+  name: IconName | (string & {});
+}
 
 /**
  * Icône du jeu PanoraDent. Décorative par défaut (`aria-hidden`) : le sens est
  * toujours porté par un texte voisin ou un `aria-label` sur le contrôle.
  */
-export function Icon({ name, className, ...rest }) {
+export function Icon({ name, className, ...rest }: IconProps) {
   return (
     <svg
       className={className}
@@ -17,7 +24,7 @@ export function Icon({ name, className, ...rest }) {
       aria-hidden="true"
       focusable="false"
       // Fragments SVG statiques du module `icons.js`, jamais de donnée externe.
-      dangerouslySetInnerHTML={{ __html: ICONS[name] ?? ICONS.info }}
+      dangerouslySetInnerHTML={{ __html: ICONS[name as IconName] ?? ICONS.info }}
       {...rest}
     />
   );

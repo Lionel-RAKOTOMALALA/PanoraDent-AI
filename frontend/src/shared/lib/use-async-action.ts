@@ -1,13 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { toAppError } from "@/shared/api";
+import { type AppError, toAppError } from "@/shared/api";
 
 export const AsyncStatus = {
   IDLE: "idle",
   PENDING: "pending",
   SUCCESS: "success",
   ERROR: "error",
-};
+} as const;
+
+/** Un des états de `AsyncStatus`. */
+export type AsyncStatusValue = (typeof AsyncStatus)[keyof typeof AsyncStatus];
+
+/** Valeur renvoyée par `useAsyncAction`. */
+export interface AsyncAction<TArgs extends unknown[], TResult> {
+  /** Lance l'action ; ne rejette jamais (`undefined` en cas d'échec). */
+  run: (...args: TArgs) => Promise<TResult | undefined>;
+  reset: () => void;
+  status: AsyncStatusValue;
+  error: AppError | null;
+  isPending: boolean;
+}
 
 /**
  * Enveloppe une action asynchrone (upload, génération de rapport…) dans une
@@ -17,9 +30,11 @@ export const AsyncStatus = {
  * l'action a échoué — l'erreur normalisée est alors disponible dans `error`.
  * Les mises à jour d'état sont ignorées après démontage.
  */
-export function useAsyncAction(action) {
-  const [status, setStatus] = useState(AsyncStatus.IDLE);
-  const [error, setError] = useState(null);
+export function useAsyncAction<TArgs extends unknown[], TResult>(
+  action: (...args: TArgs) => Promise<TResult> | TResult,
+): AsyncAction<TArgs, TResult> {
+  const [status, setStatus] = useState<AsyncStatusValue>(AsyncStatus.IDLE);
+  const [error, setError] = useState<AppError | null>(null);
   const isMounted = useRef(true);
 
   useEffect(() => {
@@ -30,7 +45,7 @@ export function useAsyncAction(action) {
   }, []);
 
   const run = useCallback(
-    async (...args) => {
+    async (...args: TArgs): Promise<TResult | undefined> => {
       setStatus(AsyncStatus.PENDING);
       setError(null);
       try {

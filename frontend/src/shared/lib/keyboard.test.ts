@@ -3,15 +3,21 @@ import { describe, expect, it } from "vitest";
 import { keyBelongsToField } from "./keyboard";
 
 /** Élément minimal : `closest` sur la balise et un éventuel ancêtre. */
-const el = (tag, { type, ancestor } = {}) => {
-  const self = { tagName: tag, type };
+interface FakeElement {
+  tagName: string;
+  type?: string;
+  closest?: (selector: string) => FakeElement | null;
+}
+
+const el = (tag: string, { type, ancestor }: { type?: string; ancestor?: string } = {}): EventTarget => {
+  const self: FakeElement = { tagName: tag, type };
   self.closest = (selector) => {
     const tags = selector.split(",").map((s) => s.trim());
     if (tags.includes(tag)) return self;
     if (ancestor && tags.includes(ancestor)) return { tagName: ancestor };
     return null;
   };
-  return self;
+  return self as unknown as EventTarget;
 };
 
 describe("raccourcis de la visionneuse et champs de saisie", () => {

@@ -7,7 +7,9 @@ const ARROWS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
  * La touche appartient au champ ciblé : saisie de texte, liste déroulante, ou
  * flèches sur un curseur (seuil de confiance). Les raccourcis s'effacent alors.
  */
-export function keyBelongsToField(el, key) {
+export function keyBelongsToField(target: EventTarget | null | undefined, key: string): boolean {
+  // Une cible d'événement n'est pas forcément un élément : on ne lit que `closest`.
+  const el = target as Partial<Pick<Element, "closest">> | null | undefined;
   if (!el?.closest) return false;
   if (el.closest("textarea, select, [contenteditable='true']")) return true;
   const input = el.closest("input");

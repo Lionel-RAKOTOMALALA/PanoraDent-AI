@@ -1,6 +1,15 @@
 import Link from "next/link";
 
-const LOGO_SRC = {
+/** Déclinaison du logotype. */
+export type LogoVariant = "light" | "dark" | "icon";
+
+export interface LogoProps {
+  href?: string;
+  variant?: LogoVariant;
+  className?: string;
+}
+
+const LOGO_SRC: Record<LogoVariant, string> = {
   light: "/brand/Logo_clair_transparent.svg",
   dark: "/brand/Logo_sombre_transparent.svg",
   icon: "/brand/Icone.svg",
@@ -10,7 +19,7 @@ const LOGO_SRC = {
  * Logotype PanoraDent AI. `variant` : `light` (fonds clairs), `dark` (barre
  * latérale marine), `icon` (pictogramme seul).
  */
-export function Logo({ href = "/", variant = "light", className }) {
+export function Logo({ href = "/", variant = "light", className }: LogoProps) {
   return (
     <Link className={className ? `logo ${className}` : "logo"} href={href}>
       {/* eslint-disable-next-line @next/next/no-img-element -- export statique : pas d'optimiseur d'images */}

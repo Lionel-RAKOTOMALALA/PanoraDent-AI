@@ -1,6 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { toAppError } from "@/shared/api";
+import { type AppError, toAppError } from "@/shared/api";
+
+/** État d'une ressource chargée par `useAsyncResource`. */
+export interface AsyncResourceState<T> {
+  data: T | null;
+  error: AppError | null;
+  isLoading: boolean;
+}
+
+/** Valeur renvoyée par `useAsyncResource`. */
+export interface AsyncResource<T> extends AsyncResourceState<T> {
+  reload: () => void;
+  setData: (data: T) => void;
+}
 
 /**
  * Charge une ressource asynchrone au montage et la recharge sur demande.
@@ -11,8 +24,8 @@ import { toAppError } from "@/shared/api";
  * `AppError` ; `setData` remplace la donnée par celle qu'une écriture vient
  * de renvoyer, sans nouvelle requête.
  */
-export function useAsyncResource(fetcher) {
-  const [state, setState] = useState({ data: null, error: null, isLoading: true });
+export function useAsyncResource<T>(fetcher: () => Promise<T>): AsyncResource<T> {
+  const [state, setState] = useState<AsyncResourceState<T>>({ data: null, error: null, isLoading: true });
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -22,7 +35,7 @@ export function useAsyncResource(fetcher) {
       .then((data) => {
         if (!cancelled) setState({ data, error: null, isLoading: false });
       })
-      .catch((cause) => {
+      .catch((cause: unknown) => {
         if (!cancelled) setState({ data: null, error: toAppError(cause), isLoading: false });
       });
     return () => {
@@ -31,6 +44,6 @@ export function useAsyncResource(fetcher) {
   }, [fetcher, version]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
-  const setData = useCallback((data) => setState({ data, error: null, isLoading: false }), []);
+  const setData = useCallback((data: T) => setState({ data, error: null, isLoading: false }), []);
   return { ...state, reload, setData };
 }

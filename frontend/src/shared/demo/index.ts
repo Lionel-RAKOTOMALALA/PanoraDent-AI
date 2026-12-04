@@ -13,15 +13,49 @@
 
 export const DEMO_NOTICE = "Données de démonstration";
 
+/** Statut de relecture d'une détection de démonstration. */
+export type DemoDetectionStatus = "validated" | "pending" | "corrected" | "added";
+
+/** Détection d'anomalie fictive (confiance en pourcentage entier). */
+export interface DemoDetection {
+  id: string;
+  fdi: number;
+  label: string;
+  confidence: number | null;
+  status: DemoDetectionStatus;
+  source: "ai" | "user";
+  note?: string;
+  /** Classe d'origine, quand la relecture l'a corrigée. */
+  was?: string;
+}
+
+/** Métadonnées de l'analyse de démonstration. */
+export interface DemoAnalysis {
+  number: string;
+  patientId: string;
+  model: string;
+  modelShort: string;
+  dataset: string;
+  teethCount: number;
+  reviewer: string;
+  threshold: number;
+}
+
+/** Tonalité visuelle d'un statut. */
+export type StatusTone = "warning" | "info" | "success" | "danger";
+
+/** Statut de relecture d'une analyse dans l'historique. */
+export type HistoryStatusKey = "pending" | "inprogress" | "closed" | "failed";
+
 const today = new Date();
-export const daysAgo = (n) => {
+export const daysAgo = (n: number): Date => {
   const d = new Date(today);
   d.setDate(d.getDate() - n);
   return d;
 };
 
 /** Neuf détections d'anomalies sur l'image simulée — 6 relues, 3 non revues. */
-export const demoDetections = [
+export const demoDetections: DemoDetection[] = [
   { id: "d1", fdi: 36, label: "deep_caries", confidence: 91, status: "validated", source: "ai" },
   { id: "d7", fdi: 36, label: "periapical_lesion", confidence: 58, status: "validated", source: "ai" },
   { id: "d3", fdi: 38, label: "impacted_tooth", confidence: 94, status: "validated", source: "ai" },
@@ -33,7 +67,7 @@ export const demoDetections = [
   { id: "d9", fdi: 45, label: "caries", confidence: null, status: "added", source: "user", note: "Ajoutée à la relecture : zone distale." },
 ];
 
-export const demoAnalysis = {
+export const demoAnalysis: DemoAnalysis = {
   number: "0042",
   patientId: "7F3A",
   model: "panoradent-yolo v0.3.1 (fictif)",
@@ -45,7 +79,7 @@ export const demoAnalysis = {
 };
 
 /** Statut de relecture d'une analyse (absent du backend pour l'instant). */
-export const HISTORY_STATUS = {
+export const HISTORY_STATUS: Record<HistoryStatusKey, { label: string; tone: StatusTone }> = {
   pending: { label: "À relire", tone: "warning" },
   inprogress: { label: "Relecture en cours", tone: "info" },
   closed: { label: "Clôturée", tone: "success" },

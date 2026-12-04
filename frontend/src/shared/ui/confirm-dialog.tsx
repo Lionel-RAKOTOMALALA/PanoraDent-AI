@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { Button } from "./button";
 import { Alert, Modal } from "./feedback";
@@ -17,9 +17,24 @@ import { Label, Textarea } from "./field";
  * Bâtie sur la fenêtre `Modal` (Radix Dialog). Elle garde le rôle `dialog` et
  * la fermeture par clic à l'extérieur : un `AlertDialog` changerait les deux.
  */
-export function ConfirmDialog({ open, title, children, confirmLabel = "Confirmer", tone, reason, reasonHint, onConfirm, onClose }) {
+export interface ConfirmDialogProps {
+  open?: boolean;
+  title: ReactNode;
+  children?: ReactNode;
+  confirmLabel?: ReactNode;
+  /** `"danger"` : bouton de confirmation rouge. */
+  tone?: "danger" | "primary";
+  /** Champ « Motif » : obligatoire, facultatif, ou absent. */
+  reason?: "required" | "optional" | null;
+  reasonHint?: ReactNode;
+  /** Reçoit le motif ; un rejet s'affiche dans la fenêtre, qui reste ouverte. */
+  onConfirm: (motif: string) => unknown;
+  onClose: () => void;
+}
+
+export function ConfirmDialog({ open, title, children, confirmLabel = "Confirmer", tone, reason, reasonHint, onConfirm, onClose }: ConfirmDialogProps) {
   const [motif, setMotif] = useState("");
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -30,7 +45,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel = "Confirmer
     }
   }, [open]);
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (reason === "required" && !motif.trim()) {
       setError("Indiquez le motif : il est inscrit au journal.");
@@ -41,7 +56,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel = "Confirmer
     try {
       await onConfirm(motif.trim());
     } catch (cause) {
-      setError(cause?.message ?? "Action refusée.");
+      setError((cause as { message?: string } | null | undefined)?.message ?? "Action refusée.");
       setPending(false);
     }
   };

@@ -1,5 +1,5 @@
 /** Déclenche le téléchargement d'un Blob. */
-export function downloadBlob(blob, name) {
+export function downloadBlob(blob: Blob, name: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

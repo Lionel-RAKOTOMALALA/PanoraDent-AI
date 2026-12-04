@@ -1,9 +1,15 @@
 export { cn } from "./cn";
 export { cx, initials } from "./cx";
+export type { CxToken, CxValue } from "./cx";
 export { downloadBlob } from "./download";
 export { keyBelongsToField } from "./keyboard";
 export { formatConfidence, formatDate, formatDateTime, formatTime, pluralize } from "./format";
+export type { DateInput } from "./format";
 export { evaluatePassword, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from "./password-strength";
+export type { PasswordEvaluation, PasswordScore } from "./password-strength";
 export { resolveTheme, useAppTheme } from "./theme";
+export type { AppTheme, ResolvedTheme, ThemePreference } from "./theme";
 export { AsyncStatus, useAsyncAction } from "./use-async-action";
+export type { AsyncAction, AsyncStatusValue } from "./use-async-action";
 export { useAsyncResource } from "./use-async-resource";
+export type { AsyncResource, AsyncResourceState } from "./use-async-resource";

@@ -7,20 +7,43 @@
  * mouvement coupé si « mouvement réduit ». Couleurs : variables `--viz-*`.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type DependencyList,
+  type ElementType,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { cx } from "../lib/cx";
 import { Icon } from "./icon";
+import type { IconName } from "./icons";
+
+/** Cellule d'un tableau de données ou d'un export CSV. */
+export type DataCell = string | number;
+
+/** Point d'une courbe, en pixels : `[x, y]`. */
+type Point = [number, number];
+
+/** Ref d'un bouton existant qui déclenche l'export CSV d'un graphique. */
+export type ExportRef = RefObject<HTMLElement>;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function formatNumber(value, unit) {
+export function formatNumber(value: unknown, unit?: string): string {
   const text = typeof value === "number" ? value.toLocaleString("fr-FR") : String(value);
   return unit ? `${text} ${unit}` : text;
 }
 
 /** Graduation « propre » : 0, pas de 1/2/2,5/5 × 10^k, environ 4 intervalles. */
-function niceScale(max, integer) {
+function niceScale(max: number, integer: boolean): { max: number; step: number } {
   if (max <= 0) return { max: integer ? 4 : 1, step: integer ? 1 : 0.25 };
   if (integer && max <= 4) return { max: 4, step: 1 };
   const raw = max / 4;
@@ -37,12 +60,12 @@ function niceScale(max, integer) {
 }
 
 /** Courbe lissée monotone (pas de dépassement au-delà des données). */
-function monotonePath(pts) {
+function monotonePath(pts: Point[]): string {
   const n = pts.length;
   if (n < 2) return "";
-  const dx = [];
-  const m = [];
-  const t = [];
+  const dx: number[] = [];
+  const m: number[] = [];
+  const t: number[] = [];
   for (let i = 0; i < n - 1; i += 1) {
     dx[i] = pts[i + 1][0] - pts[i][0];
     m[i] = (pts[i + 1][1] - pts[i][1]) / dx[i];
@@ -73,20 +96,20 @@ function monotonePath(pts) {
   return d;
 }
 
-function prefersReducedMotion() {
+function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** Tracé progressif d'un chemin SVG (une seule fois, au premier rendu). */
-function useDrawIn(ref, delay, deps) {
+function useDrawIn(ref: RefObject<SVGPathElement>, delay: number, deps: DependencyList): void {
   const done = useRef(false);
   useEffect(() => {
     const path = ref.current;
     if (done.current || !path || prefersReducedMotion() || !path.getTotalLength) return;
     done.current = true;
     const length = path.getTotalLength();
-    path.style.strokeDasharray = length;
-    path.style.strokeDashoffset = length;
+    path.style.strokeDasharray = String(length);
+    path.style.strokeDashoffset = String(length);
     path.getBoundingClientRect();
     path.style.transition = `stroke-dashoffset 700ms cubic-bezier(.22,1,.36,1) ${delay}ms`;
     path.style.strokeDashoffset = "0";
@@ -100,7 +123,7 @@ function useDrawIn(ref, delay, deps) {
 }
 
 /** Largeur observée d'un conteneur (le SVG est redessiné à la bonne taille). */
-function useWidth(ref) {
+function useWidth(ref: RefObject<HTMLElement>): number {
   const [width, setWidth] = useState(0);
   useIsoLayoutEffect(() => {
     const node = ref.current;
@@ -125,8 +148,8 @@ function useWidth(ref) {
 /* ------------------------------------------------------------------------ */
 
 /** Télécharge un vrai fichier CSV (séparateur « ; », BOM pour Excel). */
-export function exportCsv(name, head, rows) {
-  const esc = (v) => {
+export function exportCsv(name: string, head: DataCell[], rows: DataCell[][]): void {
+  const esc = (v: DataCell) => {
     const s = String(v);
     return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
@@ -139,8 +162,16 @@ export function exportCsv(name, head, rows) {
   link.remove();
 }
 
+export interface DataDetailsProps {
+  /** Légende du tableau (lue par les technologies d'assistance). */
+  caption: ReactNode;
+  head: DataCell[];
+  /** Lignes ; la première cellule sert d'en-tête de ligne et de clé. */
+  rows: DataCell[][];
+}
+
 /** « Voir les données » : le tableau reste accessible sans survol. */
-export function DataDetails({ caption, head, rows }) {
+export function DataDetails({ caption, head, rows }: DataDetailsProps) {
   return (
     <details className="viz-data">
       <summary>Voir les données</summary>
@@ -183,8 +214,21 @@ export function DataDetails({ caption, head, rows }) {
 /* Infobulle                                                                 */
 /* ------------------------------------------------------------------------ */
 
-function Tooltip({ hostRef, tip }) {
-  const ref = useRef(null);
+interface TooltipRow {
+  keyClass?: string;
+  value: string;
+  name: string;
+}
+
+interface TooltipData {
+  x: number;
+  y: number;
+  title: string;
+  rows: TooltipRow[];
+}
+
+function Tooltip({ hostRef, tip }: { hostRef: RefObject<HTMLElement>; tip: TooltipData | null }) {
+  const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: 0, top: 0 });
   useIsoLayoutEffect(() => {
     if (!tip || !ref.current || !hostRef.current) return;
@@ -215,11 +259,11 @@ function Tooltip({ hostRef, tip }) {
 }
 
 /** Navigation clavier/pointeur commune aux graphiques à index. */
-function useIndexNav(count) {
+function useIndexNav(count: number) {
   const [index, setIndex] = useState(-1);
-  const focusAt = useCallback((i) => setIndex(Math.max(0, Math.min(count - 1, i))), [count]);
-  const onKeyDown = (event) => {
-    const keys = {
+  const focusAt = useCallback((i: number) => setIndex(Math.max(0, Math.min(count - 1, i))), [count]);
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const keys: Record<string, () => void> = {
       ArrowRight: () => focusAt(index < 0 ? 0 : index + 1),
       ArrowLeft: () => focusAt(index < 0 ? count - 1 : index - 1),
       Home: () => focusAt(0),
@@ -241,17 +285,33 @@ function useIndexNav(count) {
  * `ring` (0-100, ou null pour l'état vide), `tone` : accent | warning | navy,
  * `delta` + `dir` (up | down | flat) + `good` (true | false | undefined).
  */
-export function KpiRing({ label, value, unit, ring, ringText, delta, dir, good, tone = "accent", href, icon }) {
+export interface KpiRingProps {
+  label: ReactNode;
+  value: number | string;
+  unit?: string;
+  /** Remplissage de l'anneau (0-100), ou `null` pour l'état vide. */
+  ring?: number | null;
+  ringText?: string;
+  delta?: ReactNode;
+  dir?: "up" | "down" | "flat";
+  good?: boolean;
+  tone?: "accent" | "warning" | "navy";
+  /** Rend la carte en lien Next. */
+  href?: string;
+  icon?: IconName | (string & {});
+}
+
+export function KpiRing({ label, value, unit, ring, ringText, delta, dir, good, tone = "accent", href, icon }: KpiRingProps) {
   const p = Math.max(0, Math.min(100, ring ?? 0));
   const empty = ring == null;
-  const Tag = href ? Link : "article";
+  const Tag = (href ? Link : "article") as ElementType;
   const iconName = icon ?? (dir === "down" ? "arrowDownRight" : dir === "flat" ? "minus" : "arrowUpRight");
   return (
     <Tag className={cx("kpi-ring", `tone-${tone}`, empty && "is-empty")} href={href} title={ringText}>
       <div className="kr-ring" aria-hidden="true">
         <svg viewBox="0 0 64 64">
           <circle className="kr-trk" cx="32" cy="32" r="27" pathLength="100" />
-          <circle className="kr-val" cx="32" cy="32" r="27" pathLength="100" style={{ "--p": p }} />
+          <circle className="kr-val" cx="32" cy="32" r="27" pathLength="100" style={{ "--p": p } as CSSProperties} />
         </svg>
         <span className={cx("kr-ic", icon && "kr-duo")}>
           <Icon name={iconName} />
@@ -280,11 +340,30 @@ export function KpiRing({ label, value, unit, ring, ringText, delta, dir, good, 
  * `labels[]`, `year[]` (optionnel), `series: [{ name, values[], role: "accent" | "context" }]`.
  * `exportRef` : ref d'un bouton existant qui déclenchera l'export CSV.
  */
-export function LineChart({ title, summary, labels, year, series, unit, exportRef, fictive = false }) {
-  const plotRef = useRef(null);
+export interface LineSeries {
+  name: string;
+  values: number[];
+  /** `context` : série de comparaison, en gris pointillé. */
+  role?: "accent" | "context";
+}
+
+export interface LineChartProps {
+  title: string;
+  summary: string;
+  labels: string[];
+  /** Année de chaque libellé (facultatif). */
+  year?: number[];
+  series: LineSeries[];
+  unit?: string;
+  exportRef?: ExportRef;
+  fictive?: boolean;
+}
+
+export function LineChart({ title, summary, labels, year, series, unit, exportRef, fictive = false }: LineChartProps) {
+  const plotRef = useRef<HTMLDivElement>(null);
   const width = useWidth(plotRef);
   const nav = useIndexNav(labels.length);
-  const areaRef = useRef(null);
+  const areaRef = useRef<SVGPathElement>(null);
 
   const geom = useMemo(() => {
     const W = Math.max(280, width || 600);
@@ -294,9 +373,9 @@ export function LineChart({ title, summary, labels, year, series, unit, exportRe
     const ih = H - m.t - m.b;
     const all = series.flatMap((s) => s.values);
     const sc = niceScale(Math.max(...all), all.every((v) => v % 1 === 0));
-    const X = (i) => m.l + (labels.length === 1 ? iw / 2 : (i * iw) / (labels.length - 1));
-    const Y = (v) => m.t + ih - (v / sc.max) * ih;
-    const ticks = [];
+    const X = (i: number) => m.l + (labels.length === 1 ? iw / 2 : (i * iw) / (labels.length - 1));
+    const Y = (v: number) => m.t + ih - (v / sc.max) * ih;
+    const ticks: number[] = [];
     for (let v = 0; v <= sc.max + 1e-9; v += sc.step) ticks.push(v);
     return { W, H, m, iw, ih, X, Y, ticks, every: iw / labels.length < 44 ? 2 : 1 };
   }, [width, series, labels.length]);
@@ -311,7 +390,7 @@ export function LineChart({ title, summary, labels, year, series, unit, exportRe
   const accent = series.find((s) => s.role !== "context");
   const { X, Y, m, ih, W, H } = geom;
   const idx = nav.index;
-  const tip =
+  const tip: TooltipData | null =
     idx >= 0
       ? {
           x: X(idx),
@@ -369,7 +448,7 @@ export function LineChart({ title, summary, labels, year, series, unit, exportRe
             ),
           )}
           {ordered.map((s) => {
-            const d = monotonePath(s.values.map((v, i) => [X(i), Y(v)]));
+            const d = monotonePath(s.values.map((v, i): Point => [X(i), Y(v)]));
             const isContext = s.role === "context";
             return (
               <g key={s.name}>
@@ -399,7 +478,7 @@ export function LineChart({ title, summary, labels, year, series, unit, exportRe
 }
 
 /** Branche un bouton « Exporter » existant (ref) sur l'export CSV du graphique. */
-function useExportButton(exportRef, name, head, rows) {
+function useExportButton(exportRef: ExportRef | undefined, name: string, head: DataCell[], rows: DataCell[][]): void {
   const latest = useRef({ name, head, rows });
   latest.current = { name, head, rows };
   useEffect(() => {
@@ -415,14 +494,22 @@ function useExportButton(exportRef, name, head, rows) {
 /* 3. Jauge en demi-cercle                                                    */
 /* ------------------------------------------------------------------------ */
 
-export function Gauge({ value, label, caption, icon = "check" }) {
+export interface GaugeProps {
+  /** Pourcentage (0-100). */
+  value: number;
+  label: string;
+  caption?: string;
+  icon?: IconName | (string & {});
+}
+
+export function Gauge({ value, label, caption, icon = "check" }: GaugeProps) {
   const p = Math.max(0, Math.min(100, value));
   return (
     <div className="viz gauge">
       <div className="gauge-wrap" role="img" aria-label={`${label} : ${value} %. ${caption ?? ""}`}>
         <svg viewBox="0 0 220 128" aria-hidden="true">
           <path className="g-trk" d="M 22 112 A 88 88 0 0 1 198 112" pathLength="100" />
-          <path className="g-val" d="M 22 112 A 88 88 0 0 1 198 112" pathLength="100" style={{ "--p": p }} />
+          <path className="g-val" d="M 22 112 A 88 88 0 0 1 198 112" pathLength="100" style={{ "--p": p } as CSSProperties} />
           <text className="viz-tick" x="22" y="126" textAnchor="middle">
             0 %
           </text>
@@ -446,8 +533,25 @@ export function Gauge({ value, label, caption, icon = "check" }) {
 /* 4. Barres de progression                                                   */
 /* ------------------------------------------------------------------------ */
 
+export interface ProgressItem {
+  name: string;
+  abbr?: string;
+  /** Classe de couleur (`det-*`). */
+  cls?: string;
+  /** Pourcentage (0-100). */
+  value: number;
+  detail?: string;
+}
+
+export interface ProgressListProps {
+  title: string;
+  items: ProgressItem[];
+  exportRef?: ExportRef;
+  fictive?: boolean;
+}
+
 /** `items: [{ name, abbr, cls (det-*), value (0-100), detail }]`. */
-export function ProgressList({ title, items, exportRef, fictive = false }) {
+export function ProgressList({ title, items, exportRef, fictive = false }: ProgressListProps) {
   const head = ["Élément", "Part"];
   const rows = items.map((it) => [it.name, `${formatNumber(it.value)} %`]);
   useExportButton(exportRef, title, head, rows);
@@ -468,7 +572,7 @@ export function ProgressList({ title, items, exportRef, fictive = false }) {
               </span>
             </div>
             <div className="prog-trk" role="img" aria-label={`${it.name} : ${it.value} %`}>
-              <span className={cx("prog-fill", it.cls)} style={{ "--w": `${it.value}%`, animationDelay: `${i * 80}ms` }} />
+              <span className={cx("prog-fill", it.cls)} style={{ "--w": `${it.value}%`, animationDelay: `${i * 80}ms` } as CSSProperties} />
             </div>
           </li>
         ))}
@@ -482,11 +586,26 @@ export function ProgressList({ title, items, exportRef, fictive = false }) {
 /* 5. Histogramme + moyenne mobile                                            */
 /* ------------------------------------------------------------------------ */
 
-export function BarChart({ title, summary, labels, year, values, name, trendName, unit, exportRef, fictive = false }) {
-  const plotRef = useRef(null);
+export interface BarChartProps {
+  title: string;
+  summary: string;
+  labels: string[];
+  year?: number[];
+  values: number[];
+  /** Nom de la série en barres. */
+  name: string;
+  /** Nom de la moyenne mobile. */
+  trendName: string;
+  unit?: string;
+  exportRef?: ExportRef;
+  fictive?: boolean;
+}
+
+export function BarChart({ title, summary, labels, year, values, name, trendName, unit, exportRef, fictive = false }: BarChartProps) {
+  const plotRef = useRef<HTMLDivElement>(null);
   const width = useWidth(plotRef);
   const nav = useIndexNav(values.length);
-  const trendRef = useRef(null);
+  const trendRef = useRef<SVGPathElement>(null);
   const [animate] = useState(() => !prefersReducedMotion());
 
   const trend = useMemo(
@@ -508,9 +627,9 @@ export function BarChart({ title, summary, labels, year, values, name, trendName
     const sc = niceScale(Math.max(...values), values.every((v) => v % 1 === 0));
     const slot = iw / n;
     const bw = Math.min(24, slot * 0.56);
-    const Y = (v) => m.t + ih - (v / sc.max) * ih;
-    const X = (i) => m.l + slot * i + slot / 2;
-    const ticks = [];
+    const Y = (v: number) => m.t + ih - (v / sc.max) * ih;
+    const X = (i: number) => m.l + slot * i + slot / 2;
+    const ticks: number[] = [];
     for (let v = 0; v <= sc.max + 1e-9; v += sc.step) ticks.push(v);
     return { W, H, m, n, slot, bw, X, Y, ticks, every: slot < 34 ? 2 : 1 };
   }, [width, values]);
@@ -523,7 +642,7 @@ export function BarChart({ title, summary, labels, year, values, name, trendName
 
   const { X, Y, W, H, m, n, bw } = geom;
   const idx = nav.index;
-  const tip =
+  const tip: TooltipData | null =
     idx >= 0
       ? {
           x: X(idx),
@@ -599,7 +718,7 @@ export function BarChart({ title, summary, labels, year, values, name, trendName
               </g>
             );
           })}
-          <path ref={trendRef} className="viz-trend" d={monotonePath(trend.map((v, i) => [X(i), Y(v)]))} />
+          <path ref={trendRef} className="viz-trend" d={monotonePath(trend.map((v, i): Point => [X(i), Y(v)]))} />
           <text className="viz-cap" x={X(n - 1)} y={Y(values[n - 1]) - 8} textAnchor="middle">
             {formatNumber(values[n - 1])}
           </text>
@@ -615,7 +734,12 @@ export function BarChart({ title, summary, labels, year, values, name, trendName
 /* 6. État vide                                                               */
 /* ------------------------------------------------------------------------ */
 
-export function VizEmpty({ title, children }) {
+export interface VizEmptyProps {
+  title: ReactNode;
+  children?: ReactNode;
+}
+
+export function VizEmpty({ title, children }: VizEmptyProps) {
   return (
     <div className="viz-empty">
       <span className="viz-empty-ic" aria-hidden="true">
@@ -627,11 +751,17 @@ export function VizEmpty({ title, children }) {
   );
 }
 
+/** Libellés de mois et années correspondantes, prêts pour un graphique. */
+export interface MonthRange {
+  labels: string[];
+  year: number[];
+}
+
 /** Les `n` derniers mois jusqu'au mois courant inclus : `{ labels, year }`. */
-export function lastMonths(n) {
+export function lastMonths(n: number): MonthRange {
   const M = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
   const now = new Date();
-  const out = { labels: [], year: [] };
+  const out: MonthRange = { labels: [], year: [] };
   for (let i = n - 1; i >= 0; i -= 1) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     out.labels.push(M[d.getMonth()]);

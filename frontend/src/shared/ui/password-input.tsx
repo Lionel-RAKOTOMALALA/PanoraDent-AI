@@ -1,4 +1,4 @@
-import { forwardRef, useState } from "react";
+import { type ComponentPropsWithoutRef, forwardRef, useState } from "react";
 
 import { cx } from "../lib/cx";
 import { Icon } from "./icon";
@@ -7,7 +7,12 @@ import { Icon } from "./icon";
  * Champ mot de passe avec bouton « Afficher / Masquer ». Le bouton est un vrai
  * bouton (au clavier), annoncé par son libellé, et ne soumet pas le formulaire.
  */
-export const PasswordInput = forwardRef(function PasswordInput({ className, invalid, ...rest }, ref) {
+export interface PasswordInputProps extends Omit<ComponentPropsWithoutRef<"input">, "type"> {
+  /** Marque le champ invalide (`aria-invalid`). */
+  invalid?: boolean;
+}
+
+export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(function PasswordInput({ className, invalid, ...rest }, ref) {
   const [visible, setVisible] = useState(false);
   const label = visible ? "Masquer le mot de passe" : "Afficher le mot de passe";
   return (

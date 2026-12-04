@@ -77,8 +77,11 @@ const P = {
 // Même grille (24), même trait (1,8), extrémités arrondies, currentColor.
 // Chaque icône de contenu = un aplat discret (.ic-f) + un trait (le corps) + un détail d'accent (.ic-a).
 // Les icônes d'interface (flèches, croix, chevrons, plus) restent en trait simple.
-const duo = (fill, line, accent) => {
-  const arr = (v) => (v ? (Array.isArray(v) ? v : [v]) : []);
+/** Un tracé SVG (`d`), une liste de tracés, ou rien (chaîne vide). */
+type DuoPaths = string | string[];
+
+const duo = (fill: DuoPaths, line: DuoPaths, accent: DuoPaths): string => {
+  const arr = (v: DuoPaths): string[] => (v ? (Array.isArray(v) ? v : [v]) : []);
   return arr(fill).map((d) => `<path class="ic-f" d="${d}"/>`).join("") +
     arr(line).map((d) => `<path d="${d}"/>`).join("") +
     arr(accent).map((d) => `<path class="ic-a" d="${d}"/>`).join("");
@@ -123,5 +126,8 @@ const DUO = {
 };
 Object.assign(P, DUO);
 
-export const ICONS = P;
-export const ICON_NAMES = Object.keys(P);
+/** Nom d'une icône du jeu PanoraDent. */
+export type IconName = keyof typeof P | keyof typeof DUO;
+
+export const ICONS = P as Record<IconName, string>;
+export const ICON_NAMES = Object.keys(P) as IconName[];

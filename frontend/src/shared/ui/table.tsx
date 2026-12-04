@@ -1,20 +1,30 @@
 import Link from "next/link";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { cx, initials } from "../lib/cx";
 import { Icon } from "./icon";
+import type { IconName } from "./icons";
+
+export interface ChipProps {
+  children?: ReactNode;
+}
 
 /** Puce d'identifiant (police à chasse fixe). */
-export function IdChip({ children }) {
+export function IdChip({ children }: ChipProps) {
   return <span className="id-chip">{children}</span>;
 }
 
 /** Numéro discret (n° d'analyse). */
-export function NumChip({ children }) {
+export function NumChip({ children }: ChipProps) {
   return <span className="num-chip">{children}</span>;
 }
 
+export interface WhoChipProps {
+  name?: string | null;
+}
+
 /** Personne en ligne : initiales + nom. */
-export function WhoChip({ name }) {
+export function WhoChip({ name }: WhoChipProps) {
   if (!name) return <span className="muted">—</span>;
   return (
     <span className="who-chip">
@@ -26,8 +36,13 @@ export function WhoChip({ name }) {
   );
 }
 
+export interface PersonProps {
+  name?: string | null;
+  sub?: ReactNode;
+}
+
 /** Personne en bloc : initiales, nom en gras, ligne secondaire. */
-export function Person({ name, sub }) {
+export function Person({ name, sub }: PersonProps) {
   return (
     <div className="person">
       <span className="av" aria-hidden="true">
@@ -41,8 +56,13 @@ export function Person({ name, sub }) {
   );
 }
 
+export interface DateCellProps {
+  date: ReactNode;
+  time?: ReactNode;
+}
+
 /** Cellule date : jour, puis heure en petit. */
-export function DateCell({ date, time }) {
+export function DateCell({ date, time }: DateCellProps) {
   return (
     <span className="dt">
       <span className="d">{date}</span>
@@ -55,11 +75,20 @@ export function DateCell({ date, time }) {
  * Action d'une ligne, en icône. `href` → lien ; sinon bouton. `label` est le
  * nom accessible (obligatoire : l'icône seule ne dit rien).
  */
-export function IconAction({ icon, label, title, href, danger, disabled, className, ...rest }) {
+export interface IconActionProps extends Omit<ComponentPropsWithoutRef<"button">, "children"> {
+  icon: IconName | (string & {});
+  /** Nom accessible (obligatoire). */
+  label: string;
+  /** Rend un lien Next au lieu d'un bouton (sauf si désactivé). */
+  href?: string;
+  danger?: boolean;
+}
+
+export function IconAction({ icon, label, title, href, danger, disabled, className, ...rest }: IconActionProps) {
   const classes = cx("icon-act", danger && "danger", className);
   if (href && !disabled) {
     return (
-      <Link className={classes} href={href} aria-label={label} title={title ?? label} {...rest}>
+      <Link className={classes} href={href} aria-label={label} title={title ?? label} {...(rest as ComponentPropsWithoutRef<"a">)}>
         <Icon name={icon} />
       </Link>
     );
@@ -79,8 +108,15 @@ export function IconAction({ icon, label, title, href, danger, disabled, classNa
   );
 }
 
+export interface PagerProps {
+  /** Page courante, à partir de 1. */
+  page: number;
+  pageCount: number;
+  onChange: (page: number) => void;
+}
+
 /** Pagination numérotée. */
-export function Pager({ page, pageCount, onChange }) {
+export function Pager({ page, pageCount, onChange }: PagerProps) {
   if (pageCount <= 1) return null;
   const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
   return (
@@ -107,8 +143,14 @@ export function Pager({ page, pageCount, onChange }) {
   );
 }
 
+/** Une page d'une liste découpée par `paginate`. */
+export interface Page<T> {
+  items: T[];
+  pageCount: number;
+}
+
 /** Découpe une liste en pages : `{ items, pageCount }`. */
-export function paginate(list, page, size) {
+export function paginate<T>(list: readonly T[], page: number, size: number): Page<T> {
   const pageCount = Math.max(1, Math.ceil(list.length / size));
   return { items: list.slice((page - 1) * size, page * size), pageCount };
 }

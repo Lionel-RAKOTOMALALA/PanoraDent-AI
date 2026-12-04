@@ -2,17 +2,29 @@ import { useCallback, useEffect, useState } from "react";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
+/** Préférence de thème enregistrée sur le compte. */
+export type ThemePreference = "clair" | "sombre" | "systeme";
+/** Thème effectivement appliqué. */
+export type ResolvedTheme = "light" | "dark";
+
+/** Valeur renvoyée par `useAppTheme`. */
+export interface AppTheme {
+  theme: ResolvedTheme;
+  /** Bascule localement et renvoie le nouveau thème. */
+  toggle: () => ResolvedTheme;
+}
+
 /**
  * Préférence enregistrée sur le compte (`clair` | `sombre` | `systeme`) →
  * thème effectif (`light` | `dark`). `systeme` suit le réglage de l'appareil.
  */
-export function resolveTheme(preference, systemPrefersDark = false) {
+export function resolveTheme(preference: ThemePreference | null | undefined, systemPrefersDark = false): ResolvedTheme {
   if (preference === "sombre") return "dark";
   if (preference === "clair") return "light";
   return systemPrefersDark ? "dark" : "light";
 }
 
-function systemPrefersDark() {
+function systemPrefersDark(): boolean {
   try {
     return window.matchMedia(DARK_QUERY).matches;
   } catch {
@@ -30,8 +42,8 @@ function systemPrefersDark() {
  * restent toujours en clair : le thème est retiré quand l'écran qui l'a
  * demandé est démonté.
  */
-export function useAppTheme(preference = "systeme") {
-  const [override, setOverride] = useState(null);
+export function useAppTheme(preference: ThemePreference | null | undefined = "systeme"): AppTheme {
+  const [override, setOverride] = useState<ResolvedTheme | null>(null);
   const [systemDark, setSystemDark] = useState(false);
 
   // Une nouvelle préférence (enregistrée depuis le profil) reprend la main.
@@ -39,13 +51,13 @@ export function useAppTheme(preference = "systeme") {
 
   useEffect(() => {
     setSystemDark(systemPrefersDark());
-    let media;
+    let media: MediaQueryList;
     try {
       media = window.matchMedia(DARK_QUERY);
     } catch {
       return undefined;
     }
-    const onChange = (event) => setSystemDark(event.matches);
+    const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
     media.addEventListener?.("change", onChange);
     return () => media.removeEventListener?.("change", onChange);
   }, []);
@@ -65,7 +77,7 @@ export function useAppTheme(preference = "systeme") {
   );
 
   const toggle = useCallback(() => {
-    const next = theme === "dark" ? "light" : "dark";
+    const next: ResolvedTheme = theme === "dark" ? "light" : "dark";
     setOverride(next);
     return next;
   }, [theme]);

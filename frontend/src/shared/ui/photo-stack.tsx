@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 
 import { Button } from "./button";
 
@@ -12,12 +12,27 @@ const PLACES = [0, 1, -1, 2, -2];
  *
  * `photos: [{ src, alt, caption, width, height }]`
  */
-export function PhotoStack({ photos, label, nextLabel = "Carte suivante" }) {
+export interface StackPhoto {
+  src: string;
+  alt: string;
+  caption: string;
+  width?: number;
+  height?: number;
+}
+
+export interface PhotoStackProps {
+  photos: StackPhoto[];
+  /** Nom accessible de la pile. */
+  label: string;
+  nextLabel?: string;
+}
+
+export function PhotoStack({ photos, label, nextLabel = "Carte suivante" }: PhotoStackProps) {
   const [order, setOrder] = useState(() => photos.map((_, k) => k));
   const [announce, setAnnounce] = useState("");
   const n = photos.length;
 
-  const move = (forward) => {
+  const move = (forward: boolean) => {
     setOrder((current) => {
       const next = forward ? [...current.slice(1), current[0]] : [current[n - 1], ...current.slice(0, n - 1)];
       const top = photos[next[0]];
@@ -50,9 +65,11 @@ export function PhotoStack({ photos, label, nextLabel = "Carte suivante" }) {
             <figure
               key={photo.src}
               className="pile-card"
-              style={{ "--i": rank, "--p": PLACES[rank] ?? 0 }}
+              style={{ "--i": rank, "--p": PLACES[rank] ?? 0 } as CSSProperties}
               data-top={rank === 0 ? "" : undefined}
-              inert={rank === 0 ? undefined : ""}
+              // React 18 ne connaît pas `inert` : il faut la chaîne vide pour que
+              // l'attribut soit posé (les types, eux, attendent un booléen).
+              inert={(rank === 0 ? undefined : "") as unknown as boolean | undefined}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo.src} width={photo.width} height={photo.height} alt={photo.alt} loading={index ? "lazy" : undefined} decoding="async" />

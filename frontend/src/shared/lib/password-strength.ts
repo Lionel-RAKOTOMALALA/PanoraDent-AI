@@ -14,21 +14,31 @@ const LABELS = ["Trop court", "Faible", "Moyen", "Bon", "Très bon"];
 
 const COMMON = ["motdepasse", "password", "azerty", "qwerty", "123456", "panoradent", "dentiste", "cabinet"];
 
-function byteLength(value) {
+function byteLength(value: string): number {
   return new TextEncoder().encode(value).length;
 }
 
+/** Score de robustesse : 0 (refusé par le serveur) à 4 (très bon). */
+export type PasswordScore = 0 | 1 | 2 | 3 | 4;
+
+/** Résultat de `evaluatePassword`. */
+export interface PasswordEvaluation {
+  score: PasswordScore;
+  label: string;
+  valid: boolean;
+  problem: string | null;
+}
+
 /**
- * @returns {{ score: 0|1|2|3|4, label: string, valid: boolean, problem: string|null }}
  * `valid` reprend exactement les refus du serveur ; `problem` explique le
  * premier refus en français.
  */
-export function evaluatePassword(password = "", email = "") {
+export function evaluatePassword(password: string = "", email: string = ""): PasswordEvaluation {
   const value = String(password);
   const lower = value.toLowerCase();
   const local = String(email).toLowerCase().split("@")[0];
 
-  let problem = null;
+  let problem: string | null = null;
   if (value.length < PASSWORD_MIN_LENGTH) {
     problem = `Au moins ${PASSWORD_MIN_LENGTH} caractères (${value.length} pour l’instant).`;
   } else if (byteLength(value) > PASSWORD_MAX_BYTES) {
@@ -50,6 +60,6 @@ export function evaluatePassword(password = "", email = "") {
   if (COMMON.some((word) => lower.includes(word))) points -= 2;
   if (local && local.length >= 4 && lower.includes(local)) points -= 1;
 
-  const score = Math.max(1, Math.min(4, points));
+  const score = Math.max(1, Math.min(4, points)) as PasswordScore;
   return { score, label: LABELS[score], valid: true, problem: null };
 }

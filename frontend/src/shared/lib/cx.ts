@@ -1,10 +1,14 @@
+/** Valeur acceptée par `cx` : un nom de classe, une valeur fausse ignorée, ou une liste. */
+export type CxToken = string | number | boolean | null | undefined;
+export type CxValue = CxToken | readonly CxToken[];
+
 /** Concatène des noms de classes en ignorant les valeurs fausses. */
-export function cx(...values) {
+export function cx(...values: CxValue[]): string {
   return values.flat().filter(Boolean).join(" ");
 }
 
 /** Initiales (2 lettres max) d'un nom ou d'un e-mail : « Dr Rakoto » → « DR ». */
-export function initials(value) {
+export function initials(value: unknown): string {
   const text = String(value ?? "").split("@")[0].trim();
   if (!text) return "?";
   const words = text.split(/[\s._-]+/).filter(Boolean);
