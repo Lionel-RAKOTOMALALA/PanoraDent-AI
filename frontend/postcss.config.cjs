@@ -1,7 +1,6 @@
-/** PostCSS : Tailwind CSS (base de shadcn/ui), puis préfixes navigateurs. */
+/** PostCSS : Tailwind CSS v4 (base de shadcn/ui et des composants beUI). */
 module.exports = {
   plugins: {
-    tailwindcss: {},
-    autoprefixer: {},
+    "@tailwindcss/postcss": {},
   },
 };
