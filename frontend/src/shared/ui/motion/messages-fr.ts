@@ -22,4 +22,16 @@ export const BEUI_MESSAGES_FR: LocaleMessages = {
     label: "Chargement",
     scramble: "CHARGEMENT",
   },
+  drawer: {
+    close: "Fermer le panneau",
+  },
+  centerMorphModal: {
+    close: "Fermer la fenêtre",
+    dismiss: "Fermer la fenêtre",
+  },
+  animatedSidebar: {
+    label: "Barre latérale",
+    toggle: "Réduire ou déployer la barre latérale (Ctrl B)",
+    close: "Fermer le menu",
+  },
 };

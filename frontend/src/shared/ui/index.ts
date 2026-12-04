@@ -77,4 +77,25 @@ export { NumberTicker } from "./motion/number-ticker";
 export type { NumberTickerProps } from "./motion/number-ticker";
 export { Tooltip, TooltipProvider } from "./motion/tooltip";
 export type { TooltipProps } from "./motion/tooltip";
+export {
+  AnimatedSidebar,
+  AnimatedSidebarContent,
+  AnimatedSidebarFooter,
+  AnimatedSidebarGroup,
+  AnimatedSidebarGroupContent,
+  AnimatedSidebarGroupLabel,
+  AnimatedSidebarHeader,
+  AnimatedSidebarMenu,
+  AnimatedSidebarMenuButton,
+  AnimatedSidebarMenuItem,
+  AnimatedSidebarProvider,
+  AnimatedSidebarRail,
+  AnimatedSidebarTrigger,
+  useAnimatedSidebar,
+} from "./motion/animated-sidebar";
+export type { AnimatedSidebarMenuButtonProps, AnimatedSidebarProps, AnimatedSidebarProviderProps } from "./motion/animated-sidebar";
+export { CenterMorphModal, CenterMorphModalClose, CenterMorphModalContent, CenterMorphModalTrigger } from "./motion/center-morph-modal";
+export type { CenterMorphModalContentProps, CenterMorphModalProps } from "./motion/center-morph-modal";
+export { Drawer } from "./motion/drawer";
+export type { DrawerProps } from "./motion/drawer";
 export { BEUI_MESSAGES_FR } from "./motion/messages-fr";
