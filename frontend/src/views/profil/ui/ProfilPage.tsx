@@ -1,6 +1,7 @@
+import { ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChangeEvent, FormEvent, KeyboardEvent } from "react";
+import type { ChangeEvent, FormEvent, ReactNode } from "react";
 
 import {
   GOOGLE_LINK_URL,
@@ -20,14 +21,16 @@ import type { AccountSession, CurrentUser, PhotoSource, UserPreferences } from "
 import { NewPasswordFields, checkNewPassword } from "@/features/set-password";
 import { toAppError } from "@/shared/api";
 import { formatDateTime } from "@/shared/lib";
-import { Alert, Avatar, Badge, Button, Field, GoogleMark, Icon, Input, PasswordInput, Select } from "@/shared/ui";
+import { Alert, Avatar, Badge, Button, Field, GoogleMark, Icon, Input, PasswordInput, Select, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
 import type { AlertTone } from "@/shared/ui";
 import { AppShell } from "@/widgets/app-shell";
 
-const TABS = [
-  { id: "informations", label: "Informations" },
-  { id: "preferences", label: "Préférences" },
-  { id: "securite", label: "Sécurité" },
+type TabId = "informations" | "preferences" | "securite";
+
+const TABS: readonly { id: TabId; label: string; icon: ReactNode }[] = [
+  { id: "informations", label: "Informations", icon: <UserRound aria-hidden="true" className="size-4" /> },
+  { id: "preferences", label: "Préférences", icon: <SlidersHorizontal aria-hidden="true" className="size-4" /> },
+  { id: "securite", label: "Sécurité", icon: <ShieldCheck aria-hidden="true" className="size-4" /> },
 ];
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -603,65 +606,66 @@ function SecurityTab() {
 
 // --- Page -----------------------------------------------------------------------------------------
 
+/** En-tête du profil : photo, nom, adresse et rôle du compte. */
+function ProfileHero() {
+  const { user } = useCurrentUser();
+  const name = displayName(user);
+  return (
+    <header className="profil-hero">
+      <Avatar src={user?.photoUrl} name={name} className="profil-hero-photo" />
+      <div className="profil-hero-text">
+        <h2>{name}</h2>
+        {user?.email && user.email !== name ? <p className="muted">{user.email}</p> : null}
+      </div>
+      <Badge tone="primary" className="profil-hero-role">
+        {roleLabel(user?.role)}
+      </Badge>
+    </header>
+  );
+}
+
 /**
- * Profil en trois onglets : Informations (photo, identité, signature),
+ * Profil en trois onglets (beUI Tabs) : Informations (photo, identité, signature),
  * Préférences (thème, langue, seuil, e-mails de notification) et Sécurité (modes de
  * connexion, mot de passe, sessions ouvertes). L'onglet est dans l'URL
- * (`?onglet=`) : le retour du rattachement Google ouvre « Sécurité ».
+ * (`?onglet=`) : le retour du rattachement Google ouvre « Sécurité ». Seul
+ * l'onglet affiché est rendu : les autres ne chargent rien.
  */
 export function ProfilPage() {
   const router = useRouter();
-  const tab = TABS.some((t) => t.id === q(router.query.onglet)) ? q(router.query.onglet) : "informations";
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const asked = q(router.query.onglet);
+  const tab: TabId = TABS.find((t) => t.id === asked)?.id ?? "informations";
 
-  const select = (id: string) => {
+  const select = (id: TabId) => {
     router.replace({ pathname: "/profil", query: id === "informations" ? {} : { onglet: id } }, undefined, { shallow: true });
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = TABS.findIndex((t) => t.id === tab);
-    const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!delta && event.key !== "Home" && event.key !== "End") return;
-    event.preventDefault();
-    const next = event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : (index + delta + TABS.length) % TABS.length;
-    select(TABS[next].id);
-    tabRefs.current[TABS[next].id]?.focus();
   };
 
   return (
     <AppShell page="profil" title="Profil" crumbs="Compte" className="v-profil">
-      <div className="stack">
-        <div className="tabs" role="tablist" aria-label="Sections du profil" onKeyDown={onKeyDown}>
+      <ProfileHero />
+      <Tabs<TabId> value={tab} onValueChange={select} variant="pill" className="profil-tabs">
+        <TabsList aria-label="Sections du profil">
           {TABS.map((t) => (
-            <button
-              key={t.id}
-              ref={(el) => {
-                tabRefs.current[t.id] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`tab-${t.id}`}
-              className="tab"
-              aria-selected={tab === t.id}
-              aria-controls={`panel-${t.id}`}
-              tabIndex={tab === t.id ? 0 : -1}
-              onClick={() => select(t.id)}
-            >
+            <TabsTrigger key={t.id} value={t.id} icon={t.icon}>
               {t.label}
-            </button>
+            </TabsTrigger>
           ))}
-        </div>
-        <div className="tab-panel stack" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} tabIndex={0}>
+        </TabsList>
+        <TabsContent value="informations" className="profil-panel profil-panel-informations">
           {tab === "informations" ? (
             <>
               <PhotoCard />
               <IdentityCard />
             </>
           ) : null}
+        </TabsContent>
+        <TabsContent value="preferences" className="profil-panel profil-panel-preferences">
           {tab === "preferences" ? <PreferencesCard /> : null}
+        </TabsContent>
+        <TabsContent value="securite" className="profil-panel profil-panel-securite">
           {tab === "securite" ? <SecurityTab /> : null}
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
     </AppShell>
   );
 }
