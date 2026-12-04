@@ -121,13 +121,14 @@ const HIGHLIGHT = { duration: 0.15, ease: EASE_OUT } as const;
 // Fixed sizes the list height is computed from; keep in step with the
 // classes below (p-2, label pt-1.5 pb-1 with a 16px line, mb-2, h-9 rows).
 const LIST_PAD = 16;
-const GROUP_LABEL = 26;
+// PanoraDent : rangées de 44 px (tuile d'icône de 28 px), titres de groupe de 30 px.
+const GROUP_LABEL = 30;
 const GROUP_GAP = 8;
-const ROW = 36;
+const ROW = 44;
 // Room for the empty state when nothing matches a short list.
 const LIST_MIN = 160;
 // The list's tallest size (22rem); it may be shorter on short screens.
-const LIST_MAX = 352;
+const LIST_MAX = 400;
 
 type Entry =
   | { kind: "label"; key: string; group: string; size: number }
@@ -394,6 +395,7 @@ export function CommandPalette({
               transition={PANEL_IN}
               {...gate}
               onClick={() => setOpen(false)}
+              data-slot="command-backdrop"
               // A plain dim, no full-viewport blur: it keeps the page legible
               // behind the panel and costs nothing to paint on mobile.
               className="pointer-events-auto fixed inset-0 z-[100] bg-black/25 dark:bg-black/50"
@@ -423,13 +425,16 @@ export function CommandPalette({
                 transition={PANEL_IN}
                 {...gate}
                 onKeyDown={onKeyDown}
+                data-slot="command-palette"
                 className={cn(
                   "pointer-events-auto flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-[0_16px_48px_-12px_rgb(0_0_0/0.25)] outline-none",
                   className,
                 )}
               >
-                <div className="flex items-center gap-3 border-b border-border px-4">
-                  <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <div data-slot="command-header" className="flex items-center gap-3 border-b border-border px-4">
+                  <span data-slot="command-search-icon" aria-hidden="true">
+                    <Search className="size-4 shrink-0" />
+                  </span>
                   <input
                     ref={inputRef}
                     value={query}
@@ -443,6 +448,7 @@ export function CommandPalette({
                       drawnRows.has(active) ? `${uid}-opt-${active}` : undefined
                     }
                     aria-autocomplete="list"
+                    data-slot="command-input"
                     className={cn(
                       "h-12 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none",
                       // The palette focuses this field the moment it opens, and iOS
@@ -459,13 +465,14 @@ export function CommandPalette({
                   id={`${uid}-list`}
                   role="listbox"
                   aria-label={t("list")}
+                  data-slot="command-list"
                   style={{ height: `min(${visibleHeight}px, 55vh)` }}
                   // Vertical padding lives in the virtualizer (paddingStart and
                   // paddingEnd), so its offsets match the scroll position.
                   className="overflow-y-auto overscroll-contain px-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {rows.length === 0 ? (
-                    <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+                    <div data-slot="command-empty" className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
                       <span
                         aria-hidden="true"
                         className="flex size-10 items-center justify-center rounded-full border border-border"
@@ -492,6 +499,7 @@ export function CommandPalette({
                           <div
                             key={virtual.key}
                             aria-hidden
+                            data-slot="command-group"
                             style={place}
                             className="absolute top-0 left-0 flex w-full items-end px-3 pb-1 text-xs font-medium text-muted-foreground"
                           >
@@ -514,6 +522,8 @@ export function CommandPalette({
                               aria-setsize={rows.length}
                               aria-posinset={idx + 1}
                               data-index={idx}
+                              data-slot="command-option"
+                              data-active={isActive ? "true" : undefined}
                               style={place}
                               onMouseEnter={() => moveTo(it.id)}
                               onClick={() => select(it)}
@@ -527,15 +537,18 @@ export function CommandPalette({
                               {isActive ? (
                                 <motion.span
                                   layoutId="active"
+                                  data-slot="command-highlight"
                                   // A light tint of the text colour, not a gray fill.
                                   className="absolute inset-0 z-0 rounded-lg bg-foreground/[0.06]"
                                   transition={reduce ? { duration: 0 } : HIGHLIGHT}
                                 />
                               ) : null}
                               {Icon ? (
-                                <Icon aria-hidden="true" className="relative z-10 size-4 shrink-0" />
+                                <span data-slot="command-icon" aria-hidden="true" className="relative z-10 shrink-0">
+                                  <Icon className="size-4" />
+                                </span>
                               ) : hasIcons ? (
-                                <span className="relative z-10 size-4 shrink-0" />
+                                <span data-slot="command-icon" aria-hidden="true" className="relative z-10 shrink-0" />
                               ) : null}
                               <span className="relative z-10 flex-1 truncate">
                                 {it.label}
@@ -550,6 +563,10 @@ export function CommandPalette({
                                   {it.hint}
                                 </kbd>
                               ) : null}
+                              {/* PanoraDent : « Entrée » rappelée sur la rangée active, hors du nom accessible. */}
+                              <kbd data-slot="command-enter" aria-hidden="true" className="relative z-10 shrink-0">
+                                ↵
+                              </kbd>
                             </button>
                       );
                     })}
@@ -562,7 +579,7 @@ export function CommandPalette({
                     It stays while you type, so the footer never comes and
                     goes under a touch keyboard. */}
                 {canTouch && recentItems.length === 0 ? null : (
-                  <div className="flex h-10 shrink-0 items-center gap-4 border-t border-border px-4 text-xs text-muted-foreground">
+                  <div data-slot="command-footer" className="flex h-10 shrink-0 items-center gap-4 border-t border-border px-4 text-xs text-muted-foreground">
                     {canTouch ? null : (
                       <>
                         <span aria-hidden="true" className="inline-flex items-center gap-1.5">
@@ -581,6 +598,7 @@ export function CommandPalette({
                         <button
                           type="button"
                           onClick={clearRecent}
+                          data-slot="command-clear"
                           className="-mx-2 rounded-full px-2 py-1 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           {t("clearRecent")}

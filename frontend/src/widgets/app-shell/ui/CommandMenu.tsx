@@ -80,12 +80,30 @@ export function CommandMenu({ dark, onToggleTheme }: CommandMenuProps) {
         group,
         icon: NAV_ICONS[item.icon],
         keywords: KEYWORDS[item.href],
+        // Chemin de la page, en rappel discret (hors du nom accessible).
+        badge: (
+          <span className="cmdk-path" aria-hidden="true">
+            {item.href}
+          </span>
+        ),
         onSelect: () => void router.push(item.href),
       });
     }
     return [
       ...pages,
-      { id: "profil", label: "Mon profil", group: "Compte", icon: UserRound, keywords: ["préférences", "mot de passe"], onSelect: () => void router.push("/profil") },
+      {
+        id: "profil",
+        label: "Mon profil",
+        group: "Compte",
+        icon: UserRound,
+        keywords: ["préférences", "mot de passe"],
+        badge: (
+          <span className="cmdk-path" aria-hidden="true">
+            /profil
+          </span>
+        ),
+        onSelect: () => void router.push("/profil"),
+      },
       { id: "theme", label: dark ? "Passer en mode clair" : "Passer en mode sombre", group: "Compte", icon: dark ? Sun : Moon, keywords: ["thème", "sombre", "clair"], onSelect: () => onToggleTheme(document.querySelector(".theme-toggle")) },
       {
         id: "deconnexion",
