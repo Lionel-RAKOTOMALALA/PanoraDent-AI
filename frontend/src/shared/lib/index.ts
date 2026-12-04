@@ -19,3 +19,4 @@ export { LocaleProvider, useLocale, useMessages } from "./i18n";
 export type { LocaleMessages, Messages } from "./i18n";
 export { EASE_DRAWER, EASE_IN_OUT, EASE_OUT, SPRING_LAYOUT, SPRING_PANEL, SPRING_PRESS } from "./ease";
 export { switchThemeWithWipe } from "./theme-wipe";
+export { LegacyIdRedirect } from "./legacy-redirect";

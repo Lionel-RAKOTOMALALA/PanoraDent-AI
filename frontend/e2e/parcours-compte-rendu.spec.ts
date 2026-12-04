@@ -47,13 +47,13 @@ test.describe.serial("compte rendu produit par le serveur", () => {
     await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
     await page.goto("/historique");
     await page.locator("tbody tr").first().getByRole("link", { name: /Ouvrir/ }).click();
-    await page.waitForURL(/\/analyse\?id=/);
+    await page.waitForURL(/\/analyses\/[^/]+$/);
     analyseUrl = new URL(page.url()).pathname + new URL(page.url()).search;
     // Le lien ne porte l'identifiant qu'une fois l'analyse chargée.
-    await expect(page.getByRole("link", { name: "Générer le compte rendu" })).toHaveAttribute("href", /\/compte-rendu\?id=/, { timeout: 30_000 });
+    await expect(page.getByRole("link", { name: "Générer le compte rendu" })).toHaveAttribute("href", /\/analyses\/[^/]+\/compte-rendu$/, { timeout: 30_000 });
 
     await page.getByRole("link", { name: "Générer le compte rendu" }).click();
-    await page.waitForURL(/\/compte-rendu\?id=/);
+    await page.waitForURL(/\/analyses\/[^/]+\/compte-rendu$/);
     await expect(page.getByText("Brouillon : relecture non clôturée")).toBeVisible({ timeout: 30_000 });
     expect(await pdfAffiche(page)).toContain("BROUILLON");
     await expect(page.getByRole("button", { name: "Télécharger le PDF" })).toBeDisabled();

@@ -8,6 +8,7 @@ import { fetchCabinet } from "@/entities/cabinet";
 import { Permission, useCurrentUser } from "@/entities/session";
 import { DEFAULT_REPORT_OPTIONS, useReportDownload, useReportPreview } from "@/features/generate-report";
 import type { ReportOptions } from "@/features/generate-report";
+import { analysisPath } from "@/shared/config";
 import { formatDate, formatDateTime, useAsyncResource } from "@/shared/lib";
 import { Alert, Button, Icon } from "@/shared/ui";
 import { AppShell } from "@/widgets/app-shell";
@@ -57,7 +58,7 @@ export function CompteRenduPage() {
     status = (
       <Alert tone="warning" icon="alert" title="Brouillon : relecture non clôturée">
         L’aperçu porte la mention « BROUILLON ». Le compte rendu se télécharge une fois l’analyse clôturée.{" "}
-        <Link href={`/analyse?id=${vm.id}`}>Revenir à la relecture</Link>
+        <Link href={vm.id ? analysisPath(vm.id) : "/analyse"}>Revenir à la relecture</Link>
       </Alert>
     );
   else if (real)
@@ -76,7 +77,7 @@ export function CompteRenduPage() {
       className="v-compte-rendu"
       headerContent={
         <div>
-          <Link className="back-link" href={id ? `/analyse?id=${id}` : "/analyse"}>
+          <Link className="back-link" href={id ? analysisPath(id) : "/analyse"}>
             <span aria-hidden="true">←</span> Revenir à l’analyse
           </Link>
           <h1>Compte rendu · Analyse n° {vm?.number ?? "…"}</h1>

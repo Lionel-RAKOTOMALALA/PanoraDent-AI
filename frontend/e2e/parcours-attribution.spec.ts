@@ -93,7 +93,9 @@ test("confier une analyse à un lecteur, puis changer de lecteur", async ({ page
     await expect(p.locator("tbody tr")).toHaveCount(1, { timeout: 30_000 });
     await expect(p.locator("tbody tr")).toContainText(reference);
     await expect(p.locator("th", { hasText: "Confiée à" })).toHaveCount(0);   // il ne voit pas ses pairs
+    // Ancienne adresse (liens des e-mails déjà envoyés) : redirigée vers /analyses/<id>.
     await p.goto(`/analyse?id=${analyse.id}`);
+    await p.waitForURL(`**/analyses/${analyse.id}`);
     await expect(p.locator(".trace")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByRole("button", { name: /Lecteurs|Confier/ })).toHaveCount(0);
   });
@@ -106,7 +108,7 @@ test("confier une analyse à un lecteur, puis changer de lecteur", async ({ page
   });
 
   // Page de l'analyse : L1 retiré, L2 ajouté.
-  await page.goto(`/analyse?id=${analyse.id}`);
+  await page.goto(`/analyses/${analyse.id}`);
   await page.getByRole("button", { name: "Lecteurs (1)" }).click();
   const dialog = page.getByRole("dialog", { name: "Lecteurs de l’analyse" });
   await dialog.getByLabel(new RegExp(nomDe(L1))).uncheck();

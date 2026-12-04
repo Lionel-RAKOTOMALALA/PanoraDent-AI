@@ -120,8 +120,8 @@ test("praticien", async ({ page }) => {
   await capturer(page, "/tableau-de-bord", "praticien-tableau-de-bord-sombre", { sombre: true });
   await capturer(page, "/historique", "praticien-historique");
   await capturer(page, "/nouvelle-analyse", "praticien-nouvelle-analyse");
-  await capturer(page, `/analyse?id=${analyse}`, "praticien-analyse");
-  await capturer(page, `/compte-rendu?id=${analyse}`, "praticien-compte-rendu");
+  await capturer(page, `/analyses/${analyse}`, "praticien-analyse");
+  await capturer(page, `/analyses/${analyse}/compte-rendu`, "praticien-compte-rendu");
   await capturer(page, "/profil", "praticien-profil");
   await page.setViewportSize(TELEPHONE);
   await capturer(page, "/historique", "praticien-historique-telephone");
@@ -133,5 +133,5 @@ test("lecteur", async ({ page }) => {
   await signIn(page, LECTEUR, /\/tableau-de-bord/);
   await capturer(page, "/tableau-de-bord", "lecteur-tableau-de-bord");
   await capturer(page, "/historique", "lecteur-historique");
-  await capturer(page, `/analyse?id=${analyse}`, "lecteur-analyse");
+  await capturer(page, `/analyses/${analyse}`, "lecteur-analyse");
 });

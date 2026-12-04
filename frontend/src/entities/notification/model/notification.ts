@@ -6,6 +6,7 @@ import type {
   AppNotification, NotificationDto, NotificationLook, NotificationPage, NotificationPageDto, NotificationTypeValue, StreamMessage,
   StreamMessageDto,
 } from "./types";
+import { analysisPath } from "@/shared/config";
 
 export const NotificationType = Object.freeze({
   ANALYSIS_DONE: "analyse_terminee",
@@ -34,7 +35,7 @@ export function normalizeNotification(dto: NotificationDto): AppNotification {
     createdAt: dto.cree_le,
     read: Boolean(dto.lue),
     // Page de l'application donnée par le serveur (demande d'accès), sinon l'analyse.
-    href: dto.lien && dto.lien.startsWith("/") ? dto.lien : dto.analyse_id ? `/analyse?id=${encodeURIComponent(dto.analyse_id)}` : null,
+    href: dto.lien && dto.lien.startsWith("/") ? dto.lien : dto.analyse_id ? analysisPath(dto.analyse_id) : null,
     ...(TONES[dto.type] ?? { icon: "bell", tone: "info" }),
   };
 }

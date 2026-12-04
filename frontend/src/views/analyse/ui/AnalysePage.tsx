@@ -7,6 +7,7 @@ import { Processing, pct, useAnalysisViewModel, useAnalysisWorkspace } from "@/e
 import { anomalyLabelsFor, setAnomalyLabels } from "@/entities/detection";
 import { classesOfVersion, useModelVersions } from "@/entities/model-version";
 import { Permission, displayName, useCurrentUser } from "@/entities/session";
+import { reportPath } from "@/shared/config";
 import { Badge, Button, Icon } from "@/shared/ui";
 import { AnalysisReaders } from "@/features/assign-readers";
 import { CloseAnalysisButton, CloseAnalysisModals, ReopenAnalysisButton, useInsertInConclusion } from "@/features/close-analysis";
@@ -108,7 +109,7 @@ export function AnalysePage() {
     </div>
   );
 
-  const reportHref = vm?.id ? `/compte-rendu?id=${vm.id}` : "/compte-rendu";
+  const reportHref = vm?.id ? reportPath(vm.id) : "/compte-rendu";
   const headerActions = pending ? null : (
     <div className="head-actions">
       {canReport || vm?.demo ? (

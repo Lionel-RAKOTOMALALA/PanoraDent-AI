@@ -27,6 +27,7 @@ import type { AnalysisSummary, HistoryFilters, HistoryItem, HistoryPage, History
 import { ANOMALY_LABELS, DETECTION_TYPES, TypeChip, anomalyLabelsFor } from "@/entities/detection";
 import { activeVersion, useModelVersions } from "@/entities/model-version";
 import { Permission, useCurrentUser } from "@/entities/session";
+import { analysisPath, reportPath } from "@/shared/config";
 import { toAppError } from "@/shared/api";
 import type { AppError } from "@/shared/api";
 import { formatDate } from "@/shared/lib";
@@ -421,7 +422,7 @@ export function HistoriquePage() {
                   ) : null}
                   <td className="td-actions">
                     <div className="row-actions">
-                      <Button size="sm" variant="secondary" href={`/analyse?id=${r.id}`}>
+                      <Button size="sm" variant="secondary" href={analysisPath(r.id)}>
                         {readOnly ? "Consulter" : "Ouvrir"}
                         <span className="sr-only"> l’analyse n° {n}</span>
                       </Button>
@@ -429,7 +430,7 @@ export function HistoriquePage() {
                         <IconAction icon="refresh" label={`Relancer l’analyse n° ${n}`} title="Relancer l’analyse" onClick={() => relaunch(r)} />
                       ) : null}
                       {closed ? (
-                        <IconAction icon="file" href={`/compte-rendu?id=${r.id}`} label={`Compte rendu de l’analyse n° ${n}`} title="Compte rendu" />
+                        <IconAction icon="file" href={reportPath(r.id)} label={`Compte rendu de l’analyse n° ${n}`} title="Compte rendu" />
                       ) : (
                         <IconAction
                           icon="file"

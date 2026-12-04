@@ -17,6 +17,7 @@ import { fetchStorage, useSystemStatus } from "@/entities/system-status";
 import type { ServiceKey, ServiceStateName, StorageUsage } from "@/entities/system-status";
 import { fetchUsers } from "@/entities/user";
 import type { ManagedUser } from "@/entities/user";
+import { analysisPath } from "@/shared/config";
 import { formatDate, formatTime, initials, useAsyncResource } from "@/shared/lib";
 import { Badge, BarChart, Button, Gauge, Icon, KpiRing, LineChart, ProgressList, lastMonths } from "@/shared/ui";
 import type { BadgeTone, ExportRef, IconName, KpiRingProps, LineSeries, ProgressItem } from "@/shared/ui";
@@ -288,7 +289,7 @@ function AnalysisRow({ analysis, action }: AnalysisRowProps) {
       </div>
       <div className="rowl">
         <Badge tone={status.tone}>{status.label}</Badge>
-        <Button size="sm" variant="secondary" href={`/analyse?id=${analysis.id}`}>
+        <Button size="sm" variant="secondary" href={analysisPath(analysis.id)}>
           {action}
           <span className="sr-only"> l’analyse n° {formatAnalysisNumber(analysis.number)}</span>
         </Button>
@@ -486,7 +487,7 @@ export function TableauDeBordPage() {
                             : `${a.detectionCount} détection${a.detectionCount > 1 ? "s" : ""} · prête à clôturer`}
                         </span>
                       </div>
-                      <Button size="sm" variant={i === 0 ? "primary" : "secondary"} href={`/analyse?id=${a.id}`}>
+                      <Button size="sm" variant={i === 0 ? "primary" : "secondary"} href={analysisPath(a.id)}>
                         {a.reviewed > 0 ? "Reprendre" : "Commencer"}
                         <span className="sr-only"> la relecture de l’analyse n° {formatAnalysisNumber(a.number)}</span>
                       </Button>

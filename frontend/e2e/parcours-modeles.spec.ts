@@ -162,7 +162,7 @@ test.describe.serial("parcours du sprint 6 : registre des modèles, bascule, rej
     await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
     await page.goto("/historique");
     await page.locator("tbody tr").first().getByRole("link", { name: /Ouvrir/ }).click();
-    await page.waitForURL(/\/analyse\?id=/);
+    await page.waitForURL(/\/analyses\/[^/]+$/);
     analyseUrl = new URL(page.url()).pathname + new URL(page.url()).search;
     await expect(page.locator(".trace")).toContainText(V1, { timeout: 90_000 });
     // Déjà faite avec le modèle actif : rien à rejouer.
@@ -189,7 +189,7 @@ test.describe.serial("parcours du sprint 6 : registre des modèles, bascule, rej
     const rejouer = page.getByRole("button", { name: `Rejouer avec ${V2}` });
     await expect(rejouer).toBeVisible({ timeout: 30_000 });
     await rejouer.click();
-    await page.waitForURL((url) => url.search !== new URL(analyseUrl!, "http://x").search);
+    await page.waitForURL((url) => url.pathname !== new URL(analyseUrl!, "http://x").pathname);
     await expect(page.locator(".trace")).toContainText(V2, { timeout: 90_000 });
 
     await page.getByRole("button", { name: "Comparer avec l’analyse d’origine" }).click();

@@ -81,8 +81,8 @@ test("le praticien interroge l'assistant depuis une analyse", async ({ page, con
   await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
   await page.goto("/historique");
   await page.locator("tbody tr").first().getByRole("link", { name: /Ouvrir/ }).click();
-  await page.waitForURL(/\/analyse\?id=/);
-  const analyseId = new URL(page.url()).searchParams.get("id");
+  await page.waitForURL(/\/analyses\/[^/]+$/);
+  const analyseId = new URL(page.url()).pathname.split("/").pop();
 
   // Question couverte par la documentation : réponse sourcée.
   await page.getByRole("tab", { name: /Assistant/ }).click();

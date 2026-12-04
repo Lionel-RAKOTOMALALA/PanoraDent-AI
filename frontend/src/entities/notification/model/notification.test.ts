@@ -9,7 +9,7 @@ describe("notifications", () => {
     const p = normalizePage({ non_lues: 3, notifications: [dto], suivant: "c" });
     expect(p.unread).toBe(3);
     expect(p.next).toBe("c");
-    expect(p.items[0]).toMatchObject({ id: "n1", title: "Analyse PDX-1 échouée", read: false, href: "/analyse?id=a%20b", tone: "danger" });
+    expect(p.items[0]).toMatchObject({ id: "n1", title: "Analyse PDX-1 échouée", read: false, href: "/analyses/a%20b", tone: "danger" });
     expect(normalizePage({}).items).toEqual([]);
     const demande = normalizePage({ notifications: [{ ...dto, type: "demande_acces", analyse_id: null, lien: "/admin/demandes-acces?demande=x" }] }).items[0];
     expect(demande).toMatchObject({ href: "/admin/demandes-acces?demande=x", icon: "users" });
@@ -19,7 +19,7 @@ describe("notifications", () => {
 
   it("analyse confiée au lecteur : lien vers l'analyse, ton informatif", () => {
     const n = normalizeNotification({ id: "n2", type: "analyse_confiee", titre: "Analyse PDX-2026-0042 confiée", analyse_id: "a 2", cree_le: "2026-11-26T10:00:00Z", lue: false });
-    expect(n).toMatchObject({ href: "/analyse?id=a%202", icon: "eye", tone: "info", read: false });
+    expect(n).toMatchObject({ href: "/analyses/a%202", icon: "eye", tone: "info", read: false });
   });
 
   it("messages du flux", () => {

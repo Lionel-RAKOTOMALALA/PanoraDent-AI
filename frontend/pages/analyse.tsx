@@ -1,1 +1,1 @@
-export { AnalysePage as default } from "@/views/analyse";
+export { AnalyseLegacyPage as default } from "@/views/analyse";

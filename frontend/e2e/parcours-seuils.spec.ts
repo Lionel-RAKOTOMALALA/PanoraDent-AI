@@ -103,9 +103,9 @@ test.describe.serial("seuils d'exploitation par classe", () => {
     await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
     await page.goto("/historique");
     await page.locator("tbody tr").first().getByRole("link", { name: /Ouvrir/ }).click();
-    await page.waitForURL(/\/analyse\?id=/);
+    await page.waitForURL(/\/analyses\/[^/]+$/);
     analyseUrl = new URL(page.url()).pathname + new URL(page.url()).search;
-    analyseId = new URL(page.url()).searchParams.get("id");
+    analyseId = new URL(page.url()).pathname.split("/").pop() ?? null;
     await expect(page.locator(".trace")).toContainText(VERSION, { timeout: 90_000 });
 
     const a: Analyse = await (await page.request.get(`/api/v1/analyses/${analyseId}`)).json();

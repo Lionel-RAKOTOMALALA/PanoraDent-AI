@@ -5,6 +5,7 @@ import { canReplay, fetchComparison, replayAnalysis } from "@/entities/analysis"
 import type { AnalysisViewModel, Comparison } from "@/entities/analysis";
 import { detectionLabelText } from "@/entities/detection";
 import { activeVersion, fetchModelVersions } from "@/entities/model-version";
+import { analysisPath } from "@/shared/config";
 import { toAppError } from "@/shared/api";
 import { useAsyncResource } from "@/shared/lib";
 import { Alert, Button, Icon, Modal } from "@/shared/ui";
@@ -36,7 +37,7 @@ export function ModelReplay({ vm, canCreate }: ModelReplayProps) {
     setError(null);
     try {
       const copy = await replayAnalysis(vm.id as string); // hors démonstration, l'analyse a un identifiant
-      await router.push(`/analyse?id=${encodeURIComponent(copy.id)}`);
+      await router.push(analysisPath(copy.id));
     } catch (cause) {
       setError(toAppError(cause).message);
     } finally {

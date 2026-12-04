@@ -1,1 +1,1 @@
-export { CompteRenduPage as default } from "@/views/compte-rendu";
+export { CompteRenduLegacyPage as default } from "@/views/compte-rendu";

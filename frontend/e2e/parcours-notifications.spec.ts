@@ -69,7 +69,7 @@ test("une analyse terminée fait sonner la cloche sans recharger la page", async
   await expect(lien).toContainText("Prête à relire");
   await expect(panneau).not.toContainText("inscriptions");   // ni nom de fichier ni note
   await lien.click();
-  await p.waitForURL(/\/analyse\?id=/);
+  await p.waitForURL(/\/analyses\/[^/]+$/);
   await expect(cloche).toHaveAttribute("aria-label", "Notifications : aucune non lue");
   const etat: { non_lues: number; notifications: { lue: boolean }[] } = await (await p.request.get("/api/v1/moi/notifications")).json();
   expect(etat.non_lues).toBe(0);

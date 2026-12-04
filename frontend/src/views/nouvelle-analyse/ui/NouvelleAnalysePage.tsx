@@ -5,6 +5,7 @@ import type { Analysis, AnalysisPreview, AnalysisProgressState, Reader, Zone } f
 import { isAnomaly } from "@/entities/detection";
 import { Permission } from "@/entities/session";
 import { toAppError } from "@/shared/api";
+import { analysisPath } from "@/shared/config";
 import { Alert, Button, Field, Icon } from "@/shared/ui";
 import { ReaderChecklist } from "@/features/assign-readers";
 import { AppShell } from "@/widgets/app-shell";
@@ -383,7 +384,7 @@ export function NouvelleAnalysePage() {
                 </Alert>
               ) : null}
               <div className="actions">
-                <Button href={`/analyse?id=${result.id}`}>
+                <Button href={analysisPath(result.id)}>
                   Ouvrir la relecture
                   <Icon name="chevron" />
                 </Button>

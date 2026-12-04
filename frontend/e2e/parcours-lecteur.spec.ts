@@ -88,7 +88,7 @@ test.describe.serial("le rôle lecteur consulte, en lecture seule", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).click();
 
     await ligne.getByRole("link", { name: /Consulter/ }).click();
-    await page.waitForURL(/\/analyse\?id=/);
+    await page.waitForURL(/\/analyses\/[^/]+$/);
     await expect(page.locator(".trace")).toBeVisible({ timeout: 30_000 });
     for (const action of ["Clôturer l'analyse", "Générer le compte rendu", "Ajouter une détection", "Valider", "Rejeter", "Corriger"]) {
       await expect(page.getByRole("button", { name: action, exact: true })).toHaveCount(0);
@@ -104,8 +104,10 @@ test.describe.serial("le rôle lecteur consulte, en lecture seule", () => {
     await capture(page, "analyse");
 
     // Compte rendu : pas de production, pas d'options inutiles.
-    const id = new URL(page.url()).searchParams.get("id");
+    const id = new URL(page.url()).pathname.split("/").pop();
+    // Ancienne adresse du compte rendu : redirigée vers /analyses/<id>/compte-rendu.
     await page.goto(`/compte-rendu?id=${id}`);
+    await page.waitForURL(`**/analyses/${id}/compte-rendu`);
     await expect(page.getByText("Votre rôle permet de consulter l’analyse, pas de produire son compte rendu.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Télécharger le PDF" })).toHaveCount(0);
     await expect(page.getByLabel("Inclure l’image annotée")).toHaveCount(0);

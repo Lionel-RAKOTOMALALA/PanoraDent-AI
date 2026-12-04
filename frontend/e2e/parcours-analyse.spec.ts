@@ -181,7 +181,7 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
     await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
     await page.goto("/historique");
     await page.locator("tbody tr").first().getByRole("link", { name: /Ouvrir/ }).click();
-    await page.waitForURL(/\/analyse\?id=/);
+    await page.waitForURL(/\/analyses\/[^/]+$/);
     await expect(page.locator("[data-det]").first()).toBeVisible();
     await expect(page.getByText(/Modèle .* en \d/)).toBeVisible(); // version et durée de traitement
 

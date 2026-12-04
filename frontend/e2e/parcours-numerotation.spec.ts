@@ -60,7 +60,7 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
     await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
     await page.goto("/historique");
     await page.locator("tbody tr").first().getByRole("link", { name: /Ouvrir/ }).click();
-    await page.waitForURL(/\/analyse\?id=/);
+    await page.waitForURL(/\/analyses\/[^/]+$/);
     analyseUrl = new URL(page.url()).pathname + new URL(page.url()).search;
 
     await expect(schema(page).locator(".tooth")).toHaveCount(32, { timeout: 60_000 });
