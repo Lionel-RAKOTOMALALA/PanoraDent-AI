@@ -1,6 +1,6 @@
 import { ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
 import { useRouter } from "next/router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 
 import {
@@ -21,8 +21,8 @@ import type { AccountSession, CurrentUser, PhotoSource, UserPreferences } from "
 import { NewPasswordFields, checkNewPassword } from "@/features/set-password";
 import { toAppError } from "@/shared/api";
 import { formatDateTime } from "@/shared/lib";
-import { Alert, Avatar, Badge, Button, Field, GoogleMark, Icon, Input, PasswordInput, Select, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
-import type { AlertTone } from "@/shared/ui";
+import { Alert, Avatar, Badge, Button, Field, FileUpload, GoogleMark, Icon, Input, PasswordInput, Select, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
+import type { AlertTone, FileUploadItem } from "@/shared/ui";
 import { AppShell } from "@/widgets/app-shell";
 
 type TabId = "informations" | "preferences" | "securite";
@@ -89,19 +89,47 @@ function Msg({ msg }: { msg: Notice | null }) {
 
 // --- Informations -------------------------------------------------------------------------------
 
-function PhotoCard() {
+/** Photo du compte, en ligne en tête de la carte d'identité : avatar à gauche, dépôt beUI à droite. */
+function PhotoField() {
   const { user, setUser } = useCurrentUser();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [items, setItems] = useState<FileUploadItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Notice | null>(null);
   const name = displayName(user);
+  const source = user?.photoSource;
 
-  const run = async (action: () => Promise<CurrentUser>, success: string) => {
+  const patch = (id: string, next: Partial<FileUploadItem>) => setItems((list) => list.map((it) => (it.id === id ? { ...it, ...next } : it)));
+
+  const upload = async (item: FileUploadItem, file: File | undefined) => {
+    setMsg(null);
+    if (!file) return;
+    if (!PHOTO_TYPES.includes(file.type)) {
+      patch(item.id, { status: "error", error: "formats acceptés : JPEG, PNG ou WebP" });
+      return;
+    }
+    if (file.size > PHOTO_MAX) {
+      patch(item.id, { status: "error", error: "la photo dépasse 2 Mo" });
+      return;
+    }
+    patch(item.id, { status: "uploading", progress: 60 });
+    setBusy(true);
+    try {
+      setUser(await uploadMyPhoto(file));
+      patch(item.id, { status: "success", progress: 100 });
+    } catch (cause) {
+      patch(item.id, { status: "error", error: toAppError(cause).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
     setBusy(true);
     setMsg(null);
     try {
-      setUser(await action());
-      setMsg({ tone: "success", text: success });
+      setUser(await removeMyPhoto());
+      setItems([]);
+      setMsg({ tone: "success", text: "Photo importée retirée." });
     } catch (cause) {
       setMsg({ tone: "danger", text: toAppError(cause).message });
     } finally {
@@ -109,49 +137,36 @@ function PhotoCard() {
     }
   };
 
-  const onFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = ""; // permet de reprendre le même fichier
-    if (!file) return;
-    if (!PHOTO_TYPES.includes(file.type)) {
-      setMsg({ tone: "danger", text: "Formats acceptés : JPEG, PNG ou WebP." });
-      return;
-    }
-    if (file.size > PHOTO_MAX) {
-      setMsg({ tone: "danger", text: "La photo dépasse 2 Mo." });
-      return;
-    }
-    run(() => uploadMyPhoto(file), "Photo de profil mise à jour.");
-  };
-
-  const source = user?.photoSource;
   return (
-    <section className="card card-pad" aria-labelledby="h-photo">
-      <div className="card-head">
-        <h3 id="h-photo">Photo de profil</h3>
-      </div>
-      <div className="btn-row" style={{ alignItems: "center", gap: "var(--space-4, 16px)" }}>
-        <Avatar src={user?.photoUrl} name={name} style={{ width: 72, height: 72, fontSize: "var(--text-lg, 1.25rem)" }} />
-        <div className="form" style={{ gap: 8 }}>
-          <p className="hint" style={{ margin: 0 }}>
-            {source ? SOURCE_LABEL[source] : "Aucune photo : vos initiales sont affichées."}
-            {source !== "importee" ? " Vous pouvez importer la vôtre (JPEG, PNG ou WebP, 2 Mo au plus) : elle sera recadrée en carré." : null}
-          </p>
-          <div className="btn-row">
-            <input ref={inputRef} type="file" accept={PHOTO_TYPES.join(",")} hidden onChange={onFile} />
-            <Button variant="secondary" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
-              <Icon name="upload" /> {source === "importee" ? "Changer la photo" : "Importer une photo"}
+    <div className="profil-photo" role="group" aria-labelledby="h-photo">
+      <Avatar src={user?.photoUrl} name={name} className="profil-photo-avatar" />
+      <div className="profil-photo-body">
+        <div className="profil-photo-head">
+          <span id="h-photo" className="label">
+            Photo de profil
+          </span>
+          <span className="hint">{source ? SOURCE_LABEL[source] : "Aucune photo : vos initiales sont affichées."}</span>
+          {source === "importee" ? (
+            <Button variant="ghost" size="sm" disabled={busy} onClick={remove}>
+              Retirer la photo importée
             </Button>
-            {source === "importee" ? (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(removeMyPhoto, "Photo importée retirée.")}>
-                Retirer la photo importée
-              </Button>
-            ) : null}
-          </div>
+          ) : null}
         </div>
+        <FileUpload
+          value={items}
+          onValueChange={(next) => setItems(next.slice(-1))}
+          onFilesAdded={(added, files) => added.forEach((it, i) => upload(it, files[i]))}
+          onRetry={(it) => upload(it, it.file)}
+          accept={PHOTO_TYPES.join(",")}
+          multiple={false}
+          disabled={busy}
+          title={source === "importee" ? "Changer la photo" : "Importer une photo"}
+          description="JPEG, PNG ou WebP, 2 Mo au plus : elle sera recadrée en carré."
+          className="profil-photo-upload"
+        />
+        <Msg msg={msg} />
       </div>
-      <Msg msg={msg} />
-    </section>
+    </div>
   );
 }
 
@@ -241,6 +256,7 @@ function IdentityCard() {
       <div className="card-head">
         <h3 id="h-info">Identité et coordonnées</h3>
       </div>
+      <PhotoField />
       <form className="form" onSubmit={save}>
         <div className="grid-2">
           {IDENTITY_FIELDS.map((f) => (
@@ -653,10 +669,7 @@ export function ProfilPage() {
         </TabsList>
         <TabsContent value="informations" className="profil-panel profil-panel-informations">
           {tab === "informations" ? (
-            <>
-              <PhotoCard />
-              <IdentityCard />
-            </>
+            <IdentityCard />
           ) : null}
         </TabsContent>
         <TabsContent value="preferences" className="profil-panel profil-panel-preferences">

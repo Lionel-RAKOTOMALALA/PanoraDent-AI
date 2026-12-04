@@ -33,15 +33,41 @@
   /* Panneaux : grilles selon l'onglet, une colonne sur écran étroit */
   .profil-panel { margin-top: var(--space-5); display: grid; gap: var(--page-gap); align-items: start; border-radius: var(--radius-xl); }
   .profil-panel:focus-visible { box-shadow: none; }
-  .profil-panel-informations { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); }
   .profil-panel-preferences { max-width: 880px; }
   .profil-panel-securite { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .profil-panel-securite > .alert, .profil-panel-securite > section:last-child { grid-column: 1 / -1; }
   @media (max-width: 1100px) {
-    .profil-panel-informations, .profil-panel-securite { grid-template-columns: minmax(0, 1fr); }
+    .profil-panel-securite { grid-template-columns: minmax(0, 1fr); }
   }
-  /* Carte photo en colonne : avatar au-dessus du texte */
-  .profil-panel-informations > section:first-child .btn-row { flex-direction: column; align-items: flex-start !important; }
+  /* Photo en tête de la carte d'identité, en ligne : avatar, puis titre et dépôt beUI */
+  .profil-photo {
+    display: flex; align-items: flex-start; gap: var(--space-5);
+    padding-bottom: var(--space-5); margin-bottom: var(--space-5); border-bottom: 1px solid var(--color-border);
+  }
+  .profil-photo-avatar { width: 88px; height: 88px; flex: none; font-size: var(--text-xl); box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 6px var(--color-primary-soft); }
+  .profil-photo-body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .profil-photo-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+  .profil-photo-head .hint { margin: 0; }
+  .profil-photo-head > button { margin-left: auto; }
+  @media (max-width: 560px) {
+    /* Avatar et titre côte à côte, zone de dépôt sur toute la largeur en dessous */
+    .profil-photo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+    .profil-photo-body { display: contents; }
+    .profil-photo-body > :not(.profil-photo-head) { grid-column: 1 / -1; }
+    .profil-photo-avatar { width: 56px; height: 56px; font-size: var(--text-base); }
+    .profil-photo-head > button { margin-left: 0; }
+    .profil-photo-upload > button { padding: var(--space-3) var(--space-4); }
+    .profil-photo-upload > button > span:last-child { display: none; }
+  }
+
+  /* Zone de dépôt beUI aux couleurs de la marque (pas de preflight : bouton remis à zéro) */
+  .profil-photo-upload > button { font: inherit; padding: var(--space-4) var(--space-5); background: var(--color-surface); border-color: var(--color-border-strong); cursor: pointer; color: var(--color-ink); }
+  .profil-photo-upload > button:hover, .profil-photo-upload > button[data-dragging="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); }
+  .profil-photo-upload > button > span:first-child { background: var(--color-primary-soft); color: var(--color-primary); width: 44px; height: 44px; }
+  .profil-photo-upload > button > span:last-child { background: var(--color-surface); }
+  .profil-photo-upload ul { margin: 0; padding: 0; list-style: none; }
+  .profil-photo-upload ul:empty { display: none; }
+  .profil-photo-upload li button { border: 0; padding: 0; background: transparent; cursor: pointer; }
 
   .card h3 { font-size: var(--text-lg); }
   .card-head { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
