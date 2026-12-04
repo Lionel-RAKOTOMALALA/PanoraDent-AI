@@ -35,6 +35,8 @@ import {
   useToast,
 } from "@/shared/ui";
 
+import { MotionShowcase } from "./MotionShowcase";
+
 const COLORS = [
   ["primary", "Action principale, liens"],
   ["primary-hover", "Survol"],
@@ -68,6 +70,7 @@ const SECTIONS = [
   ["fondations", "Fondations"],
   ["icones", "Icônes"],
   ["composants", "Composants"],
+  ["mouvement", "Mouvement"],
   ["donnees", "Données"],
   ["detections", "Détections"],
   ["etats", "États communs"],
@@ -293,6 +296,10 @@ export function DesignSystemPage() {
               <Alert tone="info">Aucune donnée identifiante : seul l’identifiant anonyme figure au compte rendu.</Alert>
             </Card>
           </div>
+        </Section>
+
+        <Section id="mouvement" title="Mouvement" lead="Composants animés (beUI) et jetons d’animation : discrets, au service de la lecture, et coupés si le système demande de réduire les animations.">
+          <MotionShowcase />
         </Section>
 
         <Section id="donnees" title="Données" lead="Indicateurs à anneau, graphiques (une seule couleur d’accent, comparaison en gris pointillé, infobulle au clavier, données toujours accessibles), tableaux et pagination.">
