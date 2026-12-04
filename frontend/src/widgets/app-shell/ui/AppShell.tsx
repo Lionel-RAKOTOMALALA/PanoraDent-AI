@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { fetchModelVersions } from "@/entities/model-version";
 import { SessionStatus, displayName, roleLabel, updateMyPreferences, useCurrentUser } from "@/entities/session";
 import type { PermissionCode } from "@/entities/session";
-import { cx, useAppTheme } from "@/shared/lib";
+import { cx, switchThemeWithWipe, useAppTheme } from "@/shared/lib";
 import { Avatar, Button, Card, Icon, Loader, Logo, UserPhoto } from "@/shared/ui";
 
 import { isNavGroup, visibleNavigation } from "../model/navigation";
@@ -114,8 +114,9 @@ function Topbar({ title, crumbs, headerContent, headerActions, onMenu }: TopbarP
   // Préférence du compte, lue avec `/moi` au chargement de l'application.
   const { theme, toggle } = useAppTheme(user?.preferences?.theme);
   const dark = theme === "dark";
-  const switchTheme = async () => {
-    const next = toggle();
+  const switchTheme = async (origin?: Element | null) => {
+    const next = dark ? "light" : "dark";
+    switchThemeWithWipe(origin, next, toggle);
     try {
       // Mémorisé sur le compte : le même thème sur tous les postes.
       const preferences = await updateMyPreferences({ theme: next === "dark" ? "sombre" : "clair" });
@@ -142,7 +143,7 @@ function Topbar({ title, crumbs, headerContent, headerActions, onMenu }: TopbarP
       <div className="top-tools">
         <CommandMenu dark={dark} onToggleTheme={switchTheme} />
         <NotificationBell />
-        <button type="button" className="btn btn-ghost btn-sm theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={switchTheme}>
+        <button type="button" className="btn btn-ghost btn-sm theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={(event) => switchTheme(event.currentTarget)}>
           <Icon name={dark ? "sun" : "contrast"} />
         </button>
         <div className="top-actions">

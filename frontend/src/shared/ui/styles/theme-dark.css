@@ -22,3 +22,12 @@
 :root[data-theme="dark"] .illus { mix-blend-mode: normal; background: #fff; border-radius: var(--radius-lg); }
 :root[data-theme="dark"] .sheet { color: #0F2A43; }
 :root[data-theme="dark"] .proto-banner { background: #2A1F0B; color: #FDE68A; border-bottom-color: #4A3410; }
+
+/* Changement de thème en balayage circulaire (View Transitions, cf. shared/lib/theme-wipe). */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: theme-wipe 560ms var(--ease-drawer) both; }
+@keyframes theme-wipe {
+  from { clip-path: circle(0 at var(--wipe-x, 50%) var(--wipe-y, 0)); }
+  to { clip-path: circle(var(--wipe-r, 150vmax) at var(--wipe-x, 50%) var(--wipe-y, 0)); }
+}

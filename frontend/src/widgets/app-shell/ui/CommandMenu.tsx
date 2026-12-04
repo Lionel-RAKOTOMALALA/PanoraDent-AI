@@ -53,7 +53,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
 
 export interface CommandMenuProps {
   dark: boolean;
-  onToggleTheme: () => void;
+  onToggleTheme: (origin?: Element | null) => void;
 }
 
 /**
@@ -86,7 +86,7 @@ export function CommandMenu({ dark, onToggleTheme }: CommandMenuProps) {
     return [
       ...pages,
       { id: "profil", label: "Mon profil", group: "Compte", icon: UserRound, keywords: ["préférences", "mot de passe"], onSelect: () => void router.push("/profil") },
-      { id: "theme", label: dark ? "Passer en mode clair" : "Passer en mode sombre", group: "Compte", icon: dark ? Sun : Moon, keywords: ["thème", "sombre", "clair"], onSelect: onToggleTheme },
+      { id: "theme", label: dark ? "Passer en mode clair" : "Passer en mode sombre", group: "Compte", icon: dark ? Sun : Moon, keywords: ["thème", "sombre", "clair"], onSelect: () => onToggleTheme(document.querySelector(".theme-toggle")) },
       {
         id: "deconnexion",
         label: "Se déconnecter",
