@@ -26,7 +26,9 @@ async function signInWithPassword(page: Page, email: string, password: string) {
 }
 
 async function signOut(page: Page) {
-  await page.locator("#sidebar").getByRole("button", { name: "Se déconnecter" }).click();
+  // Déconnexion depuis le menu du compte, au pied de la barre latérale.
+  await page.locator("#sidebar").locator("[aria-haspopup=menu]").click();
+  await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
   await page.waitForURL(/\/connexion/);
 }
 

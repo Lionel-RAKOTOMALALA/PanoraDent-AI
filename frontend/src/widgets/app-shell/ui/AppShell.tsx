@@ -1,3 +1,4 @@
+import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -24,10 +25,15 @@ import {
   Avatar,
   Button,
   Card,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Icon,
   Loader,
   Logo,
-  UserPhoto,
   useAnimatedSidebar,
 } from "@/shared/ui";
 
@@ -143,25 +149,35 @@ function Sidebar({ page }: SidebarProps) {
         </nav>
       </AnimatedSidebarContent>
       <AnimatedSidebarFooter className="sb-foot">
-        <div className="user-chip" title={collapsed ? name : undefined}>
-          <Avatar src={user?.photoUrl} name={name} />
-          <span className="user-chip-text">
-            <span className="user-chip-name">{name}</span>
-            <span className="muted">{roleLabel(user?.role)}</span>
-          </span>
-        </div>
-        <AnimatedSidebarMenu>
-          <AnimatedSidebarMenuItem>
-            <AnimatedSidebarMenuButton href="/profil" isActive={page === "profil"} icon={<Icon name="user" />} className="nav-link">
-              Profil
-            </AnimatedSidebarMenuButton>
-          </AnimatedSidebarMenuItem>
-          <AnimatedSidebarMenuItem>
-            <AnimatedSidebarMenuButton onSelect={signOut} icon={<Icon name="logout" />} className="nav-link">
+        {/* Menu du compte : profil et déconnexion, ouvert vers le haut depuis la pastille. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger>
+            <button type="button" className="user-chip user-menu-trigger" title={collapsed ? `${name} — menu du compte` : undefined}>
+              <Avatar src={user?.photoUrl} name={name} />
+              <span className="user-chip-text">
+                <span className="user-chip-name">{name}</span>
+                <span className="muted">{roleLabel(user?.role)}</span>
+              </span>
+              <ChevronsUpDown aria-hidden="true" className="user-chip-caret" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" sideOffset={8} className="user-menu">
+            <DropdownMenuLabel className="user-menu-head">
+              <span className="user-chip-name">{name}</span>
+              {user?.email && user.email !== name ? <span className="user-menu-email">{user.email}</span> : null}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void router.push("/profil")}>
+              <UserRound aria-hidden="true" />
+              Mon profil
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem tone="destructive" onSelect={() => void signOut()}>
+              <LogOut aria-hidden="true" />
               Se déconnecter
-            </AnimatedSidebarMenuButton>
-          </AnimatedSidebarMenuItem>
-        </AnimatedSidebarMenu>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         {modelVersion ? (
           <p className="sb-model muted">
             Modèle <span className="mono">{modelVersion}</span>
@@ -208,7 +224,6 @@ function Topbar({ title, crumbs, headerContent, headerActions }: TopbarProps) {
     }
   };
   const themeLabel = dark ? "Passer en mode clair" : "Passer en mode sombre";
-  const name = displayName(user);
   return (
     <header className="topbar">
       <SidebarToggle />
@@ -226,11 +241,6 @@ function Topbar({ title, crumbs, headerContent, headerActions }: TopbarProps) {
         <button type="button" className="btn btn-ghost btn-sm theme-toggle" aria-label={themeLabel} title={themeLabel} onClick={(event) => switchTheme(event.currentTarget)}>
           <Icon name={dark ? "sun" : "contrast"} />
         </button>
-        <div className="top-actions">
-          <Link className="icon-btn avatar-btn" href="/profil" aria-label={`Mon profil : ${name}`}>
-            <UserPhoto src={user?.photoUrl} name={name} />
-          </Link>
-        </div>
       </div>
     </header>
   );
