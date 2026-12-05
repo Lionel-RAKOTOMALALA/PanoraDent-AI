@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 
 import {
   AnswerStatus, citationParts, clipboardText, conclusionBlock, deleteConversation, fetchConversation, sourceOrigin,
   streamQuestion, validateQuestion,
 } from "@/entities/assistant";
-import type { Answer } from "@/entities/assistant";
+import type { Answer, AnswerSource } from "@/entities/assistant";
 import { detectionType } from "@/entities/detection";
 import { toAppError } from "@/shared/api";
 import { Icon } from "@/shared/ui";
@@ -267,6 +267,35 @@ interface RealBotMessageProps {
   onInsert: ((answer: Answer) => void) | null;
 }
 
+/** Passages de la documentation, dépliables, chacun menant à son document. */
+interface SourceListProps {
+  sources: readonly AnswerSource[];
+  label: string;
+  /** Déplier d'emblée le premier passage (lecture immédiate). */
+  openFirst?: boolean;
+}
+
+const SourceList = forwardRef<HTMLDivElement, SourceListProps>(function SourceList({ sources, label, openFirst = false }, ref) {
+  return (
+    <div className="srcs" ref={ref} aria-label={label}>
+      {sources.map((src, i) => (
+        <details key={src.number} className="src" data-source={src.number} open={openFirst && i === 0 ? true : undefined}>
+          <summary>
+            <b>
+              [{src.number}] {src.title}
+            </b>
+            <span className="origin">{sourceOrigin(src)}</span>
+          </summary>
+          <q>{src.excerpt}</q>
+          <a className="src-link" href={src.url} target="_blank" rel="noopener noreferrer">
+            Ouvrir le document{src.page ? ` à la page ${src.page}` : ""}
+          </a>
+        </details>
+      ))}
+    </div>
+  );
+});
+
 function RealBotMessage({ answer, onCopy, onInsert }: RealBotMessageProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const open = (n: number) => {
@@ -301,22 +330,7 @@ function RealBotMessage({ answer, onCopy, onInsert }: RealBotMessageProps) {
                 ),
               )}
             </p>
-            <div className="srcs" ref={listRef} aria-label="Sources citées">
-              {answer.sources.map((src) => (
-                <details key={src.number} className="src" data-source={src.number}>
-                  <summary>
-                    <b>
-                      [{src.number}] {src.title}
-                    </b>
-                    <span className="origin">{sourceOrigin(src)}</span>
-                  </summary>
-                  <q>{src.excerpt}</q>
-                  <a className="src-link" href={src.url} target="_blank" rel="noopener noreferrer">
-                    Ouvrir le document{src.page ? ` à la page ${src.page}` : ""}
-                  </a>
-                </details>
-              ))}
-            </div>
+            <SourceList ref={listRef} sources={answer.sources} label="Sources citées" />
             <div className="msg-actions">
               <button type="button" className="vbtn outline" onClick={() => onCopy(answer)}>
                 <Icon name="copy" />
@@ -331,7 +345,11 @@ function RealBotMessage({ answer, onCopy, onInsert }: RealBotMessageProps) {
             </div>
           </>
         ) : (
-          <p>{answer.text}</p>
+          <>
+            <p>{answer.text}</p>
+            {/* Synthèse retirée ou impossible : les passages de la documentation restent lisibles. */}
+            {answer.sources.length ? <SourceList sources={answer.sources} label="Passages de la documentation" openFirst /> : null}
+          </>
         )}
         {answer.status === AnswerStatus.INTERRUPTED ? null : (
           <p className="reminder">
@@ -344,12 +362,19 @@ function RealBotMessage({ answer, onCopy, onInsert }: RealBotMessageProps) {
   );
 }
 
-/** Brouillon en cours de rédaction : affiché tel quel, vérifié à la fin. */
+/**
+ * Réponse en cours. D'abord la recherche ; dès qu'elle aboutit (moins d'une
+ * seconde), les passages trouvés s'affichent, lisibles tout de suite : ils
+ * viennent tels quels de la documentation. La synthèse s'écrit ensuite
+ * dessous, brouillon vérifié à la fin.
+ */
 interface DraftMessageProps {
   text: string;
+  /** Passages retrouvés ; `null` tant que la recherche n'a pas abouti. */
+  sources: readonly AnswerSource[] | null;
 }
 
-function DraftMessage({ text }: DraftMessageProps) {
+function DraftMessage({ text, sources }: DraftMessageProps) {
   return (
     <div className="msg bot draft" data-testid="assistant-brouillon" aria-busy="true">
       <span className="who">
@@ -357,18 +382,36 @@ function DraftMessage({ text }: DraftMessageProps) {
         Assistant PanoraDent
       </span>
       <div className="body">
-        {text ? (
-          <p>{text}</p>
-        ) : (
+        {sources === null ? (
           <span className="typing">
             <i />
             <i />
             <i /> Recherche dans la base documentaire…
           </span>
+        ) : (
+          <>
+            {sources.length ? (
+              <>
+                <p className="found">
+                  {sources.length} passage{sources.length > 1 ? "s" : ""} trouvé{sources.length > 1 ? "s" : ""} dans la documentation
+                </p>
+                <SourceList sources={sources} label="Passages trouvés" openFirst />
+              </>
+            ) : null}
+            {text ? (
+              <p className="synth">{text}</p>
+            ) : (
+              <span className="typing">
+                <i />
+                <i />
+                <i /> Synthèse en cours…
+              </span>
+            )}
+          </>
         )}
         <p className="reminder">
           <Icon name="clock" />
-          Rédaction en cours : les sources sont vérifiées à la fin. Une réponse qui ne les cite pas sera retirée.
+          Synthèse en cours : les sources sont vérifiées à la fin. Une synthèse qui ne les cite pas sera retirée.
         </p>
       </div>
     </div>
@@ -404,6 +447,7 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
   const [thread, setThread] = useState<ThreadState>({ loading: !demo && canAsk, suggestions: [], readOnly: false, error: null });
   const [status, setStatus] = useState<PaneStatus>("idle");
   const [draft, setDraft] = useState<string | null>(null);
+  const [found, setFound] = useState<AnswerSource[] | null>(null);
   const [input, setInput] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -468,6 +512,7 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
     lastQuestion.current = text;
     setMsgs((m) => [...m, { who: "user", text, pending: true }]);
     setDraft("");
+    setFound(null);
     setStatus("streaming");
     const controller = new AbortController();
     abortRef.current = controller;
@@ -476,6 +521,7 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
       // Hors démonstration, la vue porte toujours l'identifiant de l'analyse.
       const fin = await streamQuestion(analysisId!, text, {
         signal: controller.signal,
+        onStart: setFound,
         onFragment: (fragment) => setDraft((d) => (d ?? "") + fragment),
       });
       setMsgs((m) => [...withoutPending(m), fin.question, fin.answer]);
@@ -498,6 +544,7 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
       }
     } finally {
       setDraft(null);
+      setFound(null);
       abortRef.current = null;
     }
   };
@@ -600,7 +647,7 @@ export function AssistantPane({ vm, current, pendingQuestion, onQuestionHandled,
             <BotMessage key={i} m={m} index={i} onFeedback={(idx, fb) => setMsgs((list) => list.map((x, k) => (k === idx ? { ...x, fb } : x)))} />
           ),
         )}
-        {draft !== null ? <DraftMessage text={draft} /> : null}
+        {draft !== null ? <DraftMessage text={draft} sources={found} /> : null}
         {status === "loading" ? (
           <div className="msg bot">
             <span className="who">

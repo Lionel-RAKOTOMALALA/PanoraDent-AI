@@ -112,7 +112,7 @@ def _enregistrer(db: Session, analyse: Analysis, auteur_id, question: str, repon
 
 async def repondre_en_flux(fabrique, analyse_id: str, auteur_id, question: str, request: Request | None = None,
                            *, vectoriseur=None, redacteur=None):
-    """Événements d'une réponse au fil de l'eau : (« debut », n passages),
+    """Événements d'une réponse au fil de l'eau : (« debut », passages retrouvés),
     (« fragment », texte)…, puis (« fin », (question, réponse)) une fois la
     réponse vérifiée et enregistrée.
 
@@ -136,7 +136,7 @@ async def repondre_en_flux(fabrique, analyse_id: str, auteur_id, question: str, 
         reponse = prep.reponse
         try:
             if reponse is None:
-                yield "debut", len(prep.extraits)
+                yield "debut", assistant.passages(prep)
                 async for genre, valeur in assistant.rediger_en_flux(prep, question, redacteur):
                     if genre == "fragment":
                         yield "fragment", valeur

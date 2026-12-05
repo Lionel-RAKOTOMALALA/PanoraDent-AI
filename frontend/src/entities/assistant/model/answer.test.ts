@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AnswerStatus, citationParts, normalizeAnswer, sourceOrigin, validateQuestion } from "./answer";
+import { AnswerStatus, citationParts, normalizeAnswer, normalizeSources, sourceOrigin, validateQuestion } from "./answer";
 import type { AnswerDto } from "./types";
 
 const DTO: AnswerDto = {
@@ -48,5 +48,17 @@ describe("réponse de l'assistant", () => {
     expect(validateQuestion("  a ")).toMatch(/trois caractères/);
     expect(validateQuestion("x".repeat(1001))).toMatch(/1000/);
     expect(validateQuestion("Que signifie LPA ?")).toBeNull();
+  });
+});
+
+describe("passages trouvés, avant la synthèse", () => {
+  it("prennent la forme des sources, lien à la page pour un PDF", () => {
+    const [p] = normalizeSources([{ numero: 1, document_id: "d1", titre: "Guide", format: "pdf", page: 4, extrait: "Une zone sombre." }]);
+    expect(p).toMatchObject({ number: 1, title: "Guide", page: 4, section: null, excerpt: "Une zone sombre." });
+    expect(p.url).toMatch(/\/documents\/d1\/fichier#page=4$/);
+  });
+
+  it("absents (ancien serveur) : aucune", () => {
+    expect(normalizeSources(undefined)).toEqual([]);
   });
 });

@@ -90,7 +90,10 @@ def test_reponse_au_fil_de_l_eau_puis_verifiee_et_enregistree(praticien, analyse
     assert r.headers["content-type"].startswith("text/event-stream")
     assert r.headers["x-accel-buffering"] == "no" and r.headers["cache-control"] == "no-cache"
     ev = evenements(r.text)
-    assert ev[0] == ("debut", {"passages": 1})
+    genre, debut = ev[0]
+    # Les passages arrivent avant la synthèse, à lire sans l'attendre.
+    assert genre == "debut" and debut["passages"] == 1
+    assert debut["sources"][0]["titre"] == "Guide" and debut["sources"][0]["extrait"]
     fragments = [d["texte"] for g, d in ev if g == "fragment"]
     assert len(fragments) > 3                      # livrée par morceaux
     genre, fin = ev[-1]

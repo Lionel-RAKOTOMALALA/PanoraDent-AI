@@ -88,7 +88,8 @@ def poser_en_flux(
     """Réponse au fil de l'eau. Les refus (droits, analyse clôturée, question
     invalide) sont des réponses JSON ordinaires, AVANT l'ouverture du flux.
 
-    Événements : `debut` {passages}, `fragment` {texte} (brouillon non
+    Événements : `debut` {passages, sources} (les passages retrouvés, à lire
+    sans attendre la synthèse), `fragment` {texte} (brouillon non
     vérifié), puis `fin` {question, reponse, avertissement} (réponse vérifiée,
     enregistrée dans le fil)."""
     a = _analyse(db, analysis_id, utilisateur)
@@ -102,7 +103,7 @@ def poser_en_flux(
         async with aclosing(flux):   # coupé : le générateur interne est fermé, la rédaction s'arrête
             async for genre, valeur in flux:
                 if genre == "debut":
-                    yield _evenement("debut", {"passages": valeur})
+                    yield _evenement("debut", {"passages": len(valeur), "sources": valeur})
                 elif genre == "fragment":
                     yield _evenement("fragment", {"texte": valeur})
                 else:

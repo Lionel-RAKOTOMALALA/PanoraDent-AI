@@ -102,15 +102,15 @@ export interface ServerSentEvent {
 
 /** Événements du flux de `POST /analyses/{id}/conversation/flux`. */
 export type ConversationStreamEvent =
-  | { type: "debut"; data: { passages: number } }
+  | { type: "debut"; data: { passages: number; sources?: SourceDto[] } }
   | { type: "fragment"; data: { texte: string } }
   | { type: "fin"; data: { question: MessageDto; reponse: MessageDto; avertissement?: string } };
 
 /** Options de `streamQuestion`. */
 export interface StreamQuestionOptions {
   signal?: AbortSignal;
-  /** Nombre de passages retrouvés, avant la rédaction. */
-  onStart?: (passages: number) => void;
+  /** Passages retrouvés dans la documentation, avant la synthèse : à lire sans l'attendre. */
+  onStart?: (sources: AnswerSource[]) => void;
   /** Brouillon reçu à mesure. */
   onFragment?: (texte: string) => void;
 }

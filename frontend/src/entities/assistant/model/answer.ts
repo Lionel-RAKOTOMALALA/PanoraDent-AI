@@ -31,21 +31,26 @@ function sourceUrl(src: SourceDto): string {
   return src.format === "pdf" && src.page ? `${base}#page=${src.page}` : base;
 }
 
+/** Sources ou passages du serveur → forme de l'interface. */
+export function normalizeSources(dtos: readonly SourceDto[] | null | undefined): AnswerSource[] {
+  return (dtos ?? []).map((s) => ({
+    number: s.numero,
+    documentId: s.document_id,
+    title: s.titre,
+    section: s.section ?? null,
+    page: s.page ?? null,
+    excerpt: s.extrait ?? "",
+    url: sourceUrl(s),
+  }));
+}
+
 export function normalizeAnswer(dto: AnswerDto): Answer {
   return {
     // Statut absent ou inconnu : aucune entrée, repli sur l'échec.
     status: STATUSES[dto.statut!] ?? AnswerStatus.FAILURE,
     text: dto.texte ?? "",
     warning: dto.avertissement ?? "",
-    sources: (dto.sources ?? []).map((s) => ({
-      number: s.numero,
-      documentId: s.document_id,
-      title: s.titre,
-      section: s.section ?? null,
-      page: s.page ?? null,
-      excerpt: s.extrait ?? "",
-      url: sourceUrl(s),
-    })),
+    sources: normalizeSources(dto.sources),
   };
 }
 

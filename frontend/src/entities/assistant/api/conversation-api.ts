@@ -1,5 +1,6 @@
 import { AppError, ErrorCode, errorFromResponse, fetchWithSession, httpClient } from "@/shared/api";
 
+import { normalizeSources } from "../model/answer";
 import { normalizeConversation, normalizeMessage, parseEventStream } from "../model/conversation";
 import type {
   Conversation, ConversationDto, ConversationStreamEvent, StreamQuestionOptions, StreamedExchange,
@@ -21,7 +22,8 @@ export async function deleteConversation(analysisId: string): Promise<void> {
 /**
  * `POST /api/v1/analyses/{id}/conversation/flux` — réponse au fil de l'eau.
  *
- * `onFragment(texte)` reçoit le BROUILLON à mesure ; la promesse se résout
+ * `onStart(passages)` reçoit les passages retrouvés dès la fin de la
+ * recherche, avant la synthèse ; `onFragment(texte)` reçoit le BROUILLON à mesure ; la promesse se résout
  * sur la réponse vérifiée et enregistrée : `{ question, answer, warning }`.
  * `signal` (AbortController) arrête la réponse : la connexion est coupée, le
  * serveur cesse de rédiger ; la promesse est alors rejetée (`AbortError`).
@@ -52,7 +54,7 @@ export async function streamQuestion(
     buffer = rest;
     // Données du serveur, non contrôlées : les types inconnus sont ignorés plus bas.
     for (const event of events as ConversationStreamEvent[]) {
-      if (event.type === "debut") onStart?.(event.data.passages);
+      if (event.type === "debut") onStart?.(normalizeSources(event.data.sources));
       else if (event.type === "fragment") onFragment?.(event.data.texte);
       else if (event.type === "fin") {
         const warning = event.data.avertissement ?? "";
