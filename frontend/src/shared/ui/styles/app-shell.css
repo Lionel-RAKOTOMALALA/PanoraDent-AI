@@ -44,8 +44,6 @@
 
 /* Mention en pied des écrans de l'application */
 /* margin-top: auto : en bas de l'écran sur une page courte, à la suite du contenu sinon. */
-.app-foot { margin-top: auto; padding: var(--space-4) var(--page-inset); border-top: 1px solid var(--color-border); font-size: var(--text-xs); color: var(--color-muted); display: flex; gap: var(--space-2); align-items: center; background: var(--color-surface); }
-.app-foot svg { width: 14px; height: 14px; color: var(--color-primary); flex: none; }
 
 /* Bascule clair / sombre */
 .theme-toggle { min-width: 40px; }

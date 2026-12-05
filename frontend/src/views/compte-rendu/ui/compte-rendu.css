@@ -78,7 +78,7 @@
 
   /* Impression : seule la feuille */
   @media print {
-    .proto-banner, .sidebar, .topbar, .actions, .menu-btn, .app-foot { display: none !important; }
+    .proto-banner, .sidebar, .topbar, .actions, .menu-btn { display: none !important; }
     .app, .main, .page { background: #fff; display: block; padding: 0; margin: 0; max-width: none; }
     .cr-grid { display: block; }
     .sheet-zone { background: #fff; border: 0; padding: 0; }

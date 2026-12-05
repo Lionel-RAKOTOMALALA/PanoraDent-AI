@@ -365,10 +365,6 @@ export function AppShell({ page, title, crumbs = "Application", docTitle, permis
           />
           <ServiceAlerts />
           {allowed && bare ? children : <main className="page">{allowed ? children : <Forbidden />}</main>}
-          <footer className="app-foot">
-            <Icon name="info" />
-            <span>Prototype d’aide à la décision — non certifié. Le praticien garde la décision.</span>
-          </footer>
         </div>
       </AnimatedSidebarProvider>
       {allowed ? overlay : null}
