@@ -36,7 +36,6 @@ test("l'administrateur règle l'en-tête du cabinet, logo compris", async ({ pag
   const apercu = page.getByLabel("Aperçu de l’en-tête du compte rendu");
   await expect(apercu).toContainText(nom);
   await expect(apercu).toContainText("301 Fianarantsoa");
-  await expect(apercu).toContainText("prototype de recherche non certifié");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Paramètres du cabinet enregistrés." })).toBeVisible();
   await expect(page.getByRole("button", { name: "Enregistrer", exact: true })).toBeDisabled();

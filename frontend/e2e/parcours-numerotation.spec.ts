@@ -66,8 +66,11 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
 
     await expect(schema(page).locator(".tooth")).toHaveCount(32, { timeout: 60_000 });
     await page.getByRole("tab", { name: "Dents" }).click();
-    // Dents détectées = calque « Dents » de la visionneuse.
+    // Dents détectées = calque « Dents » de la visionneuse (menu « Calques »).
+    const calques = page.getByRole("button", { name: /Calques/ });
+    await calques.click();
     const nDents = Number(await page.getByRole("button", { name: /^Dents/ }).locator(".n").textContent());
+    await calques.click();
     await expect(schema(page).locator('.tooth[data-etat="present"], .tooth[data-etat="anomaly"]')).toHaveCount(nDents);
 
     // Une seule dent dans l'ordre de tabulation ; flèche droite : la voisine.

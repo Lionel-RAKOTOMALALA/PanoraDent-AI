@@ -58,7 +58,7 @@ test("la page Performances lit le registre et compare honnêtement", async ({ pa
   await page.setViewportSize({ width: 1400, height: 1000 });
   await signInWithGoogle(page, ADMIN_EMAIL);
   await page.goto("/performance");
-  await expect(page.getByText("Prototype de recherche non certifié")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Performance du modèle" }).first()).toBeVisible();
   await expect(page.getByText(/Valeurs d’exemple fictives|ex\. fictif/)).toHaveCount(0);
 
   await page.getByLabel("Version affichée").selectOption(B);

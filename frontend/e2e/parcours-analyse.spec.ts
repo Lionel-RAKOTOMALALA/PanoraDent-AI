@@ -183,7 +183,8 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
     await page.locator("tbody tr").first().getByRole("link", { name: /Ouvrir/ }).click();
     await page.waitForURL(/\/analyses\/[^/]+$/);
     await expect(page.locator("[data-det]").first()).toBeVisible();
-    await expect(page.getByText(/Modèle .* en \d/)).toBeVisible(); // version et durée de traitement
+    // Version et durée de traitement : dans l'onglet « Infos » du panneau.
+    await expect(page.locator(".trace")).toContainText(/Modèle .* en \d/);
 
     // Seuil : filtrage local, aucune requête vers l'API.
     const requetes: string[] = [];
@@ -224,7 +225,8 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
     // H : tout masquer, puis tout réafficher.
     await page.keyboard.press("h");
     await expect(page.locator("[data-det]")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Tout afficher" })).toBeVisible();
+    // Le bouton « Calques » montre alors combien de calques restent affichés : aucun.
+    await expect(page.getByRole("button", { name: /Calques/ })).toContainText("0/");
     await page.keyboard.press("h");
     await expect(page.locator("[data-det]").first()).toBeVisible();
 

@@ -23,7 +23,7 @@ async function signInWithGoogle(page: Page, email: string) {
 test("abaisser la durée de conservation bloque la purge dans la même session", async ({ page, browser }) => {
   await signInWithGoogle(page, ADMIN_EMAIL);
   await page.goto("/admin/cabinet");
-  const duree = page.getByLabel("Durée de conservation (jours)");
+  const duree = page.getByLabel("Durée (jours)");
   await expect(duree).toHaveValue(/^\d+$/);
   const avant = Number(await duree.inputValue());
 
@@ -62,7 +62,7 @@ test("abaisser la durée de conservation bloque la purge dans la même session",
 
   // Remise à la valeur d'origine (l'allonger ne bloque rien).
   await page.goto("/admin/cabinet");
-  await page.getByLabel("Durée de conservation (jours)").fill(String(avant));
+  await page.getByLabel("Durée (jours)").fill(String(avant));
   await page.getByRole("button", { name: "Enregistrer la durée" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Durée de conservation du journal enregistrée." })).toBeVisible();
 });
