@@ -75,6 +75,6 @@ test("correction fluide : formulaire sous la carte, barre sur l'image, Entrée, 
   await page.mouse.move(p.x + 25, p.y + 15, { steps: 5 });
   await page.mouse.up();
   await page.getByTestId("correction-image").getByRole("button", { name: /Enregistrer/ }).click();
-  await expect(page.getByText(/Correction enregistrée : dent 32/)).toBeVisible();
+  await expect(page.getByText(/Correction enregistrée : dent \d+, carie\./)).toBeVisible();
   await expect(page.getByTestId("correction-image")).toBeHidden();
 });

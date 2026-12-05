@@ -149,7 +149,7 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
     await expect(avancement(page)).toHaveText("3 sur 3 détections revues");
 
     // Double-clic sur un cadre : correction directe ; Échap l'abandonne sans rien enregistrer.
-    await page.locator(".stage [data-det]").first().dblclick({ force: true });
+    await page.locator(".stage [data-det]").first().locator("rect").first().dblclick({ force: true });
     await expect(page.getByTestId("correction-image")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("correction-image")).toBeHidden();
