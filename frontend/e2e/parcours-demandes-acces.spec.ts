@@ -50,8 +50,14 @@ async function demander(browser: Browser, { nom, email, profil, cabinet, ville, 
   const dialog = v.getByRole("dialog");
   await dialog.getByLabel("Nom et prénom").fill(nom);
   await dialog.getByLabel("Profil").selectOption(profil);
-  await dialog.getByLabel("Cabinet ou établissement").fill(cabinet);
-  await dialog.getByLabel("Ville").fill(ville);
+  if (profil === "Patient") {
+    // Un patient n'a ni cabinet ni ville d'exercice : les champs disparaissent.
+    await expect(dialog.getByLabel("Cabinet ou établissement")).toHaveCount(0);
+    await expect(dialog.getByLabel("Ville")).toHaveCount(0);
+  } else {
+    await dialog.getByLabel("Cabinet ou établissement").fill(cabinet);
+    await dialog.getByLabel("Ville").fill(ville);
+  }
   await dialog.getByLabel("E-mail professionnel").fill(email);
   await dialog.getByLabel("Message (facultatif)").fill(message);
   await dialog.getByRole("button", { name: "Envoyer la demande" }).click();
@@ -66,7 +72,7 @@ test("demande d'accès : prévenu en direct, acceptée avec le rôle choisi, ou 
   test.setTimeout(120_000);
   const marque = Date.now();
   const hery = { nom: `Rasoanaivo Hery ${marque}`, email: `hery.${marque}@e2e.example.org`, profil: "Patient",
-    cabinet: "Université de Toliara", ville: "Toliara", message: "Patient du cabinet, pour suivre mes radiographies." };
+    cabinet: "", ville: "", message: "Patient du cabinet, pour suivre mes radiographies." };
   const intrus = { nom: `Inconnu ${marque}`, email: `inconnu.${marque}@e2e.example.org`, profil: "Patient",
     cabinet: "", ville: "", message: "" };
 
@@ -80,7 +86,7 @@ test("demande d'accès : prévenu en direct, acceptée avec le rôle choisi, ou 
   const reponse = await demander(browser, hery);
   await cloche.click();
   const lien = page.getByRole("region", { name: "Notifications" }).getByRole("link", { name: new RegExp(`Demande d’accès : ${hery.nom}|Demande d'accès : ${hery.nom}`) });
-  await expect(lien).toContainText("Université de Toliara, Toliara");
+  await expect(lien).toBeVisible();
   await lien.click();
   await page.waitForURL(/\/admin\/demandes-acces\?demande=/);
   const carte = page.getByRole("article", { name: `Demande de ${hery.nom}` });

@@ -29,6 +29,8 @@ interface RequestState {
 export function RequestAccessModal({ open, onClose }: RequestAccessModalProps) {
   const [form, setForm] = useState<AccessRequestForm>(VIDE);
   const [state, setState] = useState<RequestState>({ status: "idle", error: null, message: null });
+  // Un patient n'a ni cabinet ni ville d'exercice : ces champs ne lui sont pas demandés.
+  const patient = form.profile === "Patient";
   const set = (key: keyof AccessRequestForm) => (event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [key]: event.target.value }));
 
   const close = () => {
@@ -46,7 +48,13 @@ export function RequestAccessModal({ open, onClose }: RequestAccessModalProps) {
     }
     setState({ status: "pending", error: null, message: null });
     try {
-      const message = await submitAccessRequest({ ...form, name: form.name.trim(), email: form.email.trim() });
+      const message = await submitAccessRequest({
+        ...form,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        // Champs masqués : rien de ce qui a pu y être saisi avant de changer de profil n'est envoyé.
+        ...(patient ? { office: "", city: "" } : {}),
+      });
       setState({ status: "sent", error: null, message });
     } catch (cause) {
       // Trop de demandes depuis ce poste (429), champ refusé (422), réseau : le message du serveur.
@@ -96,18 +104,22 @@ export function RequestAccessModal({ open, onClose }: RequestAccessModalProps) {
                   ))}
                 </select>
               </div>
-              <div className="field">
-                <label className="label" htmlFor="aCab">
-                  Cabinet ou établissement
-                </label>
-                <input className="input" id="aCab" maxLength={160} value={form.office} onChange={set("office")} />
-              </div>
-              <div className="field">
-                <label className="label" htmlFor="aCity">
-                  Ville
-                </label>
-                <input className="input" id="aCity" maxLength={80} value={form.city} onChange={set("city")} />
-              </div>
+              {patient ? null : (
+                <>
+                  <div className="field">
+                    <label className="label" htmlFor="aCab">
+                      Cabinet ou établissement
+                    </label>
+                    <input className="input" id="aCab" maxLength={160} value={form.office} onChange={set("office")} />
+                  </div>
+                  <div className="field">
+                    <label className="label" htmlFor="aCity">
+                      Ville
+                    </label>
+                    <input className="input" id="aCity" maxLength={80} value={form.city} onChange={set("city")} />
+                  </div>
+                </>
+              )}
             </div>
             <div className="field">
               <label className="label" htmlFor="aMail">
