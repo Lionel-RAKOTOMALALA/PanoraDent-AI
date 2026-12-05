@@ -141,10 +141,10 @@ export function PerformancePage() {
 
   return (
     <AppShell page="performance" title="Performance du modèle" permission={Permission.MODEL_READ} className="v-performance">
-      <Alert tone="warning" role="note" title="Prototype de recherche non certifié">
+      {/* <Alert tone="warning" role="note" title="Prototype de recherche non certifié">
         Ces mesures décrivent le modèle sur des radiographies publiques (DENTEX). Elles ne garantissent pas sa performance sur vos clichés : le
         diagnostic et la conduite à tenir relèvent du praticien.
-      </Alert>
+      </Alert> */}
 
       <div className="page-head">
         <div>

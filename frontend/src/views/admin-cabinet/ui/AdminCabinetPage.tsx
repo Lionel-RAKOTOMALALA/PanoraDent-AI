@@ -71,10 +71,10 @@ function HeaderPreview({ values, logoUrl }: HeaderPreviewProps) {
         <span />
         <span />
       </div>
-      <div className="cab-sheet-foot">
+      {/* <div className="cab-sheet-foot">
         <span>PanoraDent AI — prototype de recherche non certifié. Le praticien garde la décision.</span>
         {values.notes.trim() ? <span>{values.notes.trim()}</span> : null}
-      </div>
+      </div> */}
     </div>
   );
 }
