@@ -36,9 +36,11 @@ export interface ReportFile {
   fileName: string;
 }
 
-/** Ce qu'on relit d'une erreur HTTP (forme d'une erreur axios). */
-interface ErrorWithBody {
-  response?: { data?: unknown };
+/** Réponse « enveloppe » du serveur : le PDF encodé en base64 dans du JSON. */
+interface ReportEnvelope {
+  nom: string;
+  type: string;
+  contenu: string;
 }
 
 export const DEFAULT_REPORT_OPTIONS: Required<ReportOptions> = { image: true, comments: true, rejected: false };
@@ -48,40 +50,28 @@ export function toReportParams({ image = true, comments = true, rejected = false
   return { image, commentaires: comments, rejetees: rejected, brouillon: draft, telecharger: download };
 }
 
-/** Nom du fichier annoncé par le serveur (`Content-Disposition`), sinon un nom par défaut. */
-export function fileNameFrom(disposition: string | null | undefined, fallback = "compte-rendu.pdf"): string {
-  const m = /filename="?([^";]+)"?/i.exec(disposition ?? "");
-  return m ? m[1] : fallback;
+/** Octets d'un contenu base64. */
+function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }
 
 /**
- * Réponse demandée en binaire : une erreur du serveur arrive alors comme un
- * Blob. On la relit en JSON pour que son message (« Clôturez la relecture… »)
- * remonte tel quel, et non un simple « erreur 409 ».
+ * Le PDF est demandé dans une enveloppe JSON (`enveloppe=true`), pas en
+ * binaire : les gestionnaires de téléchargement installés dans le navigateur
+ * (IDM, NDM…) repèrent une réponse PDF, coupent la requête de la page pour
+ * récupérer le fichier eux-mêmes, et la page reçoit un corps vide — aperçu
+ * blanc, fichier de 0 octet. Une réponse JSON leur échappe. Les erreurs
+ * arrivent en JSON, leur message remonte tel quel.
  */
-export async function withJsonErrorBody<E>(error: E): Promise<E> {
-  const response = (error as ErrorWithBody | null | undefined)?.response;
-  const data = response?.data;
-  if (response && data && typeof (data as { text?: unknown }).text === "function") {
-    try {
-      response.data = JSON.parse(await (data as Blob).text());
-    } catch {
-      /* corps illisible : le message générique selon le statut s'appliquera */
-    }
-  }
-  return error;
-}
-
 async function requestPdf(analysisId: string, options: ReportOptions | undefined, mode: ReportMode): Promise<ReportFile> {
-  try {
-    const { data, headers } = await httpClient.get<Blob>(`/analyses/${analysisId}/compte-rendu`, {
-      params: toReportParams(options, mode),
-      responseType: "blob",
-    });
-    return { blob: data, fileName: fileNameFrom(headers?.["content-disposition"] as string | undefined) };
-  } catch (error) {
-    throw await withJsonErrorBody(error);
-  }
+  const { data } = await httpClient.get<ReportEnvelope>(`/analyses/${analysisId}/compte-rendu`, {
+    params: { ...toReportParams(options, mode), enveloppe: true },
+  });
+  const bytes = fromBase64(data.contenu);
+  return { blob: new Blob([bytes], { type: data.type || "application/pdf" }), fileName: data.nom || "compte-rendu.pdf" };
 }
 
 /** Aperçu (affiché, journalisé comme « généré »). */

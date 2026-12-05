@@ -2,7 +2,11 @@
 
 `GET /analyses/{id}/compte-rendu` — options en paramètres de requête :
 `image`, `rejetees`, `commentaires` ; `brouillon` pour un aperçu pendant la
-relecture ; `telecharger` pour un fichier joint plutôt qu'un affichage.
+relecture ; `telecharger` pour un fichier joint plutôt qu'un affichage ;
+`enveloppe` pour recevoir le PDF encodé en base64 dans une réponse JSON
+(`{"nom", "type", "contenu"}`). L'application web passe par l'enveloppe : les
+gestionnaires de téléchargement (extensions IDM, NDM…) interceptent toute
+réponse PDF, coupent la requête de la page et lui laissent un corps vide.
 
 - Analyse clôturée : le compte rendu définitif.
 - Analyse terminée, non clôturée : refus, sauf `brouillon=true` — aperçu
@@ -10,10 +14,12 @@ relecture ; `telecharger` pour un fichier joint plutôt qu'un affichage.
 - Chaque génération est journalisée (aperçu ou téléchargement), avec son
   auteur, sa date, la référence et les options.
 """
+import base64
 import io
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse
 from PIL import Image
 from sqlalchemy.orm import Session
 
@@ -49,6 +55,7 @@ def compte_rendu_pdf(
     commentaires: bool = True,
     brouillon: bool = False,
     telecharger: bool = False,
+    enveloppe: bool = False,
     utilisateur: Utilisateur = Depends(exiger(REPORT_GENERATE)),
     db: Session = Depends(get_db),
 ):
@@ -81,6 +88,9 @@ def compte_rendu_pdf(
                  "commentaires": commentaires},
     )
     nom = f"compte-rendu-{a.reference}{'-brouillon' if brouillon else ''}.pdf"
+    if enveloppe:
+        return JSONResponse({"nom": nom, "type": "application/pdf", "contenu": base64.b64encode(pdf).decode("ascii")},
+                            headers={"Cache-Control": "no-store"})
     return Response(pdf, media_type="application/pdf", headers={
         "Content-Disposition": f'{"attachment" if telecharger else "inline"}; filename="{nom}"',
         "Cache-Control": "no-store",

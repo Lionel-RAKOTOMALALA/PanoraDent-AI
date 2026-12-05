@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { httpClient, toAppError } from "@/shared/api";
 
-import { fetchReportDownload, fetchReportPreview, fileNameFrom, toReportParams } from "./report-api";
+import { fetchReportDownload, fetchReportPreview, toReportParams } from "./report-api";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -14,26 +14,23 @@ describe("compte rendu : requêtes vers le serveur", () => {
     expect(toReportParams(undefined, { draft: true })).toMatchObject({ image: true, rejetees: false, brouillon: true });
   });
 
-  it("nom du fichier annoncé par le serveur", () => {
-    expect(fileNameFrom('attachment; filename="compte-rendu-PDX-2026-0003.pdf"')).toBe("compte-rendu-PDX-2026-0003.pdf");
-    expect(fileNameFrom(undefined)).toBe("compte-rendu.pdf");
-  });
-
-  it("aperçu et téléchargement : même route, en binaire, avec les bons paramètres", async () => {
+  it("aperçu et téléchargement : même route, PDF reçu dans une enveloppe JSON", async () => {
     const get = vi.spyOn(httpClient, "get").mockResolvedValue({
-      data: new Blob(["%PDF"]), headers: { "content-disposition": 'inline; filename="compte-rendu-PDX-1-brouillon.pdf"' },
+      data: { nom: "compte-rendu-PDX-1-brouillon.pdf", type: "application/pdf", contenu: btoa("%PDF-1.4") },
     });
     const apercu = await fetchReportPreview("a1", { image: true, comments: false, rejected: false }, { draft: true });
     expect(apercu.fileName).toBe("compte-rendu-PDX-1-brouillon.pdf");
+    expect(apercu.blob.type).toBe("application/pdf");
+    expect(await apercu.blob.text()).toBe("%PDF-1.4");
     expect(get).toHaveBeenLastCalledWith("/analyses/a1/compte-rendu", {
-      params: { image: true, commentaires: false, rejetees: false, brouillon: true, telecharger: false }, responseType: "blob",
+      params: { image: true, commentaires: false, rejetees: false, brouillon: true, telecharger: false, enveloppe: true },
     });
     await fetchReportDownload("a1", { image: true, comments: true, rejected: true });
-    expect(get.mock.calls.at(-1)?.[1]?.params).toMatchObject({ telecharger: true, brouillon: false, rejetees: true });
+    expect(get.mock.calls.at(-1)?.[1]?.params).toMatchObject({ telecharger: true, brouillon: false, rejetees: true, enveloppe: true });
   });
 
-  it("le message du serveur remonte malgré la réponse binaire", async () => {
-    const corps = new Blob([JSON.stringify({ code: "analyse_non_cloturee", message: "Clôturez la relecture pour produire le compte rendu." })]);
+  it("le message du serveur remonte tel quel", async () => {
+    const corps = { code: "analyse_non_cloturee", message: "Clôturez la relecture pour produire le compte rendu." };
     vi.spyOn(httpClient, "get").mockRejectedValue({ response: { status: 409, data: corps } });
     const erreur = toAppError(await fetchReportDownload("a1", {}).catch((e: unknown) => e));
     expect(erreur.message).toBe("Clôturez la relecture pour produire le compte rendu.");

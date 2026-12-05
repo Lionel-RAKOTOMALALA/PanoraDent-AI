@@ -4,6 +4,7 @@ Le PDF est produit sans compression des pages : son texte se lit dans les
 octets, ce qui permet de vérifier ce qu'il contient (et ce qu'il ne contient
 pas) sans bibliothèque de lecture.
 """
+import base64
 import io
 import re
 from datetime import datetime, timezone
@@ -48,6 +49,22 @@ def test_refuse_avant_la_cloture_sauf_brouillon_affiche(connecte, analyse, objet
 
     r = praticien.get(_url(analyse, "/compte-rendu"), params={"brouillon": "true", "telecharger": "true"})
     assert r.status_code == 409 and r.json()["code"] == "brouillon_non_telechargeable"
+
+
+def test_enveloppe_json_porte_le_meme_pdf(connecte, analyse, objets):
+    """L'application lit le PDF dans une réponse JSON : les gestionnaires de
+    téléchargement n'interceptent pas une réponse JSON comme un PDF."""
+    poser_image(objets)
+    praticien = connecte(PRATICIEN)
+    cloturer(praticien, analyse)
+
+    brut = praticien.get(_url(analyse, "/compte-rendu"))
+    r = praticien.get(_url(analyse, "/compte-rendu"), params={"enveloppe": "true", "telecharger": "true"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
+    corps = r.json()
+    assert corps["type"] == "application/pdf" and corps["nom"].startswith("compte-rendu-") and corps["nom"].endswith(".pdf")
+    pdf = base64.b64decode(corps["contenu"])
+    assert pdf.startswith(b"%PDF") and pages(pdf) == pages(brut.content)
 
 
 def test_compte_rendu_definitif_journalise_affichage_et_telechargement(connecte, analyse, objets, db):
