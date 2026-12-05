@@ -30,7 +30,8 @@ test("l'administrateur règle l'en-tête du cabinet, logo compris", async ({ pag
   await page.waitForURL(/\/admin\/cabinet/);
 
   await page.getByLabel("Nom du cabinet").fill(nom);
-  await page.getByLabel("Adresse").fill("Rue de l'Indépendance\n301 Fianarantsoa");
+  await page.getByLabel("Adresse", { exact: true }).fill("Rue de l'Indépendance");
+  await page.getByLabel("Code postal et ville").fill("301 Fianarantsoa");
   await page.getByLabel("Mentions du cabinet (facultatives)").fill("Document destiné au dossier du patient.");
   const apercu = page.getByLabel("Aperçu de l’en-tête du compte rendu");
   await expect(apercu).toContainText(nom);
