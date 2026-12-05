@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import { STATUS_LABEL, aboveThreshold, isDashed, isProposed, pct, sortDetections, thresholdFor, useAnalysisWorkspace } from "@/entities/analysis";
@@ -60,8 +60,8 @@ function Row({ d, selected, hovered, hiddenLayer, dim, optional, onSelect, onHov
 
 /**
  * Verdict sous la carte sélectionnée : les boutons de la fiche de détail sont
- * sous la liste, souvent hors de vue. « Corriger » ouvre le formulaire de la
- * fiche, que l'on fait alors défiler jusqu'à la vue.
+ * sous la liste, souvent hors de vue. « Corriger » remplace ces boutons par
+ * le formulaire de correction, au même endroit.
  */
 interface QuickVerdictProps {
   d: Pick<ViewDetection, "status">;
@@ -90,6 +90,56 @@ function QuickVerdict({ d, busy, onValidate, onCorrect, onReject }: QuickVerdict
       </button>
     </div>
   );
+}
+
+/**
+ * Formulaire de la correction en cours : le cadre se règle sur l'image, le
+ * type et la dent ici ; chaque changement s'affiche aussitôt sur l'image.
+ * Placé sous la carte sélectionnée, là où étaient les boutons de verdict.
+ */
+interface CorrectionFormProps {
+  prefix: string;
+  d: Pick<ViewDetection, "label" | "fdi">;
+  teeth: readonly Pick<ViewTooth, "fdi">[];
+  busy: boolean;
+  onChange: (patch: Partial<TypeTooth>) => void;
+  onCancel: () => void;
+  onSave: () => void;
+}
+
+const CorrectionForm = forwardRef<HTMLDivElement, CorrectionFormProps>(function CorrectionForm({ prefix, d, teeth, busy, onChange, onCancel, onSave }, ref) {
+  return (
+    <div ref={ref} className="row-correct" role="group" aria-label="Correction de la détection" data-testid={`correction-${prefix}`}>
+      <p className="row-correct-hint">
+        <Icon name="move" />
+        <span>Glissez le cadre sur l&apos;image ou tirez une poignée. Changez le type ou la dent si besoin.</span>
+      </p>
+      <TypeToothFields prefix={prefix} label={d.label} fdi={d.fdi} teeth={teeth} onChange={onChange} />
+      <div className="two">
+        <button type="button" className="vbtn outline" aria-label="Annuler la correction" title="Annuler (Échap)" onClick={onCancel}>
+          Annuler <kbd>Échap</kbd>
+        </button>
+        <button type="button" className="vbtn accent" aria-label="Enregistrer la correction" title="Enregistrer la correction (Entrée)" disabled={busy} onClick={onSave}>
+          <Icon name="check" />
+          Enregistrer <kbd>Entrée</kbd>
+        </button>
+      </div>
+    </div>
+  );
+});
+
+/**
+ * Amène un élément en vue dans le panneau qui défile, sans faire défiler la
+ * page : l'image reste en place pendant que l'on règle le cadre.
+ */
+function revealInPanel(el: HTMLElement | null): void {
+  let box = el?.parentElement ?? null;
+  while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (!el || !box || box === document.body || box === document.documentElement) return;
+  const r = el.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  if (r.bottom > b.bottom) box.scrollBy({ top: r.bottom - b.bottom + 8, behavior: "smooth" });
+  else if (r.top < b.top) box.scrollBy({ top: r.top - b.top - 8, behavior: "smooth" });
 }
 
 const fdiOptions = (teeth: readonly Pick<ViewTooth, "fdi">[]): number[] =>
@@ -205,13 +255,8 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
   const locked = closed || !canReview;
   const [note, setNote] = useState(current?.note ?? "");
   const noteChanged = Boolean(current) && note.trim() !== (current?.note ?? "").trim();
-  const [correction, setCorrection] = useState<TypeTooth | null>(null);
   useEffect(() => setNote(current?.note ?? ""), [current?.id, current?.note]);
-  useEffect(() => {
-    if (mode === "correct" && current) setCorrection({ label: current.label, fdi: current.fdi });
-    else setCorrection(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, current?.id]);
+  const correcting = mode === "correct" && Boolean(current) && !locked;
 
   const pool = dets.filter((d) => (!onlyPending || d.status === "pending") && matchesFilters(d, filters));
   const above = sortDetections(pool.filter((d) => aboveThreshold(d, seuil)), sort);
@@ -229,21 +274,31 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
     reviewerName,
   });
 
-  const detailRef = useRef<HTMLDivElement>(null);
-  const quick = (d: ViewDetection) =>
-    d.id === sel && !locked && mode !== "correct" && !(mode === "drawn" && draft) ? (
-      <QuickVerdict
-        key={`v${d.id}`}
-        d={d}
+  // Formulaire de correction : sous la carte si elle est dans la liste, sinon dans la fiche.
+  const correctionInline = correcting && above.some((d) => d.id === sel);
+  const correctionRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (correcting) requestAnimationFrame(() => revealInPanel(correctionRef.current));
+  }, [correcting, sel]);
+  const correctionForm = (prefix: string) =>
+    current ? (
+      <CorrectionForm
+        key={`c${prefix}`}
+        ref={correctionRef}
+        prefix={prefix}
+        d={current}
+        teeth={vm.teeth}
         busy={busy}
-        onValidate={() => actions.validate(note)}
-        onReject={() => actions.reject(note)}
-        onCorrect={() => {
-          actions.startCorrect();
-          requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
-        }}
+        onChange={actions.editCorrection}
+        onCancel={actions.cancelCorrect}
+        onSave={() => actions.saveCorrect(note)}
       />
     ) : null;
+  const quick = (d: ViewDetection) => {
+    if (d.id !== sel || locked || (mode === "drawn" && draft)) return null;
+    if (correctionInline) return correctionForm("q");
+    return <QuickVerdict key={`v${d.id}`} d={d} busy={busy} onValidate={() => actions.validate(note)} onReject={() => actions.reject(note)} onCorrect={actions.startCorrect} />;
+  };
 
   let lastFdi: number | null = null;
   const rows = above.map((d) => {
@@ -333,22 +388,15 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
             </>
           ) : null}
         </dl>
-        {mode === "correct" && correction ? (
-          <>
+        {correcting ? (
+          correctionInline ? (
             <p className="note-ro">
-              <Icon name="move" />
-              <span>Faites glisser le cadre pour le déplacer, la poignée en bas à droite pour le redimensionner.</span>
+              <Icon name="edit" />
+              <span>Correction en cours : enregistrez sous la détection, dans la liste, ou avec la touche Entrée.</span>
             </p>
-            <TypeToothFields prefix="c" label={correction.label} fdi={correction.fdi} teeth={vm.teeth} onChange={(patch) => setCorrection((c) => ({ ...(c as TypeTooth), ...patch }))} />
-            <div className="two">
-              <button type="button" className="vbtn outline" onClick={actions.cancelCorrect}>
-                Annuler
-              </button>
-              <button type="button" className="vbtn accent" disabled={busy} onClick={() => actions.saveCorrect(correction, note)}>
-                Enregistrer la correction
-              </button>
-            </div>
-          </>
+          ) : (
+            correctionForm("c")
+          )
         ) : !locked ? (
           <>
             <div className="actions" role="group" aria-label="Verdict">
@@ -535,7 +583,7 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
           </details>
         ) : null}
       </div>
-      <div className="detail" aria-live="polite" ref={detailRef}>
+      <div className="detail" aria-live="polite">
         {detail}
       </div>
       {canReview ? (

@@ -213,6 +213,13 @@ export function AnalysePage() {
             onSelect={(detId) => session.select(detId, false)}
             onPickTooth={session.pickTooth}
             onDrawEnd={session.onDrawEnd}
+            onEdit={(detId) => {
+              if (!session.canEdit) return;
+              session.select(detId, false);
+              session.actions.startCorrect();
+            }}
+            onCorrectSave={() => void session.actions.saveCorrect(dets.find((d) => d.id === ui.sel)?.note)}
+            onCorrectCancel={session.actions.cancelCorrect}
             loading={loading}
             error={error}
             onRetry={reload}

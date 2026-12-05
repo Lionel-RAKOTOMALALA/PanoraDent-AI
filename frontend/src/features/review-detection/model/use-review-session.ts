@@ -15,7 +15,7 @@ import {
 import type { AnalysisViewModel, DetectionSort, ReviewSummary, ViewDetection, WorkspaceState, WorkspaceUi } from "@/entities/analysis";
 import { Verdict, detectionType } from "@/entities/detection";
 import type { Box } from "@/entities/detection";
-import { keyBelongsToField } from "@/shared/lib";
+import { keyBelongsToField, keyBelongsToTextEntry } from "@/shared/lib";
 
 import { makeReview, readResume, verdictOfStatus, writeResume } from "./review-api";
 import type { NewReviewDetection, VerdictOptions } from "./review-api";
@@ -51,8 +51,11 @@ export interface ReviewActions {
   saveNote: (comment?: string) => Promise<boolean>;
   undo: () => Promise<boolean>;
   startCorrect: () => void;
+  /** Type ou dent changés pendant la correction : appliqués tout de suite au cadre (aperçu), rétablis si on annule. */
+  editCorrection: (values: { label?: string; fdi?: number | null }) => void;
   cancelCorrect: () => void;
-  saveCorrect: (values: { label: string; fdi: number | null }, comment?: string) => Promise<void>;
+  /** Enregistre la correction en cours : cadre, type et dent tels qu'affichés. */
+  saveCorrect: (comment?: string) => Promise<void>;
   askAbout: (d: Pick<ViewDetection, "fdi">) => void;
   startDraw: () => void;
   cancelDraw: () => void;
@@ -200,17 +203,34 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
     undo: () => undoLast(selection()),
     startCorrect: () => {
       const current = selection();
+      if (!current || espace().ui.mode === "correct") return;
       backup.current = { box: { ...current.box }, label: current.label, fdi: current.fdi };
-      patch({ mode: "correct", hint: "Correction : déplacez ou redimensionnez le cadre" });
+      patch({ mode: "correct", hint: "" });
+      viewerRef.current?.centerOn(current.box);
+    },
+    editCorrection: (values) => {
+      const current = selection();
+      if (current && espace().ui.mode === "correct") espace().updateDet(current.id, values);
     },
     cancelCorrect: () => {
       restoreBackup();
       patch({ mode: null, hint: "" });
     },
-    saveCorrect: async ({ label, fdi }, comment) => {
+    saveCorrect: async (comment) => {
       const current = selection();
-      const original = backup.current;
-      const ok = await decide(current, Verdict.CORRECT, { comment, label, fdi, box: current.box, originalBox: original?.box });
+      if (!current || espace().ui.mode !== "correct") return;
+      const original = backup.current ?? { box: current.box, label: current.label, fdi: current.fdi };
+      const b = current.box;
+      const o = original.box;
+      if (current.label === original.label && current.fdi === original.fdi && b.x === o.x && b.y === o.y && b.w === o.w && b.h === o.h) {
+        // Rien de changé : on quitte la correction sans verdict.
+        backup.current = null;
+        patch({ mode: null, hint: "" });
+        espace().showToast("Aucune modification : rien n'a été enregistré.");
+        return;
+      }
+      // Le verdict compare aux valeurs d'origine : l'aperçu a déjà modifié la détection affichée.
+      const ok = await decide({ ...current, ...original }, Verdict.CORRECT, { comment, label: current.label, fdi: current.fdi, box: current.box, originalBox: original.box });
       if (ok) {
         backup.current = null;
         patch({ mode: null, hint: "" });
@@ -272,8 +292,18 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
   const keyRef = useRef<((e: KeyboardEvent) => void) | null>(null);
   keyRef.current = (e) => {
     const { ui: u } = espace();
-    if (!vm || pending || u.modal || e.ctrlKey || e.metaKey || e.altKey || keyBelongsToField(e.target, e.key)) return;
-    if (u.mode === "draw" || u.mode === "drawn" || u.mode === "correct") return;
+    if (!vm || pending || u.modal || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (u.mode === "correct") {
+      // Correction en cours : Entrée enregistre, Échap annule (sauf dans une zone de texte).
+      if (u.busy || keyBelongsToTextEntry(e.target)) return;
+      // Entrée sur un bouton garde son effet (Annuler ou Enregistrer au clavier).
+      if (e.key === "Enter" && !(e.target as Partial<Element> | null)?.closest?.("button")) void actions.saveCorrect(courante()?.note);
+      else if (e.key === "Escape") actions.cancelCorrect();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (keyBelongsToField(e.target, e.key) || u.mode === "draw" || u.mode === "drawn") return;
     const current = courante();
     const k = e.key;
     if (k === "j" || k === "J" || k === "ArrowDown" || k === "ArrowRight") step(1);

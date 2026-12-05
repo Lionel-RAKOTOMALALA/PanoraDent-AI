@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { keyBelongsToField } from "./keyboard";
+import { keyBelongsToField, keyBelongsToTextEntry } from "./keyboard";
 
 /** Élément minimal : `closest` sur la balise et un éventuel ancêtre. */
 interface FakeElement {
@@ -44,5 +44,20 @@ describe("raccourcis de la visionneuse et champs de saisie", () => {
 
   it("case à cocher : jamais une saisie", () => {
     expect(keyBelongsToField(el("input", { type: "checkbox" }), "h")).toBe(false);
+  });
+});
+
+describe("correction en cours : Entrée et Échap", () => {
+  it("liste déroulante, bouton, image : Entrée enregistre, Échap annule", () => {
+    expect(keyBelongsToTextEntry(el("select"))).toBe(false);
+    expect(keyBelongsToTextEntry(el("button"))).toBe(false);
+    expect(keyBelongsToTextEntry(el("div"))).toBe(false);
+    expect(keyBelongsToTextEntry(null)).toBe(false);
+  });
+
+  it("zone de commentaire ou champ de texte : les touches restent à la saisie", () => {
+    expect(keyBelongsToTextEntry(el("textarea"))).toBe(true);
+    expect(keyBelongsToTextEntry(el("input", { type: "text" }))).toBe(true);
+    expect(keyBelongsToTextEntry(el("input", { type: "checkbox" }))).toBe(false);
   });
 });

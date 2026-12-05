@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import type { AnalysisViewModel, LayerVisibility, ReviewMode, ViewDetection } from "@/entities/analysis";
 import { isDashed, pct } from "@/entities/analysis";
@@ -44,6 +44,12 @@ export interface ViewerProps {
   onPickTooth?: (fdi: number) => void;
   canReview?: boolean;
   hint: string;
+  /** Double-clic sur un cadre : le corriger. */
+  onEdit?: (detId: string) => void;
+  /** Correction en cours : boutons sur l'image. */
+  onCorrectSave?: () => void;
+  onCorrectCancel?: () => void;
+  busy?: boolean;
   panelClosed: boolean;
   onTogglePanel: () => void;
   loading?: boolean;
@@ -69,7 +75,7 @@ const closestWith = (target: EventTarget, selector: string): HTMLElement | SVGEl
  * de large, puis mises à l'échelle de l'image réelle.
  */
 export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
-  { vm, dets, visible, show, onToggleLayer, onToggleAll, onExport, exporting, sel, hover, onHover, onSelect, mode, draft, onDraft, onDrawEnd, onBoxChange, focusTooth, onPickTooth, canReview = true, hint, panelClosed, onTogglePanel, loading, error, onRetry, children },
+  { vm, dets, visible, show, onToggleLayer, onToggleAll, onExport, exporting, sel, hover, onHover, onSelect, mode, draft, onDraft, onDrawEnd, onBoxChange, focusTooth, onPickTooth, canReview = true, hint, onEdit, onCorrectSave, onCorrectCancel, busy, panelClosed, onTogglePanel, loading, error, onRetry, children },
   ref,
 ) {
   // Couches proposées : les dents, et les anomalies que sait produire le modèle de cette analyse.
@@ -217,6 +223,12 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
     }
   };
 
+  const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const id = closestWith(e.target, "[data-det]")?.dataset.det;
+    if (!id || !onEdit || (mode === "correct" && id === sel)) return;
+    onEdit(id);
+  };
+
   const onPointerUp = () => {
     if (drag.current?.kind === "draw") onDrawEnd();
     drag.current = null;
@@ -327,12 +339,13 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
 
       <div
         ref={stageRef}
-        className={`stage${panning ? " panning" : ""}${mode === "draw" ? " drawing" : ""}`}
+        className={`stage${panning ? " panning" : ""}${mode === "draw" ? " drawing" : ""}${mode === "correct" ? " correcting" : ""}`}
         aria-label={vm?.demo ? "Radiographie panoramique simulée avec les détections superposées" : "Radiographie panoramique avec les détections superposées"}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onDoubleClick={onDoubleClick}
       >
         {vm ? (
           <div className="layer" style={{ width: view.base, height: view.base / ratio, transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.zoom})` }}>
@@ -508,12 +521,25 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
             </svg>
           </div>
         ) : null}
-        <div className="stage-hint" role="status" data-show={hint ? "true" : "false"}>
-          {hint}
-        </div>
+        {mode === "correct" && onCorrectSave && onCorrectCancel ? (
+          <div className="stage-edit" role="group" aria-label="Correction en cours" data-testid="correction-image" onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <span>Glissez le cadre ou ses poignées</span>
+            <button type="button" className="vbtn outline" aria-label="Annuler la correction" onClick={onCorrectCancel}>
+              Annuler <kbd>Échap</kbd>
+            </button>
+            <button type="button" className="vbtn accent" aria-label="Enregistrer la correction" disabled={busy} onClick={onCorrectSave}>
+              <Icon name="check" />
+              Enregistrer <kbd>Entrée</kbd>
+            </button>
+          </div>
+        ) : (
+          <div className="stage-hint" role="status" data-show={hint ? "true" : "false"}>
+            {hint}
+          </div>
+        )}
         <span className="minimap-note">
           Molette ou + / − : zoom · 0 : ajuster · J / K : suivante / précédente
-          {canReview ? " · V / C / R : valider, corriger, rejeter · U : annuler" : ""} · H : tout masquer{vm?.demo ? " · Image simulée" : ""}
+          {canReview ? " · V / C / R : valider, corriger, rejeter · double-clic : corriger · U : annuler" : ""} · H : tout masquer{vm?.demo ? " · Image simulée" : ""}
         </span>
         <div className="overlay-state" data-show={loading ? "true" : "false"}>
           <div style={{ width: "70%", display: "grid", gap: 12 }}>

@@ -17,3 +17,12 @@ export function keyBelongsToField(target: EventTarget | null | undefined, key: s
   if (!NOT_TEXT.has(input.type)) return true;
   return input.type === "range" && ARROWS.has(key);
 }
+
+/** La cible est une zone de saisie de texte (Entrée et Échap lui reviennent). Une liste déroulante n'en est pas une. */
+export function keyBelongsToTextEntry(target: EventTarget | null | undefined): boolean {
+  const el = target as Partial<Pick<Element, "closest">> | null | undefined;
+  if (!el?.closest) return false;
+  if (el.closest("textarea, [contenteditable='true']")) return true;
+  const input = el.closest("input");
+  return Boolean(input) && !NOT_TEXT.has((input as HTMLInputElement).type);
+}

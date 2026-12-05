@@ -120,14 +120,21 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
     // Corriger : type et cadre (poignée), la proposition d'origine reste consultable.
     await expect(statut(page)).toHaveText("À revoir");
     await page.keyboard.press("c");
-    await detail(page).locator("#cType").selectOption("periapical_lesion");
+    // Le formulaire s'ouvre sous la carte sélectionnée, et la barre de correction sur l'image.
+    const correction = page.getByTestId("correction-q");
+    await expect(correction).toBeVisible();
+    await expect(page.getByTestId("correction-image")).toBeVisible();
+    await correction.locator("#qType").selectOption("periapical_lesion");
     const poignee = (await page.locator("[data-handle=br]").boundingBox())!;
     await page.mouse.move(poignee.x + poignee.width / 2, poignee.y + poignee.height / 2);
     await page.mouse.down();
     await page.mouse.move(poignee.x + 30, poignee.y + 20, { steps: 5 });
     await page.mouse.up();
-    await detail(page).getByRole("button", { name: "Enregistrer la correction" }).click();
+    // Entrée enregistre la correction, même depuis la liste déroulante du type.
+    await correction.locator("#qType").focus();
+    await page.keyboard.press("Enter");
     await expect(page.getByText(/Correction enregistrée/)).toBeVisible();
+    await expect(page.getByTestId("correction-image")).toBeHidden();
     await expect(avancement(page)).toHaveText("3 sur 3 détections revues");
 
     // Retour sur la détection corrigée : proposition d'origine, cadre fantôme, puis annulation.
@@ -139,6 +146,13 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
     await expect(statut(page)).toHaveText("À revoir");
     await expect(avancement(page)).toHaveText("2 sur 3 détections revues");
     await detail(page).getByRole("button", { name: "Valider" }).click();
+    await expect(avancement(page)).toHaveText("3 sur 3 détections revues");
+
+    // Double-clic sur un cadre : correction directe ; Échap l'abandonne sans rien enregistrer.
+    await page.locator(".stage [data-det]").first().dblclick({ force: true });
+    await expect(page.getByTestId("correction-image")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("correction-image")).toBeHidden();
     await expect(avancement(page)).toHaveText("3 sur 3 détections revues");
 
     // Ajouter une détection que le modèle n'a pas vue, par tracé direct.

@@ -200,6 +200,17 @@
   /* Verdict sous la carte sélectionnée (la fiche de détail est souvent hors de vue). */
   .row-verdict { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 2px 8px; }
   .row-verdict .vbtn { min-height: 34px; font-size: var(--text-xs); border-color: var(--color-viewer-border); }
+  /* Correction en cours, sous la carte sélectionnée. */
+  .row-correct { display: grid; gap: 8px; margin: 4px 2px 10px; padding: 10px; border: 1px solid var(--color-viewer-accent); border-radius: var(--radius-md); background: rgba(34, 211, 238, .06); }
+  .row-correct-hint { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: var(--text-xs); color: var(--color-viewer-text); }
+  .row-correct-hint svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--color-viewer-accent); }
+  .row-correct .vbtn, .stage-edit .vbtn { min-height: 36px; white-space: nowrap; gap: 6px; }
+  .ws kbd { font-family: var(--font-mono, monospace); font-size: 10px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; opacity: .7; margin-left: 4px; }
+  /* Barre de la correction en cours, sur l'image. */
+  .stage-edit { position: absolute; left: 50%; top: var(--space-3); transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 14px; border: 1px solid var(--color-viewer-accent); border-radius: 99px; background: rgba(11, 18, 32, .94); color: var(--color-viewer-text); font-size: var(--text-sm); box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
+  .stage-edit > span { white-space: nowrap; }
+  .stage-edit .vbtn { border-radius: 99px; white-space: nowrap; gap: 6px; }
+  .stage.correcting { cursor: default; }
   .st { display: inline-flex; align-items: center; gap: 5px; font-size: var(--text-xs); padding: 1px 8px; border-radius: 99px; border: 1px solid var(--color-viewer-border); color: var(--color-viewer-muted); }
   .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
   .st.validated { color: #4ADE80; border-color: rgba(74, 222, 128, .35); }

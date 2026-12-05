@@ -31,6 +31,10 @@ export interface AnalysisViewerProps {
   onSelect: (detectionId: string) => void;
   onPickTooth?: (fdi: number) => void;
   onDrawEnd: () => void;
+  /** Double-clic sur un cadre : le corriger. */
+  onEdit?: (detectionId: string) => void;
+  onCorrectSave?: () => void;
+  onCorrectCancel?: () => void;
   loading?: boolean;
   error?: { message: string } | null;
   onRetry?: () => void;
@@ -38,7 +42,7 @@ export interface AnalysisViewerProps {
 }
 
 export const AnalysisViewer = forwardRef<AnalysisViewerHandle, AnalysisViewerProps>(function AnalysisViewer(
-  { vm, canReview, onSelect, onPickTooth, onDrawEnd, loading, error, onRetry, children },
+  { vm, canReview, onSelect, onPickTooth, onDrawEnd, onEdit, onCorrectSave, onCorrectCancel, loading, error, onRetry, children },
   ref,
 ) {
   const inner = useRef<ViewerHandle>(null);
@@ -107,6 +111,10 @@ export const AnalysisViewer = forwardRef<AnalysisViewerHandle, AnalysisViewerPro
       onPickTooth={onPickTooth}
       canReview={canReview}
       hint={ui.hint}
+      onEdit={onEdit}
+      onCorrectSave={onCorrectSave}
+      onCorrectCancel={onCorrectCancel}
+      busy={ui.busy}
       panelClosed={ui.panelClosed}
       onTogglePanel={() => patch({ panelClosed: true })}
       loading={loading}
