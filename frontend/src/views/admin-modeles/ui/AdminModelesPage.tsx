@@ -82,42 +82,46 @@ export function AdminModelesPage() {
       ) : null}
 
       <section className="dcard active-card" aria-labelledby="h-active">
-        <h3 id="h-active">
+        <span className="active-ic" aria-hidden="true">
           <Icon name="cpu" />
-          Version en service :{" "}
+        </span>
+        <div className="active-body">
+          <h3 id="h-active">
+            Version en service :{" "}
+            {active ? (
+              <>
+                <span className="mono">{active.version}</span>
+                <Badge tone="success" dot>
+                  Active
+                </Badge>
+              </>
+            ) : (
+              <Badge tone="warning">Aucune — le service d’analyse est en mode démonstration</Badge>
+            )}
+          </h3>
           {active ? (
-            <>
-              <span className="mono">{active.version}</span>
-              <Badge tone="success" dot>
-                Active
-              </Badge>
-            </>
-          ) : (
-            <Badge tone="warning">Aucune — le service d’analyse est en mode démonstration</Badge>
-          )}
-        </h3>
-        {active ? (
-          <dl className="kv">
-            <div>
-              <dt>Active depuis</dt>
-              <dd>{active.activatedAt ? formatDateTime(active.activatedAt) : "—"}</dd>
-            </div>
-            <div>
-              <dt>Mesure (modèle anomalies)</dt>
-              <dd>
-                <Metrics version={active} />
-              </dd>
-            </div>
-            <div>
-              <dt>Découpage</dt>
-              <dd className="hash">{shortHash(active.splitHash)}</dd>
-            </div>
-            <div>
-              <dt>Données</dt>
-              <dd>{active.dataset || "—"}</dd>
-            </div>
-          </dl>
-        ) : null}
+            <dl className="kv">
+              <div>
+                <dt>Active depuis</dt>
+                <dd>{active.activatedAt ? formatDateTime(active.activatedAt) : "—"}</dd>
+              </div>
+              <div>
+                <dt>Mesure (modèle anomalies)</dt>
+                <dd>
+                  <Metrics version={active} />
+                </dd>
+              </div>
+              <div>
+                <dt>Découpage</dt>
+                <dd className="hash">{shortHash(active.splitHash)}</dd>
+              </div>
+              <div>
+                <dt>Données</dt>
+                <dd>{active.dataset || "—"}</dd>
+              </div>
+            </dl>
+          ) : null}
+        </div>
       </section>
 
       <section className="dcard" aria-labelledby="h-versions">
