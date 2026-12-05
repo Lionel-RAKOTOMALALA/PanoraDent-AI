@@ -137,6 +137,7 @@ test.describe.serial("seuils d'exploitation par classe", () => {
     await expect(page.getByTestId("verdict-facultatif")).toContainText("verdict facultatif");
 
     // Curseur à 0 : tout s'affiche ; retour aux seuils du modèle.
+    await page.getByRole("button", { name: /Seuil et filtres/ }).click();
     await page.locator("#thr").fill("0");
     await expect(page.locator(".thr output")).toHaveText("0 %");
     await expect(lignes(page)).toHaveCount(attendues!.proposees + attendues!.facultatives);

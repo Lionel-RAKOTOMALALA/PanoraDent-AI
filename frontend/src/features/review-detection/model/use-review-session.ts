@@ -265,7 +265,8 @@ export function useReviewSession({ vm, reviewerName, viewerRef, canReview, pendi
     const { ui: u, dets: list } = espace();
     const tooth = u.tooth === fdi ? null : fdi;
     const first = sortDetections(list.filter((d) => d.fdi === fdi), u.sort)[0];
-    patch({ tooth, quadrant: null, sel: first ? first.id : null, mode: null, tab: "det" });
+    // Depuis l'onglet Dents, on y reste (fiche de la dent) ; ailleurs, la liste filtrée s'ouvre.
+    patch({ tooth, quadrant: null, sel: first ? first.id : null, mode: null, tab: u.tab === "teeth" ? "teeth" : "det" });
     const t = vm!.teeth.find((x) => x.fdi === fdi);
     if (t) viewerRef.current?.centerOn(t.box);
   };

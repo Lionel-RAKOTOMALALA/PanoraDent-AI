@@ -191,6 +191,7 @@ test.describe.serial("parcours du sprint 4 : file de traitement et visionneuse",
     page.on("request", ecoute);
     const n = await page.locator("[data-det]").count();
     expect(n).toBeGreaterThan(0);
+    await page.getByRole("button", { name: /Seuil et filtres/ }).click();
     await page.locator("#thr").fill("100");
     await expect(page.locator("[data-det]")).toHaveCount(0);
     await page.locator("#thr").fill("0");

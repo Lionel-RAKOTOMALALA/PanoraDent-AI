@@ -89,7 +89,7 @@ test.describe.serial("le rôle lecteur consulte, en lecture seule", () => {
 
     await ligne.getByRole("link", { name: /Consulter/ }).click();
     await page.waitForURL(/\/analyses\/[^/]+$/);
-    await expect(page.locator(".trace")).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator(".trace")).toBeAttached({ timeout: 30_000 });
     for (const action of ["Clôturer l'analyse", "Générer le compte rendu", "Ajouter une détection", "Valider", "Rejeter", "Corriger"]) {
       await expect(page.getByRole("button", { name: action, exact: true })).toHaveCount(0);
     }
@@ -97,7 +97,8 @@ test.describe.serial("le rôle lecteur consulte, en lecture seule", () => {
     await expect(page.getByRole("button", { name: /Suivante à revoir/ })).toHaveCount(0);
     await expect(page.locator(".minimap-note")).not.toContainText("valider");
     await expect(page.getByText("Lecture seule : votre rôle ne permet pas de modifier les détections.").first()).toBeVisible();
-    // La fiche d'une dent ne propose aucune action.
+    // La fiche d'une dent ne propose aucune action (onglet « Dents »).
+    await page.getByRole("tab", { name: "Dents" }).click();
     await page.locator(".odonto .tooth").first().click();
     await expect(page.locator(".tooth-card")).toBeVisible();
     await expect(page.locator(".tooth-card").getByRole("button", { name: /Changer|Rejeter|Déclarer|Retirer/ })).toHaveCount(0);

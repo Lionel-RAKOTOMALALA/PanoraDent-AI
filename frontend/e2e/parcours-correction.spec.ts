@@ -34,6 +34,7 @@ test("correction fluide : formulaire sous la carte, barre sur l'image, Entrée, 
   await expect(page.locator("[data-etat=import-termine]")).toBeVisible({ timeout: 90_000 });
   const [a] = await (await page.request.get("/api/v1/analyses?mine=true")).json();
   await page.goto(`/analyse?id=${a.id}`);
+  await page.getByRole("button", { name: /Seuil et filtres/ }).click();
   await page.locator("#thr").fill("0");
   await page.locator(".row").first().click();
 

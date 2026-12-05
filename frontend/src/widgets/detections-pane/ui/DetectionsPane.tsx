@@ -5,7 +5,7 @@ import { STATUS_LABEL, aboveThreshold, isDashed, isProposed, pct, sortDetections
 import type { AnalysisViewModel, DetectionSort, ViewDetection, ViewTooth } from "@/entities/analysis";
 import { ANOMALY_LABELS, DETECTION_TYPES, anomalyTypology, detectionType, typeTooltip, useAnomalyLabels } from "@/entities/detection";
 import type { ReviewActions } from "@/features/review-detection";
-import { Icon } from "@/shared/ui";
+import { Accordion, AccordionItem, Icon } from "@/shared/ui";
 
 import { QUADRANTS, anomalySummary, filtersText, matchesFilters } from "../model/summary";
 import { AnomalySummary } from "./AnomalySummary";
@@ -257,6 +257,12 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
   const noteChanged = Boolean(current) && note.trim() !== (current?.note ?? "").trim();
   useEffect(() => setNote(current?.note ?? ""), [current?.id, current?.note]);
   const correcting = mode === "correct" && Boolean(current) && !locked;
+  const [open, setOpen] = useState({ filters: false, list: true, detail: true });
+  const toggle = (key: keyof typeof open) => (value: boolean) => setOpen((o) => ({ ...o, [key]: value }));
+  // Une détection choisie (liste, image, clavier) rouvre sa section si on l'avait repliée.
+  useEffect(() => {
+    if (sel != null || (mode === "drawn" && draft)) setOpen((o) => (o.detail ? o : { ...o, detail: true }));
+  }, [sel, mode, draft]);
 
   const pool = dets.filter((d) => (!onlyPending || d.status === "pending") && matchesFilters(d, filters));
   const above = sortDetections(pool.filter((d) => aboveThreshold(d, seuil)), sort);
@@ -329,65 +335,36 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
   } else {
     const t = detectionType(current.label);
     const typology = anomalyTypology(current.label);
+    const origin =
+      current.source === "user"
+        ? `Ajoutée par ${current.reviewedBy ?? reviewerName}`
+        : current.status === "corrected"
+          ? "Proposée par l'IA, corrigée par le praticien"
+          : `Détection de l'IA · modèle ${vm.modelShort ?? vm.modelVersion}`;
     detail = (
       <>
-        <h3>
-          <span style={{ display: "inline-block", width: 14, height: 14, borderRadius: 3, border: `2px ${isDashed(current) ? "dashed" : "solid"} ${t.color}` }} />
-          Dent {current.fdi} · {t.label}
-        </h3>
-        <dl className="kv">
-          {typology ? (
-            <>
-              <dt>Définition</dt>
-              <dd className="def">{typology.definition}</dd>
-              <dt>Urgence</dt>
-              <dd>
-                <span className={`urg urg-${typology.urgency}`}>{typology.urgencyText}</span>
-                <span className="muted-sm"> · indicative, l&apos;examen clinique décide</span>
-              </dd>
-            </>
+        <div className="detail-head">
+          <h3>
+            <span className="detail-sw" style={{ border: `2px ${isDashed(current) ? "dashed" : "solid"} ${t.color}` }} />
+            Dent {current.fdi} · {t.label}
+          </h3>
+          <span className={`st ${current.status}`}>{STATUS_LABEL[current.status]}</span>
+        </div>
+        <p className="detail-meta">
+          <span className="mono">{current.confidence == null ? "ajout manuel" : `confiance ${pct(current.confidence)}`}</span>
+          {current.reviewedBy && current.status !== "pending" ? (
+            <span>
+              {" · "}
+              {STATUS_LABEL[current.status].toLowerCase()} par {current.reviewedBy}
+              {current.reviewedAt ? `, le ${when(current.reviewedAt)}` : ""}
+            </span>
           ) : null}
-          <dt>Confiance</dt>
-          <dd className="mono">{current.confidence == null ? "— (ajout manuel)" : pct(current.confidence)}</dd>
-          <dt>Origine</dt>
-          <dd>
-            {current.source === "user"
-              ? `Ajoutée par ${current.reviewedBy ?? reviewerName}`
-              : current.status === "corrected"
-                ? `Proposée par l'IA, corrigée par le praticien`
-                : `Détection de l'IA · modèle ${vm.modelShort ?? vm.modelVersion}`}
-          </dd>
-          <dt>Statut</dt>
-          <dd>
-            <span className={`st ${current.status}`}>{STATUS_LABEL[current.status]}</span>
-            {current.status === "pending" && !isProposed(current, thresholds) ? (
-              <span className="muted-sm" data-testid="verdict-facultatif">
-                {" "}
-                · sous le seuil de sa classe ({thresholdFor(current.label, { thresholds })} %) : verdict facultatif, exclue du compte rendu sans verdict
-              </span>
-            ) : null}
-            {current.reviewedBy && current.status !== "pending" ? (
-              <span className="muted-sm">
-                {" "}
-                par {current.reviewedBy}
-                {current.reviewedAt ? `, le ${when(current.reviewedAt)}` : ""}
-              </span>
-            ) : null}
-          </dd>
-          {current.status === "corrected" && current.proposal ? (
-            <>
-              <dt>Proposition</dt>
-              <dd data-testid="proposition">
-                {detectionType(current.proposal.label).label} · dent {current.proposal.fdi ?? "?"} (proposition d&apos;origine du modèle, conservée)
-              </dd>
-            </>
-          ) : current.was ? (
-            <>
-              <dt>Avant</dt>
-              <dd>{detectionType(current.was).label} (proposition de l&apos;IA)</dd>
-            </>
-          ) : null}
-        </dl>
+        </p>
+        {current.status === "pending" && !isProposed(current, thresholds) ? (
+          <p className="detail-note" data-testid="verdict-facultatif">
+            Sous le seuil de sa classe ({thresholdFor(current.label, { thresholds })} %) : verdict facultatif, exclue du compte rendu sans verdict.
+          </p>
+        ) : null}
         {correcting ? (
           correctionInline ? (
             <p className="note-ro">
@@ -428,15 +405,11 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
               </button>
             </div>
             {current.status !== "pending" ? (
-              <button type="button" className="vbtn outline" style={{ justifySelf: "start" }} disabled={busy} title="Annuler le dernier verdict (U)" onClick={actions.undo}>
+              <button type="button" className="vbtn ghost detail-undo" disabled={busy} title="Annuler le dernier verdict (U)" onClick={actions.undo}>
                 <Icon name="refresh" />
                 {current.source === "user" && (current.history?.filter((h) => !h.cancelledAt).length as number) <= 1 ? "Retirer cette détection" : "Annuler le dernier verdict"}
               </button>
             ) : null}
-            <label className="note-ro" style={{ cursor: "pointer", alignItems: "center" }}>
-              <input type="checkbox" checked={autoNext} onChange={(e) => actions.setAutoNext(e.target.checked)} /> Passer ensuite à la prochaine détection à revoir
-            </label>
-            <p className="kbd-hint">V valider · C corriger · R rejeter · U annuler · J / K détection suivante / précédente</p>
           </>
         ) : (
           <p className="note-ro">
@@ -450,7 +423,8 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
             className="vinput"
             readOnly={locked}
             maxLength={1000}
-            placeholder={locked ? "Aucun commentaire" : "Ajouter une observation (reprise dans le compte rendu)"}
+            rows={2}
+            placeholder={locked ? "Aucun commentaire" : "Observation reprise dans le compte rendu"}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
@@ -460,21 +434,57 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
             Enregistrer le commentaire
           </button>
         ) : null}
-        {current.history?.length ? (
-          <details className="history">
-            <summary>Historique des verdicts ({current.history.length})</summary>
-            <ol>
-              {current.history.map((h, i) => (
-                <li key={i} className={h.cancelledAt ? "cancelled" : undefined}>
-                  <strong>{ACTION_LABEL[h.action] ?? h.action}</strong> par {h.author ?? "—"} · {when(h.at)}
-                  {h.comment ? <span className="h-comment"> — « {h.comment} »</span> : null}
-                  {h.cancelledAt ? <span> (annulé le {when(h.cancelledAt)})</span> : null}
-                </li>
-              ))}
-            </ol>
-          </details>
-        ) : null}
-        <button type="button" className="vbtn outline" style={{ justifySelf: "start" }} onClick={() => actions.askAbout(current)}>
+        <details className="more">
+          <summary>En savoir plus</summary>
+          <dl className="kv">
+            {typology ? (
+              <>
+                <dt>Définition</dt>
+                <dd className="def">{typology.definition}</dd>
+                <dt>Urgence</dt>
+                <dd>
+                  <span className={`urg urg-${typology.urgency}`}>{typology.urgencyText}</span>
+                  <span className="muted-sm"> · indicative, l&apos;examen clinique décide</span>
+                </dd>
+              </>
+            ) : null}
+            <dt>Origine</dt>
+            <dd>{origin}</dd>
+            {current.status === "corrected" && current.proposal ? (
+              <>
+                <dt>Proposition</dt>
+                <dd data-testid="proposition">
+                  {detectionType(current.proposal.label).label} · dent {current.proposal.fdi ?? "?"} (proposition d&apos;origine du modèle, conservée)
+                </dd>
+              </>
+            ) : current.was ? (
+              <>
+                <dt>Avant</dt>
+                <dd>{detectionType(current.was).label} (proposition de l&apos;IA)</dd>
+              </>
+            ) : null}
+          </dl>
+          {current.history?.length ? (
+            <div className="history">
+              <p className="history-t">Historique des verdicts ({current.history.length})</p>
+              <ol>
+                {current.history.map((h, i) => (
+                  <li key={i} className={h.cancelledAt ? "cancelled" : undefined}>
+                    <strong>{ACTION_LABEL[h.action] ?? h.action}</strong> par {h.author ?? "—"} · {when(h.at)}
+                    {h.comment ? <span className="h-comment"> — « {h.comment} »</span> : null}
+                    {h.cancelledAt ? <span> (annulé le {when(h.cancelledAt)})</span> : null}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+          {!locked ? (
+            <label className="note-ro detail-auto">
+              <input type="checkbox" checked={autoNext} onChange={(e) => actions.setAutoNext(e.target.checked)} /> Passer ensuite à la prochaine détection à revoir
+            </label>
+          ) : null}
+        </details>
+        <button type="button" className="linkish detail-ask" onClick={() => actions.askAbout(current)}>
           <Icon name="message" />
           Demander à l&apos;assistant
         </button>
@@ -482,69 +492,10 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
     );
   }
 
+  const tweaks = (onlyPending ? 1 : 0) + (sort !== "tooth" ? 1 : 0);
+  const thresholdText = parClasse ? "par classe" : pct(threshold);
   return (
     <>
-      <div className="thr">
-        <div className="thr-top">
-          <label htmlFor="thr">Seuil de confiance</label>
-          <output htmlFor="thr">{parClasse ? "par classe" : pct(threshold)}</output>
-        </div>
-        <input
-          type="range"
-          id="thr"
-          min="0"
-          max="100"
-          step="1"
-          value={threshold ?? Math.min(...Object.values(thresholds ?? { x: 0.5 }).map((v) => Math.round(v * 100)))}
-          aria-describedby="thrHelp"
-          aria-valuetext={parClasse ? "seuils du modèle, par classe" : undefined}
-          onChange={(e) => actions.setThreshold(Number(e.target.value))}
-        />
-        {thresholds ? (
-          <p className="thr-model" data-testid="seuils-modele">
-            {parClasse ? "Seuils du modèle, choisis sur la validation : " : "Seuils du modèle : "}
-            {ANOMALY_LABELS.filter((k) => thresholds[k] != null).map((k, i) => (
-              <span key={k}>
-                {i ? " · " : ""}
-                {DETECTION_TYPES[k].short} {thresholdFor(k, { thresholds })} %
-              </span>
-            ))}
-            {parClasse ? null : (
-              <>
-                {" "}
-                <button type="button" className="linkish" onClick={() => actions.setThreshold(null)}>
-                  Revenir aux seuils du modèle
-                </button>
-              </>
-            )}
-          </p>
-        ) : null}
-        <small id="thrHelp">
-          {shown} affichée{shown > 1 ? "s" : ""} · {dets.length - shown} sous le seuil. Un seuil bas montre plus de propositions, et plus de fausses alertes.
-          {thresholds ? " Sous le seuil de sa classe, une détection n'exige pas de verdict." : ""}
-        </small>
-      </div>
-      {summary.total ? <AnomalySummary summary={summary} filters={filters} onFilter={actions.setFilters} /> : null}
-      <div className="list-tools">
-        <label htmlFor="sort">Trier</label>
-        <select id="sort" value={sort} onChange={(e) => actions.setSort(e.target.value as DetectionSort)}>
-          <option value="tooth">par dent</option>
-          <option value="conf">par confiance</option>
-          <option value="status">par statut</option>
-        </select>
-        <label htmlFor="quadrant">Quadrant</label>
-        <select id="quadrant" value={quadrant ?? ""} onChange={(e) => actions.setFilters({ type, quadrant: e.target.value ? Number(e.target.value) : null })}>
-          <option value="">tous</option>
-          {QUADRANTS.map(({ q, label }) => (
-            <option key={q} value={q}>
-              {q} · {label}
-            </option>
-          ))}
-        </select>
-        <label>
-          <input type="checkbox" checked={onlyPending} onChange={(e) => actions.setOnlyPending(e.target.checked)} /> À revoir seulement
-        </label>
-      </div>
       {tooth || quadrant || type ? (
         <div className="filter-chips" role="group" aria-label="Filtres actifs">
           {type ? (
@@ -563,32 +514,130 @@ export function DetectionsPane({ vm, actions, canReview, reviewerName }: Detecti
           ) : null}
         </div>
       ) : null}
-      <div className="list" role="list" onMouseLeave={() => actions.hover(null)}>
-        {above.length ? (
-          rows
-        ) : (
-          <p className="empty-sel" style={{ padding: "var(--space-4)" }}>
-            <Icon name="info" />
-            <span>
-              {activeFilters ? `Aucune anomalie proposée (${activeFilters}) ` : "Aucune détection "}au-dessus du seuil{onlyPending ? " parmi celles à revoir" : ""}.
-            </span>
+
+      <Accordion className="rv-acc">
+        <AccordionItem
+          open={open.filters}
+          onOpenChange={toggle("filters")}
+          icon={<Icon name="filter" />}
+          title="Seuil et filtres"
+          meta={
+            <>
+              <span className="mono">{thresholdText}</span>
+              {tweaks ? <span className="count">{tweaks}</span> : null}
+            </>
+          }
+        >
+          <div className="thr">
+            <div className="thr-top">
+              <label htmlFor="thr">Seuil</label>
+              <input
+                type="range"
+                id="thr"
+                min="0"
+                max="100"
+                step="1"
+                value={threshold ?? Math.min(...Object.values(thresholds ?? { x: 0.5 }).map((v) => Math.round(v * 100)))}
+                aria-describedby="thrHelp"
+                aria-valuetext={parClasse ? "seuils du modèle, par classe" : undefined}
+                onChange={(e) => actions.setThreshold(Number(e.target.value))}
+              />
+              <output htmlFor="thr">{thresholdText}</output>
+            </div>
+            <small id="thrHelp">
+              {shown} affichée{shown > 1 ? "s" : ""} · {dets.length - shown} sous le seuil
+              {thresholds && !parClasse ? (
+                <>
+                  {" · "}
+                  <button type="button" className="linkish" onClick={() => actions.setThreshold(null)}>
+                    Revenir aux seuils du modèle
+                  </button>
+                </>
+              ) : null}
+            </small>
+            {thresholds ? (
+              <p className="thr-model" data-testid="seuils-modele">
+                {parClasse ? "Seuils du modèle, choisis sur la validation : " : "Seuils du modèle : "}
+                {ANOMALY_LABELS.filter((k) => thresholds[k] != null).map((k, i) => (
+                  <span key={k}>
+                    {i ? " · " : ""}
+                    {DETECTION_TYPES[k].short} {thresholdFor(k, { thresholds })} %
+                  </span>
+                ))}
+              </p>
+            ) : null}
+          </div>
+          <div className="list-tools">
+            <label className="lt-field">
+              <span>Trier</span>
+              <select id="sort" value={sort} onChange={(e) => actions.setSort(e.target.value as DetectionSort)}>
+                <option value="tooth">par dent</option>
+                <option value="conf">par confiance</option>
+                <option value="status">par statut</option>
+              </select>
+            </label>
+            <label className="lt-field">
+              <span>Quadrant</span>
+              <select id="quadrant" value={quadrant ?? ""} onChange={(e) => actions.setFilters({ type, quadrant: e.target.value ? Number(e.target.value) : null })}>
+                <option value="">tous</option>
+                {QUADRANTS.map(({ q, label }) => (
+                  <option key={q} value={q}>
+                    {q} · {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="lt-check">
+              <input type="checkbox" checked={onlyPending} onChange={(e) => actions.setOnlyPending(e.target.checked)} /> À revoir seulement
+            </label>
+          </div>
+          {summary.total ? <AnomalySummary summary={summary} filters={filters} onFilter={actions.setFilters} /> : null}
+          <p className="dp-help">
+            Un seuil bas montre plus de propositions, et plus de fausses alertes.
+            {thresholds ? " Sous le seuil de sa classe, une détection n'exige pas de verdict." : ""}
           </p>
-        )}
-        {below.length ? (
-          <details className="below">
-            <summary>
-              Sous le seuil{parClasse ? " de leur classe" : ` de ${pct(threshold)}`} ({below.length}) — masquées sur l&apos;image
-            </summary>
-            {below.map((d) => [<Row key={d.id} {...rowProps(d)} dim />, quick(d)])}
-          </details>
-        ) : null}
-      </div>
-      <div className="detail" aria-live="polite">
-        {detail}
-      </div>
+        </AccordionItem>
+
+        <AccordionItem open={open.list} onOpenChange={toggle("list")} icon={<Icon name="list" />} title="Détections" meta={<span className="mono">{above.length}</span>} contentClassName="acc-list">
+          <div className="list" role="list" onMouseLeave={() => actions.hover(null)}>
+            {above.length ? (
+              rows
+            ) : (
+              <p className="empty-sel">
+                <Icon name="info" />
+                <span>
+                  {activeFilters ? `Aucune anomalie proposée (${activeFilters}) ` : "Aucune détection "}au-dessus du seuil{onlyPending ? " parmi celles à revoir" : ""}.
+                </span>
+              </p>
+            )}
+            {below.length ? (
+              <details className="below">
+                <summary>
+                  Sous le seuil{parClasse ? " de leur classe" : ` de ${pct(threshold)}`} ({below.length}) — masquées sur l&apos;image
+                </summary>
+                {below.map((d) => [<Row key={d.id} {...rowProps(d)} dim />, quick(d)])}
+              </details>
+            ) : null}
+          </div>
+        </AccordionItem>
+
+        <AccordionItem
+          open={open.detail}
+          onOpenChange={toggle("detail")}
+          icon={<Icon name="detect" />}
+          title={mode === "drawn" && draft ? "Nouvelle détection" : "Détection choisie"}
+          meta={current && !(mode === "drawn" && draft) ? <span className="mono">Dent {current.fdi}</span> : null}
+          contentClassName="detail"
+        >
+          <div className="detail-body" aria-live="polite">
+            {detail}
+          </div>
+        </AccordionItem>
+      </Accordion>
+
       {canReview ? (
         <div className="add-bar">
-          <button type="button" className="vbtn outline" disabled={closed || busy} onClick={actions.startDraw}>
+          <button type="button" className="vbtn ghost" disabled={closed || busy} onClick={actions.startDraw}>
             <Icon name="plus" />
             Ajouter une détection
           </button>

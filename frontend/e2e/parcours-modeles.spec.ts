@@ -186,12 +186,14 @@ test.describe.serial("parcours du sprint 6 : registre des modèles, bascule, rej
     await page.waitForURL(/\/tableau-de-bord/);
 
     await page.goto(analyseUrl!);
+    await page.getByRole("tab", { name: "Infos" }).click();
     const rejouer = page.getByRole("button", { name: `Rejouer avec ${V2}` });
     await expect(rejouer).toBeVisible({ timeout: 30_000 });
     await rejouer.click();
     await page.waitForURL((url) => url.pathname !== new URL(analyseUrl!, "http://x").pathname);
     await expect(page.locator(".trace")).toContainText(V2, { timeout: 90_000 });
 
+    await page.getByRole("tab", { name: "Infos" }).click();
     await page.getByRole("button", { name: "Comparer avec l’analyse d’origine" }).click();
     const comparaison = page.getByRole("dialog", { name: "Comparaison des deux modèles" });
     await expect(comparaison).toContainText(V1);

@@ -89,6 +89,7 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
   const unit = W / 1200;
   const [view, setView] = useState<ViewState>({ zoom: 1, tx: 0, ty: 0, base: 800 });
   const [adjust, setAdjust] = useState({ open: false, bright: 100, contrast: 100, invert: false });
+  const [layersOpen, setLayersOpen] = useState(false);
   const [panning, setPanning] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => setImageFailed(false), [vm?.imageUrl]);
@@ -240,6 +241,7 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
   const placed: Box[] = [];
   const ordered = dets.filter(visible).sort((a, b) => Number(a.id === sel) - Number(b.id === sel));
   const allHidden = LAYERS.every((k) => !show[k]);
+  const hiddenLayers = LAYERS.filter((k) => !show[k]).length;
 
   return (
     <div className="viewer-col" ref={wsRef}>
@@ -253,18 +255,13 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
         <button type="button" className="vbtn" aria-label="Zoomer" onClick={() => zoomAt(1.25)}>
           <Icon name="zoomin" />
         </button>
-        <button type="button" className="vbtn outline" onClick={() => layout(true)}>
+        <button type="button" className="vbtn" onClick={() => layout(true)} title="Ajuster l’image à la fenêtre (0)">
           Ajuster
         </button>
         <span className="vsep" />
-        <button type="button" className="vbtn" aria-pressed="true" title="Déplacer l'image (glisser)">
-          <Icon name="hand" />
-          <span className="hide-sm">Déplacer</span>
-        </button>
         <span className="adjust">
           <button type="button" className="vbtn" aria-expanded={adjust.open} aria-controls="adjPop" aria-label="Luminosité / contraste" title="Luminosité / contraste" onClick={() => setAdjust((a) => ({ ...a, open: !a.open }))}>
             <Icon name="sun" />
-            <span className="hide-sm">Luminosité / contraste</span>
           </button>
           <div className="pop" id="adjPop" data-open={adjust.open ? "true" : "false"}>
             <label htmlFor="bright">
@@ -279,7 +276,7 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
               </span>
               <input type="range" id="contrast" min="50" max="200" value={adjust.contrast} onChange={(e) => setAdjust((a) => ({ ...a, contrast: Number(e.target.value) }))} />
             </label>
-            <label style={{ display: "flex", gap: 8, alignItems: "center", color: "var(--color-viewer-text)", fontSize: "var(--text-sm)" }}>
+            <label className="pop-check">
               <input type="checkbox" checked={adjust.invert} onChange={(e) => setAdjust((a) => ({ ...a, invert: e.target.checked }))} /> Inverser les niveaux de gris
             </label>
             <button type="button" className="vbtn outline" onClick={() => setAdjust((a) => ({ ...a, bright: 100, contrast: 100, invert: false }))}>
@@ -291,6 +288,7 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
           type="button"
           className="vbtn"
           aria-label="Plein écran"
+          title="Plein écran"
           onClick={() => {
             const ws = wsRef.current?.closest(".ws");
             if (document.fullscreenElement) document.exitFullscreen();
@@ -299,29 +297,54 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
         >
           <Icon name="maximize" />
         </button>
-        <span className="vsep" />
-        <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }} role="group" aria-label="Afficher ou masquer les calques">
-          {LAYERS.map((k) => {
-            const n = k === "tooth" ? vm?.teeth.length ?? 0 : dets.filter((d) => d.label === k).length;
-            const label = k === "tooth" ? "Dents" : DETECTION_TYPES[k].short;
-            return (
-              <button key={k} type="button" className="chip" aria-pressed={show[k]} title={`${show[k] ? "Masquer" : "Afficher"} : ${typeTooltip(k)}`} onClick={() => onToggleLayer(k)}>
-                <span className={`det-swatch ${DETECTION_TYPES[k].cls}`} />
-                {label} <span className="n">{n}</span>
-              </button>
-            );
-          })}
-        </span>
-        <button
-          type="button"
-          className="vbtn outline"
-          aria-label={allHidden ? "Tout afficher" : "Tout masquer"}
-          title={`${allHidden ? "Tout afficher" : "Tout masquer"} (H)`}
-          onClick={onToggleAll}
-        >
-          <Icon name={allHidden ? "eye" : "eye-off"} />
-        </button>
         <span style={{ flex: 1 }} />
+        <span className="adjust">
+          <button
+            type="button"
+            className="vbtn"
+            aria-expanded={layersOpen}
+            aria-controls="layersPop"
+            title="Calques affichés sur l’image (H : tout masquer)"
+            onClick={() => setLayersOpen((o) => !o)}
+          >
+            <Icon name="layers" />
+            <span className="hide-sm">Calques</span>
+            {hiddenLayers ? <span className="n">{LAYERS.length - hiddenLayers}/{LAYERS.length}</span> : null}
+          </button>
+          <div className="pop pop-right" id="layersPop" data-open={layersOpen ? "true" : "false"}>
+            <span className="pop-chips" role="group" aria-label="Afficher ou masquer les calques">
+              {LAYERS.map((k) => {
+                const n = k === "tooth" ? vm?.teeth.length ?? 0 : dets.filter((d) => d.label === k).length;
+                const label = k === "tooth" ? "Dents" : DETECTION_TYPES[k].short;
+                return (
+                  <button key={k} type="button" className="chip" aria-pressed={show[k]} title={`${show[k] ? "Masquer" : "Afficher"} : ${typeTooltip(k)}`} onClick={() => onToggleLayer(k)}>
+                    <span className={`det-swatch ${DETECTION_TYPES[k].cls}`} />
+                    {label} <span className="n">{n}</span>
+                  </button>
+                );
+              })}
+            </span>
+            <button type="button" className="vbtn outline" aria-label={allHidden ? "Tout afficher" : "Tout masquer"} title={`${allHidden ? "Tout afficher" : "Tout masquer"} (H)`} onClick={onToggleAll}>
+              <Icon name={allHidden ? "eye" : "eye-off"} />
+              {allHidden ? "Tout afficher" : "Tout masquer"}
+            </button>
+            <div className="legend" aria-label="Légende des traits">
+              <span className="ln">
+                <svg viewBox="0 0 28 10" aria-hidden="true">
+                  <line x1="1" y1="5" x2="27" y2="5" stroke="#E2E8F0" strokeWidth="2.5" />
+                </svg>
+                Trait plein : détection de l&apos;IA
+              </span>
+              <span className="ln">
+                <svg viewBox="0 0 28 10" aria-hidden="true">
+                  <line x1="1" y1="5" x2="27" y2="5" stroke="#E2E8F0" strokeWidth="2.5" strokeDasharray="5 4" />
+                </svg>
+                Pointillé : ajoutée ou corrigée par le praticien
+              </span>
+              <span className="ln">Droite du patient à gauche de l&apos;image (D / G)</span>
+            </div>
+          </div>
+        </span>
         <button
           type="button"
           className="vbtn"
@@ -538,8 +561,7 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
           </div>
         )}
         <span className="minimap-note">
-          Molette ou + / − : zoom · 0 : ajuster · J / K : suivante / précédente
-          {canReview ? " · V / C / R : valider, corriger, rejeter · double-clic : corriger · U : annuler" : ""} · H : tout masquer{vm?.demo ? " · Image simulée" : ""}
+          Molette : zoom · glisser : déplacer{canReview ? " · double-clic : corriger" : ""}{vm?.demo ? " · image simulée" : ""}
         </span>
         <div className="overlay-state" data-show={loading ? "true" : "false"}>
           <div style={{ width: "70%", display: "grid", gap: 12 }}>
@@ -565,21 +587,6 @@ export const Viewer = forwardRef<ViewerHandle, ViewerProps>(function Viewer(
         </div>
       </div>
 
-      <div className="legend" aria-label="Légende des traits">
-        <span className="ln">
-          <svg viewBox="0 0 28 10" aria-hidden="true">
-            <line x1="1" y1="5" x2="27" y2="5" stroke="#E2E8F0" strokeWidth="2.5" />
-          </svg>
-          Trait plein : détection de l&apos;IA
-        </span>
-        <span className="ln">
-          <svg viewBox="0 0 28 10" aria-hidden="true">
-            <line x1="1" y1="5" x2="27" y2="5" stroke="#E2E8F0" strokeWidth="2.5" strokeDasharray="5 4" />
-          </svg>
-          Pointillé : ajoutée ou corrigée par le praticien
-        </span>
-        <span className="ln">Droite du patient à gauche de l&apos;image (D / G)</span>
-      </div>
       {children}
     </div>
   );

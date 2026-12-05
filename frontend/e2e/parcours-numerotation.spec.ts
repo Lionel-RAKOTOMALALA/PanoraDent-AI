@@ -50,6 +50,7 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
     if (analyseUrl) {
       await page.goto(analyseUrl!);
       await expect(schema(page).locator(".tooth")).toHaveCount(32, { timeout: 30_000 });
+      await page.getByRole("tab", { name: "Dents" }).click();
     }
   });
 
@@ -64,6 +65,7 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
     analyseUrl = new URL(page.url()).pathname + new URL(page.url()).search;
 
     await expect(schema(page).locator(".tooth")).toHaveCount(32, { timeout: 60_000 });
+    await page.getByRole("tab", { name: "Dents" }).click();
     // Dents détectées = calque « Dents » de la visionneuse.
     const nDents = Number(await page.getByRole("button", { name: /^Dents/ }).locator(".n").textContent());
     await expect(schema(page).locator('.tooth[data-etat="present"], .tooth[data-etat="anomaly"]')).toHaveCount(nDents);
@@ -84,8 +86,10 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
   test("typologie : chaque anomalie a sa définition et son urgence, et une marque lisible sans couleur", async ({ page }) => {
     await expect(schema(page).locator(".odonto-types li")).toHaveCount(4);
     await expect(schema(page).locator(".odonto-types li").first()).toHaveAttribute("title", /Urgence indicative/);
+    await page.getByRole("tab", { name: /Relecture/ }).click();
     await lignes(page).first().click();
     const detail = page.locator(".detail");
+    await detail.getByText("En savoir plus").click();
     await expect(detail.getByText("Définition", { exact: true })).toBeVisible();
     await expect(detail.locator(".urg")).toHaveText(/Prioritaire|À programmer|À surveiller/);
     // Marques des anomalies : des tracés (forme par type), pas des ronds de couleur seuls.
@@ -93,6 +97,8 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
   });
 
   test("résumé par type et par quadrant : chaque case filtre la liste", async ({ page }) => {
+    await page.getByRole("tab", { name: /Relecture/ }).click();
+    await page.getByRole("button", { name: /Seuil et filtres/ }).click();
     const resume = page.locator(".sumtab");
     await expect(resume).toBeVisible();
     const total = Number((await resume.locator("caption").textContent())!.match(/:\s*(\d+)/)![1]);
@@ -129,6 +135,7 @@ test.describe.serial("parcours du sprint 7 : numérotation et schéma dentaire",
 
     await page.reload();
     await expect(dent(page, fdi)).toHaveAttribute("data-etat", "absent", { timeout: 30_000 });
+    await page.getByRole("tab", { name: "Dents" }).click();
     await dent(page, fdi).click();
     await fiche(page).getByRole("button", { name: "Retirer la déclaration d'absence" }).click();
     await expect(dent(page, fdi)).toHaveAttribute("data-etat", "undetected");

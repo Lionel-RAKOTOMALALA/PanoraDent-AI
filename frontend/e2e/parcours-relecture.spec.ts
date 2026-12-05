@@ -197,6 +197,7 @@ test.describe.serial("parcours du sprint 5 : relecture et clôture", () => {
     await signInWithGoogle(page, ADMIN_EMAIL);
     await page.waitForURL(/\/admin\/comptes/);
     await page.goto(analyseUrl!);
+    await page.getByRole("tab", { name: "Infos" }).click();
     await page.getByRole("button", { name: "Rouvrir l'analyse" }).click();
     const dialog = page.getByRole("dialog", { name: /Rouvrir l'analyse/ });
     await expect(dialog.getByRole("button", { name: "Rouvrir l'analyse" })).toBeDisabled();
