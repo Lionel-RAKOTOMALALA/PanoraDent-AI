@@ -1,13 +1,17 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 
-import { Processing, pct, useAnalysisViewModel, useAnalysisWorkspace } from "@/entities/analysis";
+import { Processing, historyNeighbours, pct, readHistorySelection, useAnalysisViewModel, useAnalysisWorkspace } from "@/entities/analysis";
+import type { HistorySelection } from "@/entities/analysis";
 import { anomalyLabelsFor, setAnomalyLabels } from "@/entities/detection";
 import { classesOfVersion, useModelVersions } from "@/entities/model-version";
 import { Permission, displayName, useCurrentUser } from "@/entities/session";
-import { reportPath } from "@/shared/config";
+import { analysisPath, reportPath } from "@/shared/config";
+import { keyBelongsToField } from "@/shared/lib";
 import { Badge, Button, Icon, Tabs, TabsList, TabsTrigger } from "@/shared/ui";
 import { AnalysisReaders } from "@/features/assign-readers";
 import { CloseAnalysisButton, CloseAnalysisModals, ReopenAnalysisButton, useInsertInConclusion } from "@/features/close-analysis";
@@ -26,6 +30,20 @@ const IND = "h-0.5 bg-[var(--color-viewer-accent)]";
 
 /** Durée de traitement lisible (« 3,2 s »). */
 const formatDuration = (ms: number) => `${(ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s`;
+
+/** Lien vers une analyse voisine de la sélection ; inactif en bout de liste. */
+function NavLink({ to, label, keyHint, children }: { to: string | null; label: string; keyHint: string; children: ReactNode }) {
+  const title = `${label} de la sélection (${keyHint})`;
+  return to ? (
+    <Link className="ana-nav-btn" href={analysisPath(to)} aria-label={label} title={title}>
+      {children}
+    </Link>
+  ) : (
+    <span className="ana-nav-btn" role="link" aria-disabled="true" aria-label={label} title={title}>
+      {children}
+    </span>
+  );
+}
 
 /**
  * Poste de lecture : visionneuse, détections, relecture, assistant. La page
@@ -52,6 +70,26 @@ export function AnalysePage() {
   const { ui, dets, closure, patch } = useAnalysisWorkspace(
     useShallow((s) => ({ ui: s.ui, dets: s.dets, closure: s.closure, patch: s.patch })),
   );
+
+  // Sélection de l'historique d'où l'on vient : analyses voisines et retour aux mêmes filtres.
+  const [selection, setSelection] = useState<HistorySelection | null>(null);
+  useEffect(() => setSelection(readHistorySelection()), [id]);
+  const nav = historyNeighbours(selection, id);
+  const backHref = `/historique${selection?.search ?? ""}`;
+  const navRef = useRef(nav);
+  navRef.current = nav;
+  useEffect(() => {
+    // [ et ] : analyse précédente / suivante de la sélection (hors saisie et fenêtre ouverte).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || keyBelongsToField(e.target, e.key) || useAnalysisWorkspace.getState().ui.modal) return;
+      const target = e.key === "[" ? navRef.current?.prev : e.key === "]" ? navRef.current?.next : null;
+      if (!target) return;
+      e.preventDefault();
+      void router.push(analysisPath(target));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
 
   // Libellés, filtres et couches : les classes du modèle qui a fait cette analyse (+ celles déjà présentes),
   // partagées avec la visionneuse, le schéma et les filtres ; toutes les classes en sortant.
@@ -86,12 +124,27 @@ export function AnalysePage() {
   const headerContent = (
     <div className="ana-head">
       <nav className="ana-crumbs" aria-label="Fil d’Ariane">
-        <Link href="/historique">Historique</Link>
+        <Link href={backHref} title="Retour à l’historique, avec les mêmes filtres">
+          Historique
+        </Link>
         <span aria-hidden="true">›</span>
       </nav>
       <h1>
         Analyse n° <span className="mono">{number}</span>
       </h1>
+      {nav ? (
+        <div className="ana-nav" role="group" aria-label="Analyses de la sélection">
+          <NavLink to={nav.prev} label="Analyse précédente" keyHint="[">
+            <ChevronLeft aria-hidden="true" />
+          </NavLink>
+          <span className="mono" title={`Analyse ${nav.position} sur ${nav.total} de la sélection de l’historique`}>
+            {nav.position}/{nav.total}
+          </span>
+          <NavLink to={nav.next} label="Analyse suivante" keyHint="]">
+            <ChevronRight aria-hidden="true" />
+          </NavLink>
+        </div>
+      ) : null}
       <div className="head-meta">
         <Badge className="mono" title="Référence de l’analyse">
           {vm?.ref ?? "…"}

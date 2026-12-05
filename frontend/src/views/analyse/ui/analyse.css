@@ -18,6 +18,13 @@
   .ana-crumbs { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--color-muted); }
   .ana-crumbs a { color: var(--color-muted); text-decoration: none; border-radius: var(--radius-sm); }
   .ana-crumbs a:hover { color: var(--color-primary); text-decoration: underline; }
+  /* Précédente / suivante dans la sélection de l'historique */
+  .ana-nav { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--color-border); border-radius: 999px; font-size: var(--text-xs); color: var(--color-muted); }
+  .ana-nav .mono { padding-inline: 4px; min-width: 3ch; text-align: center; }
+  .ana-nav-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; color: var(--color-ink); }
+  .ana-nav-btn svg { width: 16px; height: 16px; }
+  a.ana-nav-btn:hover { background: var(--color-subtle); color: var(--color-primary); }
+  .ana-nav-btn[aria-disabled="true"] { color: var(--color-border-strong, var(--color-border)); cursor: not-allowed; }
   .head-meta { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
   .head-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 
@@ -354,6 +361,7 @@
   }
   @media (max-width: 700px) {
     .head-actions { width: 100%; }
+    .ana-nav-btn { width: 40px; height: 40px; }
     .strip { gap: 8px 12px; padding-block: 6px; }
     .strip .progress { width: 90px; }
     .head-meta .badge:nth-child(2) { display: none; }

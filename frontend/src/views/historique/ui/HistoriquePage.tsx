@@ -21,6 +21,7 @@ import {
   launchAnalysis,
   parseSort,
   queryToFilters,
+  saveHistorySelection,
   saveHistoryView,
 } from "@/entities/analysis";
 import type { AnalysisSummary, HistoryFilters, HistoryItem, HistoryPage, HistoryView, SortKey } from "@/entities/analysis";
@@ -160,7 +161,9 @@ export function HistoriquePage() {
   }, [f]);
   // L'adresse suit les filtres appliqués, sans recharger la page.
   useEffect(() => {
-    if (!initialised.current) return;
+    // Pas avant que la liste ait reçu les filtres lus dans l'adresse : arrivé par un lien interne, le
+    // routeur est prêt dès le premier rendu et l'adresse serait sinon vidée avant d'être relue.
+    if (!initialised.current || query === EMPTY_HISTORY_FILTERS) return;
     router.replace({ pathname: router.pathname, query: filtersToQuery(query, me?.id) }, undefined, { shallow: true, scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
@@ -185,6 +188,16 @@ export function HistoriquePage() {
   const counts = useStatusCounts(query, version);
 
   const rows = page.items;
+  // La sélection affichée (filtres + ordre) sert à l'écran d'analyse : précédente / suivante, retour aux mêmes filtres.
+  useEffect(() => {
+    if (!initialised.current || isLoading) return;
+    const search = new URLSearchParams(
+      Object.entries(filtersToQuery(query, me?.id)).flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => [k, x]) : v == null ? [] : [[k, v]])),
+    ).toString();
+    saveHistorySelection({ search: search ? `?${search}` : "", ids: rows.map((r) => r.id) });
+    // Écrite quand la liste arrive : les filtres sont alors ceux de la liste affichée.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, isLoading]);
   // Tant qu'une analyse de la page est en file ou en cours, la page est relue en silence.
   const processingCount = rows.filter(isProcessing).length;
   useEffect(() => {
@@ -359,7 +372,7 @@ export function HistoriquePage() {
             ? "Vous n’avez pas encore déposé d’analyse correspondante : affichez celles de tout le cabinet."
             : "Vérifiez la référence saisie ou élargissez la période."}
         </p>
-        <Button variant="secondary" onClick={() => setF(EMPTY_HISTORY_FILTERS)}>
+        <Button variant="secondary" onClick={() => setF({ ...EMPTY_HISTORY_FILTERS })}>
           Effacer les filtres
         </Button>
       </div>

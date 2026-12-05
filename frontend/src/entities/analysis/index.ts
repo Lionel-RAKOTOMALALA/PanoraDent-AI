@@ -46,6 +46,8 @@ export {
   EMPTY_HISTORY_FILTERS, FDI_QUADRANTS, SORT_FIELDS, filtersToQuery, filtersToView, formatSort, historyParams, normalizeHistoryPage,
   normalizeTimeline, normalizeView, parseSort, periodBounds, queryToFilters, viewToFilters,
 } from "./model/history";
+export { historyNeighbours, readHistorySelection, saveHistorySelection } from "./model/history-selection";
+export type { HistoryNeighbours, HistorySelection } from "./model/history-selection";
 export { POLL_MS, useAnalysisProgress } from "./model/use-analysis-progress";
 export type { AnalysisProgressState } from "./model/use-analysis-progress";
 export { ALL_LAYERS, CLOSURE_INITIAL, NO_LAYER, WORKSPACE_UI_INITIAL, useAnalysisWorkspace, useCurrentDetection } from "./model/workspace-store";
