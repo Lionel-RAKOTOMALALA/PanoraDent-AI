@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1" xmlns:xmi="http://schema.omg.org/spec/XMI/2.1" xmlns:uml="http://schema.omg.org/spec/UML/2.1">
+<uml:Model xmi:id="M_PanoraDent" name="PanoraDent AI">
+<packagedElement xmi:type="uml:Package" xmi:id="P_Domaine" name="Modèle de domaine">
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_Texte" name="Texte"/>
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_Entier" name="Entier"/>
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_Reel" name="Réel"/>
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_Booleen" name="Booléen"/>
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_Date" name="Date"/>
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_DateHeure" name="DateHeure"/>
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_Liste" name="Liste"/>
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_Boite" name="Boîte"/>
+<packagedElement xmi:type="uml:PrimitiveType" xmi:id="T_Vecteur" name="Vecteur"/>
+<packagedElement xmi:type="uml:Class" xmi:id="C_EntreeJournal" name="EntréeJournal">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_EntreeJournal_a0" name="horodatage" visibility="private" type="T_DateHeure"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_EntreeJournal_a1" name="action" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_EntreeJournal_a2" name="résultat" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_EntreeJournal_a3" name="cible" visibility="private" type="T_Texte"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Permission" name="Permission">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Permission_a0" name="code" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Permission_a1" name="libellé" visibility="private" type="T_Texte"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Role" name="Rôle">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Role_a0" name="libellé" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Role_a1" name="description" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Role_a2" name="système" visibility="private" type="T_Booleen"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Utilisateur" name="Utilisateur">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Utilisateur_a0" name="email" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Utilisateur_a1" name="nom" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Utilisateur_a2" name="prénom" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Utilisateur_a3" name="modesConnexion" visibility="private" type="T_Liste"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Utilisateur_a4" name="actif" visibility="private" type="T_Booleen"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_DemandeAcces" name="DemandeAccès">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_DemandeAcces_a0" name="nom" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_DemandeAcces_a1" name="email" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_DemandeAcces_a2" name="profil" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_DemandeAcces_a3" name="statut" visibility="private" type="T_Texte"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Notification" name="Notification">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Notification_a0" name="type" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Notification_a1" name="titre" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Notification_a2" name="lueLe" visibility="private" type="T_DateHeure"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Analyse" name="Analyse">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Analyse_a0" name="référence" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Analyse_a1" name="dateExamen" visibility="private" type="T_Date"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Analyse_a2" name="note" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Analyse_a3" name="statut" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Analyse_a4" name="conclusion" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Analyse_a5" name="clôturéeLe" visibility="private" type="T_DateHeure"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Conversation" name="Conversation">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Conversation_a0" name="crééeLe" visibility="private" type="T_DateHeure"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Message" name="Message">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Message_a0" name="rôle" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Message_a1" name="texte" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Message_a2" name="sources" visibility="private" type="T_Liste"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_VersionModele" name="VersionModèle">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_VersionModele_a0" name="version" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_VersionModele_a1" name="jeuDeDonnées" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_VersionModele_a2" name="mesures" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_VersionModele_a3" name="seuils" visibility="private" type="T_Liste"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_VersionModele_a4" name="active" visibility="private" type="T_Booleen"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_CompteRendu" name="CompteRendu">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_CompteRendu_a0" name="généréLe" visibility="private" type="T_DateHeure"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_CompteRendu_a1" name="définitif" visibility="private" type="T_Booleen"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Detection" name="Détection" isAbstract="true">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Detection_a0" name="confiance" visibility="private" type="T_Reel"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Detection_a1" name="cadre" visibility="private" type="T_Boite"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Detection_a2" name="source" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Detection_a3" name="état" visibility="private" type="T_Texte"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_DentAbsente" name="DentAbsente">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_DentAbsente_a0" name="numéroFDI" visibility="private" type="T_Entier"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Document" name="Document">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Document_a0" name="titre" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Document_a1" name="format" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Document_a2" name="état" visibility="private" type="T_Texte"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_ParametresCabinet" name="ParamètresCabinet">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_ParametresCabinet_a0" name="nom" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_ParametresCabinet_a1" name="adresse" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_ParametresCabinet_a2" name="mentions" visibility="private" type="T_Texte"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Verdict" name="Verdict">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Verdict_a0" name="action" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Verdict_a1" name="valeursRetenues" visibility="private" type="T_Boite"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Verdict_a2" name="commentaire" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Verdict_a3" name="crééLe" visibility="private" type="T_DateHeure"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Verdict_a4" name="annuléLe" visibility="private" type="T_DateHeure"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Passage" name="Passage">
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Passage_a0" name="texte" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Passage_a1" name="section" visibility="private" type="T_Texte"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Passage_a2" name="page" visibility="private" type="T_Entier"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Passage_a3" name="vecteur" visibility="private" type="T_Vecteur"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Dent" name="Dent">
+<generalization xmi:type="uml:Generalization" xmi:id="G_C_Dent" general="C_Detection"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Dent_a0" name="numéroFDI" visibility="private" type="T_Entier"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Dent_a1" name="rang" visibility="private" type="T_Entier"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Class" xmi:id="C_Anomalie" name="Anomalie">
+<generalization xmi:type="uml:Generalization" xmi:id="G_C_Anomalie" general="C_Detection"/>
+<ownedAttribute xmi:type="uml:Property" xmi:id="C_Anomalie_a0" name="type" visibility="private" type="T_Texte"/>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A1" name="possède" memberEnd="A1_a A1_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A1_a" type="C_Utilisateur" association="A1"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A1_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A1_a_u" value="*"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A1_b" type="C_Role" association="A1"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A1_b_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A1_b_u" value="1"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A2" name="regroupe" memberEnd="A2_a A2_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A2_a" type="C_Role" association="A2"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A2_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A2_a_u" value="*"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A2_b" type="C_Permission" association="A2"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A2_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A2_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A3" name="dépose" memberEnd="A3_a A3_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A3_a" type="C_Utilisateur" association="A3"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A3_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A3_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A3_b" type="C_Analyse" association="A3"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A3_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A3_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A4" name="est confiée à ▸ lecteur" memberEnd="A4_a A4_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A4_a" type="C_Analyse" association="A4"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A4_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A4_a_u" value="*"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A4_b" type="C_Utilisateur" association="A4"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A4_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A4_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A5" name="contient" memberEnd="A5_a A5_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A5_a" type="C_Analyse" association="A5"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A5_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A5_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A5_b" type="C_Detection" association="A5" aggregation="composite"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A5_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A5_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A6" name="porte" memberEnd="A6_a A6_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A6_a" type="C_Dent" association="A6"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A6_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A6_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A6_b" type="C_Anomalie" association="A6"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A6_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A6_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A7" name="reçoit" memberEnd="A7_a A7_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A7_a" type="C_Detection" association="A7"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A7_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A7_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A7_b" type="C_Verdict" association="A7" aggregation="composite"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A7_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A7_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A8" name="pose" memberEnd="A8_a A8_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A8_a" type="C_Utilisateur" association="A8"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A8_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A8_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A8_b" type="C_Verdict" association="A8"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A8_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A8_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A9" name="déclare" memberEnd="A9_a A9_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A9_a" type="C_Analyse" association="A9"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A9_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A9_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A9_b" type="C_DentAbsente" association="A9" aggregation="composite"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A9_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A9_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A10" name="produit" memberEnd="A10_a A10_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A10_a" type="C_Analyse" association="A10"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A10_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A10_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A10_b" type="C_CompteRendu" association="A10"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A10_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A10_b_u" value="1"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A11" name="en-tête" memberEnd="A11_a A11_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A11_a" type="C_CompteRendu" association="A11"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A11_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A11_a_u" value="*"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A11_b" type="C_ParametresCabinet" association="A11"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A11_b_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A11_b_u" value="1"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A12" name="traitée par" memberEnd="A12_a A12_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A12_a" type="C_Analyse" association="A12"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A12_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A12_a_u" value="*"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A12_b" type="C_VersionModele" association="A12"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A12_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A12_b_u" value="1"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A13" name="découpé en" memberEnd="A13_a A13_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A13_a" type="C_Document" association="A13"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A13_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A13_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A13_b" type="C_Passage" association="A13" aggregation="composite"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A13_b_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A13_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A14" name="discutée dans" memberEnd="A14_a A14_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A14_a" type="C_Analyse" association="A14"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A14_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A14_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A14_b" type="C_Conversation" association="A14" aggregation="composite"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A14_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A14_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A15" name="mène" memberEnd="A15_a A15_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A15_a" type="C_Utilisateur" association="A15"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A15_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A15_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A15_b" type="C_Conversation" association="A15"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A15_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A15_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A16" name="comporte" memberEnd="A16_a A16_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A16_a" type="C_Conversation" association="A16"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A16_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A16_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A16_b" type="C_Message" association="A16" aggregation="composite"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A16_b_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A16_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A17" name="auteur de" memberEnd="A17_a A17_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A17_a" type="C_Utilisateur" association="A17"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A17_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A17_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A17_b" type="C_EntreeJournal" association="A17"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A17_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A17_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A18" name="reçoit" memberEnd="A18_a A18_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A18_a" type="C_Utilisateur" association="A18"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A18_a_l" value="1"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A18_a_u" value="1"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A18_b" type="C_Notification" association="A18"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A18_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A18_b_u" value="*"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A19" name="concerne" memberEnd="A19_a A19_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A19_a" type="C_Notification" association="A19"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A19_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A19_a_u" value="*"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A19_b" type="C_Analyse" association="A19"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A19_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A19_b_u" value="1"/></ownedEnd>
+</packagedElement>
+<packagedElement xmi:type="uml:Association" xmi:id="A20" name="crée" memberEnd="A20_a A20_b">
+<ownedEnd xmi:type="uml:Property" xmi:id="A20_a" type="C_DemandeAcces" association="A20"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A20_a_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A20_a_u" value="*"/></ownedEnd>
+<ownedEnd xmi:type="uml:Property" xmi:id="A20_b" type="C_Utilisateur" association="A20"><lowerValue xmi:type="uml:LiteralInteger" xmi:id="A20_b_l" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="A20_b_u" value="1"/></ownedEnd>
+</packagedElement>
+</packagedElement>
+</uml:Model>
+</xmi:XMI>

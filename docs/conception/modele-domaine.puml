@@ -1,0 +1,128 @@
+@startuml
+title Modèle de domaine — PanoraDent AI
+hide circle
+skinparam classAttributeIconSize 0
+
+class EntréeJournal {
+  - horodatage : DateHeure
+  - action : Texte
+  - résultat : Texte
+  - cible : Texte
+}
+class Permission {
+  - code : Texte
+  - libellé : Texte
+}
+class Rôle {
+  - libellé : Texte
+  - description : Texte
+  - système : Booléen
+}
+class Utilisateur {
+  - email : Texte
+  - nom : Texte
+  - prénom : Texte
+  - modesConnexion : Liste
+  - actif : Booléen
+}
+class DemandeAccès {
+  - nom : Texte
+  - email : Texte
+  - profil : Texte
+  - statut : Texte
+}
+class Notification {
+  - type : Texte
+  - titre : Texte
+  - lueLe : DateHeure
+}
+class Analyse {
+  - référence : Texte
+  - dateExamen : Date
+  - note : Texte
+  - statut : Texte
+  - conclusion : Texte
+  - clôturéeLe : DateHeure
+}
+class Conversation {
+  - crééeLe : DateHeure
+}
+class Message {
+  - rôle : Texte
+  - texte : Texte
+  - sources : Liste
+}
+class VersionModèle {
+  - version : Texte
+  - jeuDeDonnées : Texte
+  - mesures : Texte
+  - seuils : Liste
+  - active : Booléen
+}
+class CompteRendu {
+  - généréLe : DateHeure
+  - définitif : Booléen
+}
+abstract class Détection {
+  - confiance : Réel
+  - cadre : Boîte
+  - source : Texte
+  - état : Texte
+}
+class DentAbsente {
+  - numéroFDI : Entier
+}
+class Document {
+  - titre : Texte
+  - format : Texte
+  - état : Texte
+}
+class ParamètresCabinet {
+  - nom : Texte
+  - adresse : Texte
+  - mentions : Texte
+}
+class Verdict {
+  - action : Texte
+  - valeursRetenues : Boîte
+  - commentaire : Texte
+  - crééLe : DateHeure
+  - annuléLe : DateHeure
+}
+class Passage {
+  - texte : Texte
+  - section : Texte
+  - page : Entier
+  - vecteur : Vecteur
+}
+class Dent {
+  - numéroFDI : Entier
+  - rang : Entier
+}
+class Anomalie {
+  - type : Texte
+}
+
+Détection <|-- Dent
+Détection <|-- Anomalie
+Utilisateur "0..*" -- "1" Rôle : possède
+Rôle "0..*" -- "0..*" Permission : regroupe
+Utilisateur "1" -- "0..*" Analyse : dépose
+Analyse "0..*" -- "0..*" Utilisateur : est confiée à ▸ lecteur
+Analyse "1" *-- "0..*" Détection : contient
+Dent "0..1" -- "0..*" Anomalie : porte
+Détection "1" *-- "0..*" Verdict : reçoit
+Utilisateur "1" -- "0..*" Verdict : pose
+Analyse "1" *-- "0..*" DentAbsente : déclare
+Analyse "1" -- "0..1" CompteRendu : produit
+CompteRendu "0..*" -- "1" ParamètresCabinet : en-tête
+Analyse "0..*" -- "0..1" VersionModèle : traitée par
+Document "1" *-- "1..*" Passage : découpé en
+Analyse "1" *-- "0..*" Conversation : discutée dans
+Utilisateur "1" -- "0..*" Conversation : mène
+Conversation "1" *-- "1..*" Message : comporte
+Utilisateur "0..1" -- "0..*" EntréeJournal : auteur de
+Utilisateur "1" -- "0..*" Notification : reçoit
+Notification "0..*" -- "0..1" Analyse : concerne
+DemandeAccès "0..*" -- "0..1" Utilisateur : crée
+@enduml
