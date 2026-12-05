@@ -199,7 +199,8 @@ def test_ollama_par_lots_et_vecteurs_normes(monkeypatch):
     vecteurs = VectoriseurOllama("http://ollama:11434/", "bge-m3").vectoriser([f"t{i}" for i in range(20)])
     assert len(vecteurs) == 20
     assert [len(j["input"]) for _, j in faux.appels] == [16, 4]
-    assert faux.appels[0] == ("http://ollama:11434/api/embed", {"model": "bge-m3", "input": [f"t{i}" for i in range(16)]})
+    assert faux.appels[0] == ("http://ollama:11434/api/embed", {"model": "bge-m3", "input": [f"t{i}" for i in range(16)],
+                                                         "options": {"num_gpu": 0}})
 
 
 @pytest.mark.parametrize("faux, motif", [

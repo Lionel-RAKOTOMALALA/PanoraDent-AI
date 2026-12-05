@@ -53,6 +53,13 @@ def _verifier(vecteurs: list[list[float]], attendus: int, nom: str) -> list[list
     return [normer([float(x) for x in v]) for v in vecteurs]
 
 
+# La vectorisation reste sur le processeur (`num_gpu: 0`) : bge-m3 y met moins
+# d'une seconde par question, et laisse toute la mémoire de la carte graphique
+# au modèle de langage. Sur une carte de 4 Go, les deux ensemble ne tiennent
+# pas : Ollama déchargerait l'un pour charger l'autre à chaque question.
+OPTIONS_VECTEURS = {"num_gpu": 0}
+
+
 class VectoriseurOllama:
     def __init__(self, url: str, modele: str, delai: float = 300.0):
         self.url, self.modele, self.delai = url.rstrip("/"), modele, delai
@@ -63,7 +70,7 @@ class VectoriseurOllama:
         for i in range(0, len(textes), LOT):
             lot = textes[i:i + LOT]
             try:
-                resp = httpx.post(f"{self.url}/api/embed", json={"model": self.modele, "input": lot},
+                resp = httpx.post(f"{self.url}/api/embed", json={"model": self.modele, "input": lot, "options": OPTIONS_VECTEURS},
                                   timeout=self.delai)
             except httpx.HTTPError as exc:
                 raise VectorisationImpossible(
@@ -117,4 +124,4 @@ class VectoriseurFactice:
 def vectoriseur_courant() -> Vectoriseur:
     if settings.assistant_fournisseur.lower() == "factice":
         return VectoriseurFactice()
-    return VectoriseurOllama(settings.ollama_url, settings.modele_vecteurs)
+    return VectoriseurOllama(settings.ollama_url, settings.modele_vecteurs, delai=settings.assistant_delai)

@@ -188,4 +188,4 @@ class RedacteurFactice:
 def redacteur_courant() -> Redacteur:
     if settings.assistant_fournisseur.lower() == "factice":
         return RedacteurFactice()
-    return RedacteurOllama(settings.ollama_url, settings.modele_langage)
+    return RedacteurOllama(settings.ollama_url, settings.modele_langage, delai=settings.assistant_delai)

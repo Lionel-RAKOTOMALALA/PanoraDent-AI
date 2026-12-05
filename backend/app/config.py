@@ -113,6 +113,11 @@ class Settings(BaseSettings):
     # Rédacteur factice : secondes entre deux mots livrés au fil de l'eau
     # (les parcours e2e le ralentissent pour pouvoir l'arrêter).
     assistant_delai_factice: float = 0.02
+    # Attente maximale d'Ollama, en secondes : la vectorisation entière, et en
+    # rédaction l'attente entre deux fragments — dont le premier, qui arrive
+    # après le chargement du modèle et la lecture des passages. Sur processeur,
+    # un modèle chargé à froid dépasse couramment 3 minutes.
+    assistant_delai: float = 600.0
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

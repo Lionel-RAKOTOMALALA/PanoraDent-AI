@@ -58,6 +58,8 @@ x-backend-env: &backend-env
   OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
   MODELE_VECTEURS: ${MODELE_VECTEURS:-bge-m3}
   MODELE_LANGAGE: ${MODELE_LANGAGE:-qwen2.5:3b}
+  # Attente maximale d'Ollama (s) ; voir backend/app/config.py.
+  ASSISTANT_DELAI: ${ASSISTANT_DELAI:-600}
 
 services:
   db:
@@ -125,6 +127,12 @@ services:
   ollama:
     image: ollama/ollama:0.5.7
     profiles: ["assistant"]
+    environment:
+      # Modèles gardés en mémoire 30 min après la dernière question (5 min par
+      # défaut) : sur processeur, les recharger coûte plusieurs minutes.
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      # Une question à la fois : le contexte n'est pas réservé quatre fois.
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
