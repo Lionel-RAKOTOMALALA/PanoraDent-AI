@@ -1,25 +1,65 @@
-/* Écran « profil » : onglets Informations / Préférences / Sécurité. Confiné sous .v-profil. */
+/* Écran « profil » : en-tête du compte, onglets beUI Informations / Préférences /
+   Sécurité, panneaux en grille. Confiné sous .v-profil. */
 
 .v-profil {
-  /* Repris de la maquette */
-  .stack { display: grid; gap: var(--space-6); max-width: 760px; }
+  /* En-tête : photo, nom, adresse, rôle */
+  .profil-hero {
+    display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap;
+    padding: var(--card-pad); border: 1px solid var(--color-border); border-radius: var(--radius-xl);
+    background:
+      radial-gradient(120% 140% at 100% 0%, var(--color-primary-soft) 0%, transparent 55%),
+      var(--color-surface);
+    box-shadow: var(--card-shadow);
+  }
+  .profil-hero-photo { width: 64px; height: 64px; font-size: var(--text-lg); box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 6px var(--color-primary-soft); }
+  .profil-hero-text { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
+  .profil-hero-text h2 { font-size: var(--text-2xl); overflow: hidden; text-overflow: ellipsis; }
+  .profil-hero-text p { overflow: hidden; text-overflow: ellipsis; }
+
+  /* Panneaux : grilles selon l'onglet, une colonne sur écran étroit */
+  .profil-panel { display: grid; gap: var(--page-gap); align-items: start; border-radius: var(--radius-xl); }
+  .profil-panel-preferences { max-width: 880px; }
+  .profil-panel-securite { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profil-panel-securite > .alert, .profil-panel-securite > section:last-child { grid-column: 1 / -1; }
+  @media (max-width: 1100px) {
+    .profil-panel-securite { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Photo en tête de la carte d'identité, en ligne : avatar, puis titre et dépôt beUI */
+  .profil-photo {
+    display: flex; align-items: flex-start; gap: var(--space-5);
+    padding-bottom: var(--space-5); margin-bottom: var(--space-5); border-bottom: 1px solid var(--color-border);
+  }
+  .profil-photo-avatar { width: 88px; height: 88px; flex: none; font-size: var(--text-xl); box-shadow: 0 0 0 4px var(--color-surface), 0 0 0 6px var(--color-primary-soft); }
+  .profil-photo-body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .profil-photo-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+  .profil-photo-head .hint { margin: 0; }
+  .profil-photo-head > button { margin-left: auto; }
+  @media (max-width: 560px) {
+    /* Avatar et titre côte à côte, zone de dépôt sur toute la largeur en dessous */
+    .profil-photo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+    .profil-photo-body { display: contents; }
+    .profil-photo-body > :not(.profil-photo-head) { grid-column: 1 / -1; }
+    .profil-photo-avatar { width: 56px; height: 56px; font-size: var(--text-base); }
+    .profil-photo-head > button { margin-left: 0; }
+    .profil-photo-upload > button { padding: var(--space-3) var(--space-4); }
+    .profil-photo-upload > button > span:last-child { display: none; }
+  }
+
+  /* Zone de dépôt beUI aux couleurs de la marque (pas de preflight : bouton remis à zéro) */
+  .profil-photo-upload > button { font: inherit; padding: var(--space-4) var(--space-5); background: var(--color-surface); border-color: var(--color-border-strong); cursor: pointer; color: var(--color-ink); }
+  .profil-photo-upload > button:hover, .profil-photo-upload > button[data-dragging="true"] { border-color: var(--color-primary); background: var(--color-primary-soft); }
+  .profil-photo-upload > button > span:first-child { background: var(--color-primary-soft); color: var(--color-primary); width: 44px; height: 44px; }
+  .profil-photo-upload > button > span:last-child { background: var(--color-surface); }
+  .profil-photo-upload ul { margin: 0; padding: 0; list-style: none; }
+  .profil-photo-upload ul:empty { display: none; }
+  .profil-photo-upload li button { border: 0; padding: 0; background: transparent; cursor: pointer; }
+
   .card h3 { font-size: var(--text-lg); }
   .card-head { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
   .form { display: grid; gap: var(--space-4); }
   .ro { background: var(--color-subtle); }
   .btn-row { display: flex; gap: var(--space-3); flex-wrap: wrap; }
   .sec-list { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--text-sm); }
-
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--color-border); margin-bottom: var(--space-6); overflow-x: auto; }
-  .tab {
-    appearance: none; border: 0; background: transparent; cursor: pointer;
-    padding: 10px 14px; margin-bottom: -1px; border-bottom: 2px solid transparent;
-    font: inherit; font-weight: 500; color: var(--color-muted); white-space: nowrap;
-  }
-  .tab:hover { color: var(--color-ink); }
-  .tab[aria-selected="true"] { color: var(--color-ink); border-bottom-color: var(--color-primary); }
-  .tab:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-sm); }
-  .tab-panel:focus-visible { outline: none; }
 
   .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
   @media (max-width: 720px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }

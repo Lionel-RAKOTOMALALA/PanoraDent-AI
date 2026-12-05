@@ -499,7 +499,7 @@ sprint.
 | Spécification | Réalisé | Raison |
 |---|---|---|
 | Monorepo `apps/api`, `apps/web`, `apps/ml`, `infra/` | `backend/`, `frontend/`, `inference/`, `training/` | Dépôt existant conservé (décision du 2026-11-19) |
-| Next.js App Router, TypeScript, Tailwind, shadcn/ui | Next.js 14 *pages router*, JavaScript, design system CSS maison, export statique servi par nginx | Interface déjà maquettée et construite ; décision du 2026-11-20 |
+| Next.js App Router, TypeScript, Tailwind, shadcn/ui | Next.js 14 *pages router*, TypeScript strict, design system maison + Tailwind v4, shadcn/ui et beUI, export statique servi par nginx | Interface déjà maquettée et construite (décision du 2026-11-20) ; TypeScript, Tailwind v4 et beUI adoptés le 2026-12-04 |
 | Garde de route dans le middleware Next | Garde côté client (`AppShell`) | L'export statique interdit le middleware ; **la vérité reste côté serveur** (chaque route revérifie) |
 | Caddy en production | nginx (frontend) ; Caddy prévu au sprint 3 (HTTPS) | Le plan place HTTPS au sprint 3 |
 | Une seule migration | `0001` → `0005` | Historique conservé ; `0005` ajoute les deux modes sans perdre les comptes |
@@ -778,7 +778,7 @@ backend. Sous PowerShell : `$env:NEXT_PUBLIC_API_BASE="…"; npm run dev`.
   routes ouvertes à tous les rôles est fermée, et le lecteur reçoit 403 sur toute
   route d'écriture hors son propre compte — une route ajoutée sans contrôle fait
   échouer la suite. Côté écran, aucune action d'écriture ne lui est proposée
-  (parcours `parcours-lecteur.spec.js`). Depuis la migration `0022`, il ne voit
+  (parcours `parcours-lecteur.spec.ts`). Depuis la migration `0022`, il ne voit
   plus que les analyses qui lui sont **confiées** (voir plus bas).
 
 ## Assistant documentaire (sprint 9)
@@ -1105,7 +1105,7 @@ perd l'accès aux analyses existantes tant qu'on ne les lui a pas confiées
 | `GET` | `/api/v1/historique?lecteur=<id>` | Analyses confiées à ce lecteur |
 
 Tests : [`test_attributions.py`](backend/app/tests/test_attributions.py) ; parcours
-[`parcours-attribution.spec.js`](frontend/e2e/parcours-attribution.spec.js).
+[`parcours-attribution.spec.ts`](frontend/e2e/parcours-attribution.spec.ts).
 
 ## E-mails en développement : Mailpit
 
@@ -1183,23 +1183,23 @@ des 32 dents du schéma, navigation au clavier, export SVG autonome, typologie
 gris), résumé type × quadrant et filtres cumulés.
 
 **Parcours dans un navigateur** — Playwright
-([parcours-connexion.spec.js](frontend/e2e/parcours-connexion.spec.js)), contre une
+([parcours-connexion.spec.ts](frontend/e2e/parcours-connexion.spec.ts)), contre une
 stack complète lancée avec [docker-compose.e2e.yml](docker-compose.e2e.yml) :
 l'administrateur crée un compte praticien avec les deux modes ; le praticien lit
 son lien dans la boîte de test, choisit son mot de passe, remplit son profil,
 passe en thème sombre, se déconnecte, oublie son mot de passe, le réinitialise,
 se reconnecte, puis entre avec Google sur le même compte
-([parcours-roles.spec.js](frontend/e2e/parcours-roles.spec.js), sprint 2) :
+([parcours-roles.spec.ts](frontend/e2e/parcours-roles.spec.ts), sprint 2) :
 l'administrateur crée un rôle personnalisé (rôles système verrouillés, nom déjà
 pris refusé), l'attribue avec un motif, le titulaire voit sa navigation changer à
 sa connexion suivante et l'écran « Accès refusé » sur une page qui ne lui est plus
 permise, puis le compte est désactivé avec motif et ne peut plus entrer
-([parcours-import.spec.js](frontend/e2e/parcours-import.spec.js), sprint 3) : un PDF
+([parcours-import.spec.ts](frontend/e2e/parcours-import.spec.ts), sprint 3) : un PDF
 et une image de 400 px sont refusés avec leur message, l'aperçu montre les deux
 inscriptions masquées, un masque se trace puis se retire, l'abandon ne laisse
 aucune analyse, la confirmation donne une référence anonyme retrouvée dans « Mes
 analyses », puis le déposant la supprime
-([parcours-analyse.spec.js](frontend/e2e/parcours-analyse.spec.js), sprint 4) :
+([parcours-analyse.spec.ts](frontend/e2e/parcours-analyse.spec.ts), sprint 4) :
 worker arrêté, la confirmation répond aussitôt « En file d'attente » (import et
 historique), puis le worker relancé la traite ; service d'inférence arrêté,
 l'analyse échoue avec son motif, puis « Relancer l'analyse » aboutit sans
@@ -1208,7 +1208,7 @@ cadre garde sa place sur l'image après zoom, J / K / + / 0 / H agissent, et
 l'export PNG est téléchargé sous la seule référence anonyme. Ces étapes
 arrêtent un instant des conteneurs de la stack de test avec la CLI `docker`
 (sautées si elle n'est pas accessible)
-([parcours-relecture.spec.js](frontend/e2e/parcours-relecture.spec.js), sprint 5) :
+([parcours-relecture.spec.ts](frontend/e2e/parcours-relecture.spec.ts), sprint 5) :
 le praticien valide (touche V), rejette avec un commentaire, voit la clôture
 refusée tant qu'une détection reste à revoir, corrige le type et le cadre
 (poignée) — la proposition d'origine reste affichée, cadre fantôme compris —,
@@ -1216,7 +1216,7 @@ annule ce verdict, trace une détection oubliée, recharge la page et retrouve
 son avancement et sa sélection, puis clôture avec une conclusion : l'analyse
 passe en lecture seule, que le praticien ne peut pas rouvrir ; l'administrateur
 la rouvre avec un motif
-([parcours-numerotation.spec.js](frontend/e2e/parcours-numerotation.spec.js),
+([parcours-numerotation.spec.ts](frontend/e2e/parcours-numerotation.spec.ts),
 sprint 7) : le schéma montre les 32 dents et se parcourt au clavier ; la
 typologie s'affiche (définition, urgence, marques) ; une case du résumé filtre
 la liste, le sélecteur de quadrant aussi ; une dent non détectée est déclarée

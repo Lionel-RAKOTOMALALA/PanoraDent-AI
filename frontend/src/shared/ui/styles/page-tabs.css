@@ -1,0 +1,18 @@
+/* Onglets de page (beUI Tabs, variante pilule) aux couleurs de PanoraDent :
+   rail gris clair, pilule bleue de la marque. Poser `className="page-tabs"` sur <Tabs>.
+   Les règles visent [role=tab] et les flèches de défilement seulement : la classe est
+   sur la racine, qui contient aussi les panneaux. */
+.page-tabs [role="tablist"] { background: var(--color-subtle); border: 1px solid var(--color-border); }
+.page-tabs [role="tab"] { border: 0; font: inherit; font-size: var(--text-sm); font-weight: 500; cursor: pointer; padding: 8px 16px; color: var(--color-muted); white-space: nowrap; }
+.page-tabs [role="tab"]:hover { color: var(--color-ink); }
+.page-tabs [role="tab"]:focus-visible { box-shadow: none; }
+.page-tabs button[aria-label^="Faire défiler"] { border: 0; padding: 0; background: var(--color-subtle); color: var(--color-ink); cursor: pointer; }
+.page-tabs [data-tabs-indicator] { background: var(--color-primary); box-shadow: 0 4px 12px -4px rgb(14 116 144 / 0.5); }
+/* Panneaux : espacés du rail, sans anneau de focus sur le panneau lui-même */
+.page-tabs [role="tabpanel"] { margin-top: var(--space-5); border-radius: var(--radius-xl); }
+.page-tabs [role="tabpanel"]:focus-visible { box-shadow: none; }
+/* Téléphone : libellés seuls */
+@media (max-width: 480px) {
+  .page-tabs [role="tab"] span:has(> svg) { display: none; }
+  .page-tabs [role="tab"] { padding: 8px 12px; }
+}

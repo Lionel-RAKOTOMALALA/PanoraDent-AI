@@ -66,7 +66,41 @@
   .pr-label { font-family: var(--font-sans); font-size: 10px; font-weight: 600; fill: var(--color-ink); paint-order: stroke; stroke: var(--color-surface); stroke-width: 4px; stroke-linejoin: round; }
   .matrix th.corner { text-align: right; color: var(--color-muted); }
   .matrix td.diag { outline: 2px solid var(--color-ink); outline-offset: -2px; }
-  @media (max-width: 900px) { .perf-grid, .steps { grid-template-columns: 1fr; } }
+  /* Onglets : un panneau par thème, contenu disposé en ligne pour limiter le défilement */
+  .perf-panel { display: grid; gap: var(--page-gap); align-items: start; }
+  /* Synthèse : fiche de version sur trois colonnes, lexique sur quatre */
+  .perf-panel .meta { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .perf-panel .lexicon { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: var(--space-3); }
+  /* Limites sur deux colonnes ; méthode en trois étapes côte à côte, numéro et titre sur une ligne */
+  .perf-panel .limits { columns: 2 340px; column-gap: var(--space-8); display: block; max-width: none; margin-top: var(--space-3); }
+  .perf-panel .limits li { break-inside: avoid; margin-bottom: var(--space-2); }
+  .perf-panel .steps { margin-top: var(--space-3); }
+  .perf-panel .steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--space-3); align-items: start; align-content: start; }
+  .perf-panel .steps li::before { margin: 0; grid-row: span 2; }
+  .perf-panel .steps strong { margin: 2px 0 var(--space-1); }
+  .perf-panel .section-lead { max-width: none; }
+  /* Texte d'explication à gauche, visualisation à droite */
+  .perf-split { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: var(--space-6); align-items: start; margin-bottom: var(--space-3); }
+  .perf-split > .section-lead, .perf-split > .seuil-phrases { margin: 0; }
+  .perf-split .pr-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 0; }
+  .perf-split-comparer .perf-pair { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .perf-compare-result { display: grid; gap: var(--space-3); min-width: 0; }
+  .perf-compare-result .hint { margin: 0; }
+  .page-head .perf-version { margin-left: auto; }
+  @media (max-width: 1200px) { .perf-split-matrice { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1100px) { .perf-panel .lexicon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) { .perf-grid, .steps, .perf-split, .perf-panel .steps { grid-template-columns: 1fr; } .perf-panel .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 640px) {
+    .perf-panel .lexicon { grid-template-columns: 1fr; }
+    .page-head .perf-version { margin-left: 0; width: 100%; }
+    /* Indicateurs en 2 × 2 : anneau au-dessus du chiffre */
+    .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-ring { flex-direction: column; align-items: flex-start; padding: var(--space-3); gap: var(--space-2); }
+    .kr-ring { width: 44px; height: 44px; }
+    .kr-ic { inset: 8px; }
+    .kr-ic svg { width: 16px; height: 16px; }
+    .kr-v { font-size: 1.5rem; }
+  }
   @media (max-width: 520px) { .perf-pair { grid-template-columns: 1fr; } }
-  @media (max-width: 520px) { .meta { grid-template-columns: 1fr; } }
+  @media (max-width: 520px) { .meta, .perf-panel .meta { grid-template-columns: 1fr; } }
 }

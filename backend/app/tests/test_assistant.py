@@ -133,7 +133,26 @@ def test_le_modele_qui_ne_sait_pas_donne_un_refus(db, base):
 ])
 def test_reponse_sans_source_valide_est_un_echec_non_affiche(db, base, texte, motif):
     r = _question(db, "Qu'est-ce qu'une lésion péri-apicale ?", redacteur=_Redacteur(texte))
-    assert (r.statut, r.texte, r.motif, r.sources) == ("echec", ECHEC_SANS_SOURCE, motif, [])
+    assert (r.statut, r.texte, r.motif) == ("echec", ECHEC_SANS_SOURCE, motif)
+    # La synthèse est retirée, les passages de la documentation restent.
+    assert r.sources and all(s["extrait"] for s in r.sources)
+
+
+def test_le_modele_ne_lit_que_les_passages_les_plus_proches(db, base, monkeypatch):
+    """Rédaction sur les N meilleurs passages ; tous restent montrés."""
+    monkeypatch.setattr(assistant.settings, "assistant_passages_redaction", 1)
+    lus = []
+
+    class Lecteur(_Redacteur):
+        def rediger(self, question, extraits, contexte):
+            lus.append(len(extraits))
+            return super().rediger(question, extraits, contexte)
+
+    prep = assistant.preparer(db, "La pulpe, la lésion péri-apicale et la carie profonde", seuil=0.0)
+    assert len(prep.trouves) > 1 and len(prep.extraits) == 1
+    assert [s["numero"] for s in assistant.passages(prep)] == list(range(1, len(prep.trouves) + 1))
+    r = _question(db, "La pulpe, la lésion péri-apicale et la carie profonde", redacteur=Lecteur("Oui [1]."), seuil=0.0)
+    assert lus == [1] and r.statut == "reponse"
 
 
 def test_seules_les_sources_citees_sont_renvoyees(db, base):
@@ -234,9 +253,29 @@ def test_charge_envoyee_a_ollama_sans_donnee_identifiante(db, base, monkeypatch)
     assert "dentex-2026.11" in texte and "Question : Que signifie la lésion sur la 36 ?" in texte
 
 
+def test_prechauffage_avec_les_options_des_vraies_questions(monkeypatch):
+    """Mêmes options qu'une question : sinon Ollama rechargerait le modèle."""
+    envoyes = []
+
+    def faux_post(url, json=None, timeout=None):
+        envoyes.append(json)
+        return httpx.Response(200, json={"message": {"content": "B"}}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(redaction.httpx, "post", faux_post)
+    r = RedacteurOllama("http://ollama:11434", "qwen2.5:3b")
+    r.prechauffer()
+    (charge,) = envoyes
+    question = r.charge("Q ?", [Extrait(1, "Guide", None, None, "Texte.")], None)
+    assert charge["messages"][0] == question["messages"][0]          # consignes identiques : début gardé en mémoire
+    sans_longueur = lambda options: {k: v for k, v in options.items() if k != "num_predict"}  # noqa: E731
+    assert sans_longueur(charge["options"]) == sans_longueur(question["options"])
+
+
 def test_passages_remis_au_modele_numerotes_avec_leur_provenance():
     message = redaction.message("Q ?", [Extrait(1, "Guide", "Seuils", 3, "Texte.")], None)
     assert "[1] (Guide — Seuils — page 3)\nTexte." in message
+    # La consigne des renvois est rappelée en dernier, avec les numéros permis.
+    assert message.splitlines()[-1].startswith("Réponds en trois phrases") and "Numéros possibles : [1]." in message
     assert "Contexte" not in message
 
 

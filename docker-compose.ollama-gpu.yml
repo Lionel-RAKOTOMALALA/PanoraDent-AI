@@ -1,0 +1,29 @@
+# Ollama (assistant documentaire) sur la carte graphique NVIDIA du poste — facultatif.
+#
+# Sur processeur, une réponse de l'assistant prend une à plusieurs minutes ;
+# sur la carte, le premier mot arrive en quelques secondes. À ajouter au
+# fichier principal, seulement sur une machine qui a une carte NVIDIA et le
+# runtime Docker correspondant (Docker Desktop + WSL 2 sous Windows, ou
+# NVIDIA Container Toolkit sous Linux) :
+#
+#   docker compose -f docker-compose.yml -f docker-compose.ollama-gpu.yml --profile assistant up -d
+#
+# ou, une fois pour toutes, dans .env :
+#   COMPOSE_PATH_SEPARATOR=:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ollama-gpu.yml
+#
+# Distinct de docker-compose.gpu.yml (service d'analyse compilé pour le GPU) :
+# sur une carte de 4 Go, mieux vaut la laisser au modèle de langage. La
+# vectorisation (bge-m3) reste de toute façon sur le processeur (voir
+# backend/app/services/vectorisation.py).
+#
+# Sans carte NVIDIA, ne pas l'ajouter : le conteneur refuserait de démarrer.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

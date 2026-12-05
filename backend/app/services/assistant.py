@@ -37,8 +37,8 @@ REFUS_HORS_DOCUMENTATION = ("Je ne trouve rien dans la documentation de référe
 REFUS_BASE_VIDE = ("La base documentaire est vide, ou doit être réindexée : l'assistant n'a aucun "
                    "passage sur lequel s'appuyer.")
 INTERROMPUE = "Réponse interrompue à votre demande : rien n'a été enregistré de son texte."
-ECHEC_SANS_SOURCE = ("L'assistant n'a pas pu appuyer sa réponse sur la documentation : elle n'est pas "
-                     "affichée. Reformulez la question.")
+ECHEC_SANS_SOURCE = ("L'assistant n'a pas pu appuyer sa synthèse sur la documentation : elle n'est pas "
+                     "affichée. Les passages trouvés restent ci-dessous.")
 
 
 @dataclass
@@ -118,8 +118,10 @@ def preparer(db: Session, question: str, *, analyse: Analysis | None = None,
         return Preparation(Reponse("echec", f"L'assistant est indisponible : {exc}", motif=str(exc)))
     if not trouves:
         return Preparation(Reponse("refus", REFUS_HORS_DOCUMENTATION))
+    # Le modèle ne lit que les plus proches (les numéros restent ceux de `trouves`).
+    a_rediger = trouves[:max(1, settings.assistant_passages_redaction)]
     extraits = [Extrait(i, t.passage.document.titre, t.passage.section, t.passage.page, t.passage.texte)
-                for i, t in enumerate(trouves, start=1)]
+                for i, t in enumerate(a_rediger, start=1)]
     return Preparation(None, trouves, extraits, contexte_analyse(analyse) if analyse is not None else None)
 
 
@@ -129,12 +131,19 @@ def conclure(texte: str, prep: Preparation) -> Reponse:
     if controle.statut == "refus":
         return Reponse("refus", REFUS_HORS_DOCUMENTATION)
     if controle.statut == "echec":
-        return Reponse("echec", ECHEC_SANS_SOURCE, motif=controle.motif)
+        # La synthèse est retirée ; les passages, eux, viennent de la documentation.
+        return Reponse("echec", ECHEC_SANS_SOURCE, passages(prep), motif=controle.motif)
     return Reponse("reponse", texte.strip(), [_source(n, prep.trouves[n - 1]) for n in controle.citees])
 
 
-def indisponible(exc: Exception) -> Reponse:
-    return Reponse("echec", f"L'assistant est indisponible : {exc}.", motif=str(exc))
+def passages(prep: Preparation) -> list[dict]:
+    """Tous les passages retrouvés, au format des sources : montrés dès la
+    recherche, avant la synthèse, et gardés si la synthèse échoue."""
+    return [_source(i, t) for i, t in enumerate(prep.trouves, start=1)]
+
+
+def indisponible(exc: Exception, prep: Preparation | None = None) -> Reponse:
+    return Reponse("echec", f"L'assistant est indisponible : {exc}.", passages(prep) if prep else [], motif=str(exc))
 
 
 def repondre(db: Session, question: str, *, analyse: Analysis | None = None,
@@ -147,7 +156,7 @@ def repondre(db: Session, question: str, *, analyse: Analysis | None = None,
     try:
         texte = redacteur.rediger(question, prep.extraits, prep.contexte)
     except RedactionImpossible as exc:
-        return indisponible(exc)
+        return indisponible(exc, prep)
     return conclure(texte, prep)
 
 
@@ -164,7 +173,7 @@ async def rediger_en_flux(prep: Preparation, question: str, redacteur: Redacteur
                 morceaux.append(fragment)
                 yield "fragment", fragment
     except RedactionImpossible as exc:
-        yield "fin", indisponible(exc)
+        yield "fin", indisponible(exc, prep)
         return
     yield "fin", conclure("".join(morceaux), prep)
 

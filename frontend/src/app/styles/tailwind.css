@@ -1,8 +1,215 @@
-/* Tailwind CSS (base de shadcn/ui), chargé APRÈS l'ancien CSS (index.css).
-   `preflight` est coupé dans tailwind.config.js tant que l'ancien CSS coexiste :
-   `@tailwind base` ne pose donc que les variables internes de Tailwind. */
-@import "../../shared/ui/styles/shadcn-theme.css";
+/* Tailwind CSS v4 — base de shadcn/ui et des composants beUI, chargée APRÈS l'ancien CSS
+   (index.css). La configuration vit ici, en CSS (plus de tailwind.config).
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+   Couches : le thème de Tailwind est rangé dans la couche `theme` ; l'ancien CSS, hors
+   couche, l'emporte donc sur ses variables par défaut (mêmes noms : --color-*, --text-*,
+   --radius-*, --shadow-*, --font-*). Les utilitaires restent HORS couche, comme en v3, pour
+   l'emporter sur l'ancien CSS là où un composant les emploie. Pas de preflight tant que
+   l'ancien CSS coexiste (il pose sa propre remise à zéro, base.css). */
+@layer theme;
+
+@import "../../shared/ui/styles/shadcn-theme.css";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@import "tw-animate-css";
+
+@source "../..";
+@source "../../../pages";
+
+/* Classes de l'ancien CSS qui portent le nom d'un utilitaire Tailwind à l'effet différent :
+   `.container` (marges des pages) et `.outline` (bouton de la visionneuse). */
+@source not inline("container outline");
+
+/* Mode sombre du projet : attribut `data-theme="dark"` sur <html> (et non la classe `.dark`). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Couleurs : variables de shadcn (canaux HSL, shadcn-theme.css) et jetons du projet
+   (tokens.css). `inline` : l'utilitaire reçoit la valeur, sans redéclarer de variable
+   --color-* (l'ancien CSS garde ses jetons, p. ex. --color-muted = gris du texte). */
+@theme inline {
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  /* Jetons du projet (teintes douces comprises) */
+  --color-ink: var(--color-ink);
+  --color-surface: var(--color-surface);
+  --color-subtle: var(--color-subtle);
+  --color-border-strong: var(--color-border-strong);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-success: var(--color-success);
+  --color-success-soft: var(--color-success-soft);
+  --color-warning: var(--color-warning);
+  --color-warning-soft: var(--color-warning-soft);
+  --color-danger: var(--color-danger);
+  --color-danger-soft: var(--color-danger-soft);
+  --color-info: var(--color-info);
+  --color-info-soft: var(--color-info-soft);
+  /* beUI : accent vif (cyan de la visionneuse) */
+  --color-neon: var(--color-viewer-accent);
+
+  --color-viewer-bg: var(--color-viewer-bg);
+  --color-viewer-panel: var(--color-viewer-panel);
+  --color-viewer-raised: var(--color-viewer-raised);
+  --color-viewer-border: var(--color-viewer-border);
+  --color-viewer-text: var(--color-viewer-text);
+  --color-viewer-muted: var(--color-viewer-muted);
+  --color-viewer-accent: var(--color-viewer-accent);
+
+  --color-det-tooth: var(--color-det-tooth);
+  --color-det-caries: var(--color-det-caries);
+  --color-det-deep: var(--color-det-deep);
+  --color-det-periapical: var(--color-det-periapical);
+  --color-det-impacted: var(--color-det-impacted);
+
+  /* Polices, échelle de texte (« xs » vaut 13 px), rayons, ombres : jetons du projet */
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-display: var(--text-display);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-ai: var(--radius-ai);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-card: var(--card-shadow);
+  --shadow-focus: var(--focus-ring);
+
+  /* Mouvement : courbes du projet et de beUI */
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+  --ease-drawer: var(--ease-drawer);
+  --ease-ressort: var(--ease-ressort);
+
+  --z-index-sticky: 50;
+  --container-sidebar: var(--sidebar-w);
+  --animate-marquee: marquee 30s linear infinite;
+  --animate-marquee-vertical: marquee-vertical 30s linear infinite;
+  --animate-shimmer: shimmer 2.5s linear infinite;
+  --color-glass-thin-bg: var(--glass-thin-bg);
+  --color-glass-strong-bg: var(--glass-strong-bg);
+  --color-glass-border: var(--glass-border);
+  --color-glass-bg: var(--glass-bg);
+  @keyframes marquee {
+  from {
+    transform: translateX(0);
+    }
+  to {
+    transform: translateX(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+    }
+  to {
+    transform: translateY(calc(-100% - var(--gap, 1rem)));
+    }
+  }
+  @keyframes shimmer {
+  from {
+    background-position: 200% 0;
+    }
+  to {
+    background-position: -200% 0;
+    }
+  }
+}
+
+/* Le texte n'hérite pas d'une hauteur de ligne imposée par l'échelle (comme en v3). */
+@theme {
+  --text-xs--line-height: inherit;
+  --text-sm--line-height: inherit;
+  --text-base--line-height: inherit;
+  --text-lg--line-height: inherit;
+  --text-xl--line-height: inherit;
+  --text-2xl--line-height: inherit;
+  --text-3xl--line-height: inherit;
+}
+
+/* Utilitaires de beUI, aux couleurs du projet */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+@utility glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--card-shadow);
+}
+@utility glass-strong {
+  background: var(--glass-strong-bg);
+  backdrop-filter: blur(16px);
+}
+@utility glass-thin {
+  background: var(--glass-thin-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+}
+@utility press {
+  transition: transform var(--duration-fast) var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+@utility mask-radial-fade {
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
+}
+@utility mask-b-fade {
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+/* Verre (beUI) : surfaces translucides, teintées de l'encre du projet. */
+:root {
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-border: rgb(15 42 67 / 0.08);
+  --glass-strong-bg: rgb(255 255 255 / 0.8);
+  --glass-thin-bg: rgb(255 255 255 / 0.55);
+}
+:root[data-theme="dark"] {
+  --glass-bg: rgb(17 28 46 / 0.6);
+  --glass-border: rgb(226 232 240 / 0.08);
+  --glass-strong-bg: rgb(17 28 46 / 0.7);
+  --glass-thin-bg: rgb(11 18 32 / 0.5);
+}
+
+/* Socle des composants beUI, sans preflight global : beUI suppose la remise à zéro de
+   Tailwind (listes sans retrait, boutons sans fond ni bordure). Spécificité nulle
+   (`:where`) : l'ancien CSS et les utilitaires l'emportent toujours. */
+:where(.sidebar) :where(ul, ol) { margin: 0; padding: 0; list-style: none; }
+:where(.sidebar) :where(button) { background: transparent; border: 0; padding: 0; font: inherit; color: inherit; }
+/* Voiles des fenêtres, du tiroir et du menu sur téléphone (boutons plein écran). */
+:where(button.fixed.inset-0) { border: 0; padding: 0; margin: 0; }
+/* Rangées des menus déroulants (boutons) */
+:where(button[data-menu-item]) { border: 0; background: transparent; font: inherit; color: inherit; }
+:where(hr) { border: 0; }

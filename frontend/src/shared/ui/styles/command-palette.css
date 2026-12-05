@@ -1,0 +1,156 @@
+/* Palette de commandes (beUI Command Palette) aux couleurs de PanoraDent.
+   Les crochets `data-slot` sont posés dans `shared/ui/motion/command-palette.tsx`.
+   Sélecteurs « élément + attribut » : un cran plus spécifiques que les utilitaires
+   de beUI, qu'ils remplacent. Pas de preflight : boutons et champ sont remis à zéro ici. */
+
+/* Voile : le marine flouté des fenêtres, au lieu d'un noir uniforme. */
+button[data-slot="command-backdrop"] {
+  background: var(--modal-scrim);
+  backdrop-filter: blur(3px);
+  border: 0;
+  padding: 0;
+}
+
+/* Panneau : surface du design system, liseré de marque en tête (bleu → cyan, comme
+   le cadre d'une détection). */
+div[data-slot="command-palette"] {
+  position: relative;
+  max-width: 640px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 28px 72px -20px rgb(15 42 67 / 0.45), 0 2px 6px rgb(15 42 67 / 0.06);
+}
+div[data-slot="command-palette"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-viewer-accent));
+  z-index: 1;
+}
+
+/* En-tête : tuile loupe et grand champ de saisie. */
+div[data-slot="command-header"] {
+  gap: var(--space-3);
+  padding: 0 var(--space-5);
+  border-bottom-color: var(--color-border);
+}
+span[data-slot="command-search-icon"] {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+input[data-slot="command-input"] {
+  height: 64px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-base);
+}
+input[data-slot="command-input"]::placeholder { color: var(--color-muted); }
+input[data-slot="command-input"]:focus,
+input[data-slot="command-input"]:focus-visible { outline: none; box-shadow: none; }
+
+/* Titres de groupe */
+div[data-slot="command-group"] {
+  padding-inline: var(--space-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Rangées : tuile d'icône, libellé, chemin, rappel « Entrée » sur la rangée active. */
+button[data-slot="command-option"] {
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+button[data-slot="command-option"]:focus-visible { box-shadow: none; }
+span[data-slot="command-highlight"] {
+  inset: 3px 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+span[data-slot="command-icon"] {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--color-subtle);
+  color: var(--color-muted);
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+span[data-slot="command-icon"]:empty { background: transparent; }
+button[data-active] span[data-slot="command-icon"] { background: var(--color-primary); color: #fff; }
+button[data-active] { color: var(--color-primary-hover); }
+.cmdk-path {
+  font: 500 11px/1 var(--font-mono);
+  color: var(--color-muted);
+  opacity: 0.75;
+}
+button[data-active] .cmdk-path { opacity: 1; }
+kbd[data-slot="command-enter"] {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font: 600 12px/1 var(--font-sans);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+button[data-active] kbd[data-slot="command-enter"] { opacity: 1; transform: none; }
+
+/* Pied : touches du clavier, effacer les récents */
+div[data-slot="command-footer"] {
+  height: 42px;
+  padding: 0 var(--space-5);
+  background: var(--color-subtle);
+  border-top-color: var(--color-border);
+  color: var(--color-muted);
+}
+div[data-slot="command-footer"] kbd {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  box-shadow: 0 1px 0 var(--color-border);
+  color: var(--color-ink);
+}
+button[data-slot="command-clear"] {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+button[data-slot="command-clear"]:hover { color: var(--color-primary); }
+
+/* Aucun résultat */
+div[data-slot="command-empty"] { color: var(--color-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  span[data-slot="command-icon"], kbd[data-slot="command-enter"] { transition: none; }
+}

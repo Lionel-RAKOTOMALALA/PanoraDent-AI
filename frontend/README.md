@@ -1,10 +1,11 @@
 # Frontend — architecture
 
-Application Next.js 14 (pages router) en **export statique**, organisée selon
-**Feature-Sliced Design** (FSD 2.1). L'interface reproduit la **maquette haute
+Application Next.js 14 (pages router, React 18) en **export statique**, écrite en
+**TypeScript strict** et organisée selon **Feature-Sliced Design** (FSD 2.1). L'interface reproduit la **maquette haute
 fidélité validée** (`docs/maquette/`) : mêmes jetons, mêmes composants, mêmes
-écrans. Aucune bibliothèque d'interface : le design system est écrit dans le
-dépôt (`src/shared/ui/`), en CSS et en React.
+écrans. Le design system est écrit dans le dépôt (`src/shared/ui/`), en CSS et en
+React ; Tailwind CSS v4 sert de base aux composants shadcn/ui et aux
+composants animés **beUI**, copiés en source dans `src/shared/ui/motion/`.
 
 > 🎨 Catalogue vivant : [http://localhost:3000/design-system](http://localhost:3000/design-system)
 > — jetons, icônes, composants, graphiques, détections et états communs. La page
@@ -45,7 +46,7 @@ Le dossier `pages/` à la racine est **réservé au routeur Next.js**. Ses fichi
 sont de simples adaptateurs, sans UI ni logique :
 
 ```jsx
-// pages/historique.jsx
+// pages/historique.tsx
 export { HistoriquePage as default } from "@/views/historique";
 ```
 
@@ -95,23 +96,24 @@ import { fetchAnalyses } from "@/entities/analysis";               // ✅
 import { fetchAnalyses } from "@/entities/analysis/api/analysis-api"; // ❌
 ```
 
-L'alias `@/` pointe vers `src/` ([jsconfig.json](jsconfig.json)). Deux imports
-transverses (`@x`) existent : `entities/detection/@x/analysis.js`
-(`normalizeDetection`), lu par l'entité `analysis`, et `entities/session/@x/user.js`, lu par l'entité `user`.
+L'alias `@/` pointe vers `src/` ([tsconfig.json](tsconfig.json)). Les imports
+transverses (`@x`) : `entities/detection/@x/analysis.ts`
+(`normalizeDetection` et types des détections), lu par l'entité `analysis`, et
+`entities/session/@x/user.ts` / `@x/access-request.ts`, lus par les entités
+`user` et `access-request`.
 
 ### Contrôle automatique
 
-[`src/architecture.test.js`](src/architecture.test.js) vérifie ces règles à
+[`src/architecture.test.ts`](src/architecture.test.ts) vérifie ces règles à
 chaque `npm test` (et donc en intégration continue) : sens des couches, aucun
 import entre deux slices d'une même couche hors `@x`, entrée par l'API publique,
-entrée dans `shared` par un segment, un `index.js` par slice, et `pages/` réduit
+entrée dans `shared` par un segment, un `index.ts` par slice, et `pages/` réduit
 à des réexportations d'une ligne. Il se vérifie lui-même sur des violations
 fabriquées.
 
 Steiger, le vérificateur officiel de FSD, n'est pas utilisé : il ne lit les
-alias que dans `tsconfig.json` (le projet est en JavaScript, avec
-`jsconfig.json`) et ne connaît pas la couche `views`. Faute d'alias, ses règles
-d'import ne voient aucun import entre slices.
+alias que dans `tsconfig.json` mais ne connaît pas la couche `views` (dossier
+`pages/` réservé au routeur de Next.js).
 
 ---
 
@@ -160,14 +162,44 @@ Les `@keyframes` et `@page` restent au premier niveau du fichier.
 
 | Module | Exports |
 |---|---|
-| `icon.jsx` / `icons.js` | `Icon`, `ICON_NAMES` — 62 icônes de la maquette (duotone + interface) |
-| `button.jsx` | `Button` (`primary` · `secondary` · `ghost` · `danger` · `google`, `size="sm"`, `href`) — effet « lumière » intégré |
-| `brand.jsx` | `Logo`, `GoogleMark` |
-| `feedback.jsx` | `Badge`, `Alert`, `Card`, `Skeleton`, `Avatar`, `Modal`, `ToastProvider` / `useToast` |
-| `field.jsx` | `Field`, `Input`, `Select`, `Textarea` |
-| `table.jsx` | `IdChip`, `NumChip`, `WhoChip`, `Person`, `DateCell`, `IconAction`, `Pager`, `paginate` |
-| `chart.jsx` | `KpiRing`, `LineChart`, `BarChart`, `Gauge`, `ProgressList`, `VizEmpty`, `DataDetails`, `exportCsv`, `lastMonths` |
-| `photo-stack.jsx` | `PhotoStack` (pile de photos en éventail) |
+| `icon.tsx` / `icons.tsx` | `Icon`, `ICON_NAMES` — 62 icônes de la maquette (duotone + interface) |
+| `button.tsx` | `Button` (`primary` · `secondary` · `ghost` · `danger` · `google`, `size="sm"`, `href`) — effet « lumière » intégré |
+| `brand.tsx` | `Logo`, `GoogleMark` |
+| `feedback.tsx` | `Badge`, `Alert`, `Card`, `Skeleton`, `Avatar`, `Modal` (beUI Center Morph Modal), `ToastProvider` / `useToast` |
+| `field.tsx` | `Field`, `Input`, `Select`, `Textarea` |
+| `table.tsx` | `IdChip`, `NumChip`, `WhoChip`, `Person`, `DateCell`, `IconAction`, `Pager`, `paginate` |
+| `chart.tsx` | `KpiRing` (valeur animée), `LineChart`, `BarChart`, `Gauge`, `ProgressList`, `VizEmpty`, `DataDetails`, `exportCsv`, `lastMonths` |
+| `photo-stack.tsx` | `PhotoStack` (pile de photos en éventail) |
+| `motion/` (beUI) | `CommandPalette`, `Loader`, `Tooltip` / `TooltipProvider`, `AnimatedNumber`, `NumberTicker`, `Drawer`, `CenterMorphModal*`, `AnimatedSidebar*` — textes français fournis par `BEUI_MESSAGES_FR` |
+
+### Composants animés beUI
+
+Les composants viennent du registre `@beui` (`npx shadcn@latest add @beui/<slug>`,
+cf. [components.json](components.json)) et sont **copiés en source** : ils
+s'adaptent comme le reste du code (chaque adaptation est notée en tête du
+fichier). Règles :
+
+- **React 18** : beUI vise React 19 ; un composant qui reçoit `ref` en prop passe
+  par `forwardRef` (cf. `motion/tooltip.tsx`), et `inert` passe par
+  `inertAttr()` (`shared/lib/presence-gate.tsx`) : React 18 n'écrit pas un
+  booléen `inert={true}`.
+- **Pas de preflight** : beUI suppose la remise à zéro de Tailwind ; un socle à
+  spécificité nulle (`:where`, fin de `tailwind.css`) la fournit aux seules
+  parties beUI qui en ont besoin (listes de la barre latérale, voiles).
+- **Couches modales** : `useHideOutside` masque le reste de la page aux lecteurs
+  d'écran pendant qu'un tiroir ou une fenêtre est ouvert, comme le faisait Radix.
+- **Le CLI réécrit `tailwind.css` et `shared/lib/utils.ts`** : après un ajout,
+  retirer la palette oklch de beUI (le projet garde ses jetons) et remettre
+  `utils.ts` en simple réexportation de `cn`.
+- **Socle** : `app/providers/MotionProvider.tsx` fournit les textes français,
+  le format des nombres et `MotionConfig reducedMotion="user"` ; les courbes de
+  `shared/lib/ease.ts` reprennent les jetons `--ease-*` de `tokens.css`.
+
+Où ils servent : `Modal` et `ConfirmDialog` (Center Morph Modal), fiche d'un
+compte (`Drawer`), barre latérale de `AppShell` (`AnimatedSidebar` : rail
+d'icônes par Ctrl B, panneau modal sur téléphone, préférence
+`panoradent:barre-laterale` gardée sur le poste), palette Ctrl K, indicateurs
+de chargement et KPI animés.
 
 Les composants produisent **exactement le balisage et les classes de la
 maquette** : un écran porté reste identique au pixel près à son modèle.
@@ -224,7 +256,7 @@ Exemple, enregistrer la relecture des détections le jour où la route existera 
 
 1. `entities/detection/api/detection-api.js` — l'appel `PATCH` et son mapping.
 2. `features/review-detection/` — `model/use-review-detection.js`.
-3. Remplacer, dans `views/analyse/ui/AnalysePage.jsx`, les mises à jour locales
+3. Remplacer, dans `views/analyse/ui/AnalysePage.tsx`, les mises à jour locales
    (`updateDet`) par la feature.
 4. Exporter chaque nouveauté par l'`index.js` de sa slice.
 
@@ -252,7 +284,7 @@ stack Docker, où nginx sert l'application et l'API sur la même origine.
 
 ### Tests de bout en bout (Playwright)
 
-[`e2e/parcours-connexion.spec.js`](e2e/parcours-connexion.spec.js) joue le
+[`e2e/parcours-connexion.spec.ts`](e2e/parcours-connexion.spec.ts) joue le
 parcours réel contre le **fournisseur d'identité de remplacement** du backend,
 actif seulement avec `APP_ENV=test` et `IDENTITY_PROVIDER=fake` :
 `/auth/google/demarrer` redirige vers `/api/v1/auth/fake/autoriser`, un
@@ -297,7 +329,7 @@ un administrateur (adresse Google + rôle) peuvent entrer.
   rafraîchissement (7 j). **Le JavaScript ne voit, ne stocke ni n'envoie aucun
   jeton** : pas d'en-tête `Authorization`, rien dans `localStorage` ni
   `sessionStorage`.
-- **Client HTTP** ([`shared/api/client.js`](src/shared/api/client.js)) :
+- **Client HTTP** ([`shared/api/client.ts`](src/shared/api/client.ts)) :
   `withCredentials: true`, délai maximal, base `/api/v1`. Sur `401`, **un
   seul** `POST /auth/rafraichir` partagé entre les requêtes concurrentes, puis
   une relance unique ; si le rafraîchissement échoue, le gestionnaire « session

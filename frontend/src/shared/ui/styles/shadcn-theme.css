@@ -1,7 +1,7 @@
-/* Variables de shadcn/ui (canaux HSL, format Tailwind v3), CALCULÉES depuis les jetons
+/* Variables de shadcn/ui (canaux HSL, lus par `hsl()` dans tailwind.css), CALCULÉES depuis les jetons
    de tokens.css et theme-dark.css : mêmes couleurs que l'interface existante. Ne pas
    modifier à la main ; changer d'abord le jeton, puis recalculer. Les rayons, polices,
-   tailles de texte et ombres viennent directement des jetons (tailwind.config.cjs). */
+   tailles de texte et ombres viennent directement des jetons (@theme de tailwind.css). */
 
 :root {
   --background: 210 40% 98%; /* #F8FAFC */

@@ -1,0 +1,6 @@
+10-table-detections.png	backend/app/models.py:149-168,180-192	Modèle de la table detections
+11-table-verdicts.png	backend/app/models.py:285-315	Modèle de la table verdicts et ses relations
+14-route-verdict.png	backend/app/routers/revue.py:28-28,89-106	Route de verdict sur une détection
+15-route-cloture.png	backend/app/routers/revue.py:154-172	Route de clôture d'une analyse
+28-gestes-relecture.png	frontend/src/features/review-detection/model/use-review-session.js:88-118	Gestes de relecture : verdict et annulation
+31-vue-analyse.png	frontend/src/views/analyse/ui/AnalysePage.jsx:199-233	Vue principale de la page d'analyse

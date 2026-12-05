@@ -69,12 +69,25 @@
 
   /* Mouvement — discret, jamais décoratif */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);   /* allers-retours */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);    /* panneaux, tiroirs */
   --duration-fast: 120ms;
   --duration-base: 200ms;
   --duration-slow: 480ms;
 
   --sidebar-w: 248px;
   --container: 1200px;
+
+  /* Mise en page des écrans de l'application : une seule source pour les marges.
+     Les valeurs suivent la largeur de la fenêtre (téléphone → grand écran). */
+  --page-max: 1440px;                                   /* largeur utile, marges comprises */
+  --page-pad-x: clamp(16px, 1.25rem + 1.5vw, 40px);     /* marge latérale */
+  --page-pad-top: clamp(20px, 1rem + 1.5vw, 36px);
+  --page-pad-bottom: clamp(32px, 1.5rem + 2vw, 56px);
+  --page-gap: clamp(16px, 0.75rem + 1vw, 28px);         /* entre les blocs d'une page */
+  --card-pad: clamp(16px, 0.75rem + 1vw, 24px);         /* intérieur des cartes */
+  /* Retrait des barres (haut, alertes, pied) : aligné sur le contenu centré de .page. */
+  --page-inset: max(var(--page-pad-x), calc((100% - var(--page-max)) / 2 + var(--page-pad-x)));
 }
 
 :root {

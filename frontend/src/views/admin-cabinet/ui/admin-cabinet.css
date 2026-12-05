@@ -1,23 +1,66 @@
 /* Écran « admin-cabinet » — styles propres, confinés sous .v-admin-cabinet. */
 
 .v-admin-cabinet {
-  .cab-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
-  .cab-wide { grid-column: 1 / -1; }
-  .cab-grid form { display: grid; gap: var(--space-4); }
-  .cab-grid .card-head { margin-bottom: var(--space-2); }
-  .cab-logo { display: grid; place-items: center; min-height: 120px; margin: var(--space-3) 0; border: 1px dashed var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-2, var(--color-surface)); color: var(--color-ink-muted, #64748b); font-size: var(--text-sm); }
-  .cab-logo img { max-width: 100%; max-height: 120px; object-fit: contain; }
+  /*
+   * Deux colonnes : l'éditeur à gauche, l'aperçu à droite, qui reste en vue
+   * pendant la saisie. Sous 1100 px, l'aperçu passe sous l'éditeur.
+   */
+  .cab-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+  .cab-editor { display: grid; gap: var(--space-6); min-width: 0; }
 
-  /* Aperçu imprimé : fond blanc, comme le PDF, quel que soit le thème. */
-  .cab-preview { background: #fff; color: #0f172a; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-4); display: grid; gap: var(--space-6, 32px); max-width: 720px; }
-  .cab-preview-head { display: flex; gap: var(--space-4); align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: var(--space-3); }
-  .cab-preview-head div { display: grid; gap: 2px; font-size: var(--text-sm); }
-  .cab-preview-head strong { font-size: var(--text-lg); }
-  .cab-preview-logo { max-height: 56px; max-width: 180px; object-fit: contain; }
-  .cab-preview-nologo { font-size: var(--text-xs); color: #64748b; border: 1px dashed #cbd5e1; padding: 8px 12px; border-radius: 6px; }
-  .cab-preview-foot { display: grid; gap: 2px; font-size: var(--text-xs); color: #475569; border-top: 1px solid #cbd5e1; padding-top: var(--space-2); }
+  /* Éditeur : une carte, des sections séparées par un filet, pas de cartes dans la carte. */
+  .cab-panel { padding: 0; overflow: hidden; }
+  .cab-section { display: grid; gap: var(--space-4); padding: var(--space-6); }
+  .cab-panel > * + *, .cab-panel form > * + * { border-top: 1px solid var(--color-border); }
+  .cab-section-h { display: grid; gap: 2px; }
+  .cab-section-h h3 { font-size: var(--text-base, 1rem); font-weight: 600; }
+  .cab-section-h p { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+  .cab-pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); }
 
-  @media (max-width: 900px) {
-    .cab-grid { grid-template-columns: 1fr; }
+  .cab-logo-row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+  .cab-logo { width: 112px; height: 64px; flex: none; display: grid; place-items: center; padding: var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-subtle); color: var(--color-muted); }
+  .cab-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .cab-logo svg { width: 20px; height: 20px; }
+  .cab-logo-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+  /* Barre d'enregistrement : l'état à gauche, l'action à droite. */
+  .cab-savebar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); flex-wrap: wrap; padding: var(--space-4) var(--space-6); background: var(--color-subtle); }
+  .cab-saved { font-size: var(--text-sm); color: var(--color-muted); }
+
+  .cab-inline { display: flex; align-items: flex-end; gap: var(--space-3); flex-wrap: wrap; }
+  .cab-inline .field { flex: 0 1 180px; }
+
+  /* Aperçu : collé en haut de l'écran pendant le défilement. */
+  .cab-preview { position: sticky; top: var(--space-6); display: grid; gap: var(--space-3); min-width: 0; }
+  .cab-preview-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+  .cab-preview-h h3 { font-size: var(--text-base, 1rem); font-weight: 600; }
+  .cab-preview-h span { font-size: var(--text-xs); color: var(--color-muted); }
+
+  /* La feuille : papier blanc, comme le PDF, quel que soit le thème. */
+  .cab-sheet { background: #fff; color: #0f172a; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: clamp(20px, 4%, 36px); display: grid; gap: var(--space-5); box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 12px 32px -12px rgba(15, 23, 42, .18); }
+  .cab-sheet-head { display: flex; gap: var(--space-4); align-items: center; padding-bottom: var(--space-3); border-bottom: 1.5px solid #0f172a; }
+  .cab-sheet-logo { max-height: 56px; max-width: 160px; object-fit: contain; flex: none; }
+  .cab-sheet-nologo { flex: none; display: grid; place-items: center; width: 56px; height: 56px; font-size: var(--text-xs); color: #94a3b8; border: 1px dashed #cbd5e1; border-radius: 6px; }
+  .cab-sheet-id { display: grid; gap: 2px; min-width: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+  .cab-sheet-id strong { font-size: var(--text-lg); }
+  .cab-sheet .is-empty { color: #94a3b8; }
+  .cab-sheet-title { margin: 0; font-weight: 600; }
+  .cab-sheet-body { display: grid; gap: 10px; }
+  .cab-sheet-body span { display: block; height: 8px; border-radius: 4px; background: #eef2f6; }
+  .cab-sheet-body span:nth-child(2) { width: 92%; }
+  .cab-sheet-body span:nth-child(3) { width: 96%; }
+  .cab-sheet-body span:nth-child(4) { width: 60%; }
+  .cab-sheet-foot { display: grid; gap: 2px; margin-top: var(--space-6); padding-top: var(--space-2); border-top: 1px solid #cbd5e1; font-size: var(--text-xs); color: #475569; overflow-wrap: anywhere; }
+
+  @media (max-width: 1100px) {
+    .cab-split { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+    .cab-preview { position: static; }
+  }
+  @media (max-width: 600px) {
+    .cab-section { padding: var(--space-4); }
+    .cab-savebar { padding: var(--space-3) var(--space-4); }
+    .cab-pair { grid-template-columns: minmax(0, 1fr); }
+    .cab-sheet-head { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+    .cab-savebar .btn { flex: 1 1 100%; }
   }
 }
