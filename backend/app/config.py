@@ -110,6 +110,13 @@ class Settings(BaseSettings):
     # l'assistant refuse de répondre plutôt que de compléter de mémoire.
     assistant_passages: int = 5
     assistant_seuil: float = 0.5
+    # Passages remis au modèle de langage pour rédiger, pris parmi les plus
+    # proches : chaque passage lu coûte plusieurs secondes sur une petite carte
+    # graphique. Tous les passages retrouvés restent montrés au praticien.
+    assistant_passages_redaction: int = 3
+    # Charger les modèles d'Ollama au démarrage du serveur : la première
+    # question n'attend pas leur chargement (plus d'une minute à froid).
+    assistant_prechauffage: bool = True
     # Rédacteur factice : secondes entre deux mots livrés au fil de l'eau
     # (les parcours e2e le ralentissent pour pouvoir l'arrêter).
     assistant_delai_factice: float = 0.02

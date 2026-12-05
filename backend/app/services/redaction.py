@@ -29,7 +29,14 @@ connaissance extérieure, même si tu crois la connaître.
 2. Termine chaque phrase par le numéro du ou des passages qui la fondent, entre crochets : [1] ou [2][3].
 3. Si les passages ne permettent pas de répondre, réponds exactement : {NE_SAIT_PAS}
 4. Tu expliques ; tu ne poses jamais de diagnostic et ne proposes aucun traitement : ils relèvent du praticien.
-5. Sois bref : quatre phrases au plus, sans titre ni liste."""
+5. Sois bref : trois phrases au plus, sans titre ni liste."""
+
+
+# Température basse : la réponse colle aux passages. Contexte de 2048 jetons :
+# consignes, trois passages et la question y tiennent ; un contexte plus petit
+# se lit et se réserve plus vite sur une carte de 4 Go. 250 jetons suffisent à
+# trois phrases.
+OPTIONS_LANGAGE = {"temperature": 0.1, "num_predict": 250, "num_ctx": 2048}
 
 
 class RedactionImpossible(Exception):
@@ -67,6 +74,14 @@ def message(question: str, extraits: list[Extrait], contexte: dict | None) -> st
             lignes.append("- aucune anomalie retenue")
         lignes.append("")
     lignes.append(f"Question : {question}")
+    # Rappel en fin de message : un petit modèle suit mieux la dernière
+    # consigne lue. Sans lui, qwen2.5:3b oublie souvent les renvois, et sa
+    # réponse, non sourcée, est retirée. Le refus n'y est pas rappelé : ainsi
+    # placé, il pousse le modèle à refuser des questions que les passages
+    # couvrent (la règle 3 des consignes suffit).
+    numeros = ", ".join(f"[{e.numero}]" for e in extraits)
+    lignes += ["", f"Réponds en trois phrases au plus. Chaque phrase se termine par le numéro du passage "
+                   f"qui la fonde, entre crochets, par exemple [1]. Numéros possibles : {numeros}."]
     return "\n".join(lignes)
 
 
@@ -115,9 +130,21 @@ class RedacteurOllama:
             "messages": [{"role": "system", "content": CONSIGNES},
                          {"role": "user", "content": message(question, extraits, contexte)}],
             "stream": flux,
-            # Température basse : la réponse colle aux passages ; bornes de longueur.
-            "options": {"temperature": 0.1, "num_predict": 400, "num_ctx": 4096},
+            "options": OPTIONS_LANGAGE,
         }
+
+    def prechauffer(self) -> None:
+        """Charge le modèle et lit les consignes une fois : Ollama garde ce
+        début de conversation en mémoire, la première vraie question ne le
+        relit pas. Mêmes options que les vraies questions, sans quoi Ollama
+        rechargerait le modèle avec un autre contexte."""
+        charge = {
+            "model": self.modele,
+            "messages": [{"role": "system", "content": CONSIGNES}, {"role": "user", "content": "Bonjour"}],
+            "stream": False,
+            "options": {**OPTIONS_LANGAGE, "num_predict": 1},
+        }
+        httpx.post(f"{self.url}/api/chat", json=charge, timeout=self.delai).raise_for_status()
 
     def rediger(self, question: str, extraits: list[Extrait], contexte: dict | None) -> str:
         try:

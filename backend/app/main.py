@@ -104,6 +104,31 @@ def _ecouter_les_notifications():
         app.state.ecouteur.start()
 
 
+@app.on_event("startup")
+def _prechauffer_l_assistant():
+    """Charge les modèles d'Ollama en arrière-plan dès le démarrage : la
+    première question n'attend pas plus d'une minute leur chargement. Le
+    serveur n'attend pas la fin ; Ollama absent, rien n'est bloqué."""
+    if not settings.assistant_prechauffage or settings.assistant_fournisseur.lower() != "ollama":
+        return
+    import logging
+    import threading
+
+    from .services.redaction import redacteur_courant
+    from .services.vectorisation import vectoriseur_courant
+
+    def prechauffer():
+        journal_technique = logging.getLogger("panoradent.assistant")
+        for nom, modele in (("vectorisation", vectoriseur_courant()), ("langage", redacteur_courant())):
+            try:
+                modele.prechauffer()
+                journal_technique.info("Assistant : modèle de %s chargé.", nom)
+            except Exception as exc:  # noqa: BLE001 — Ollama absent ou lent : la question le dira.
+                journal_technique.warning("Assistant : préchauffage du modèle de %s impossible (%s).", nom, exc)
+
+    threading.Thread(target=prechauffer, name="prechauffage-assistant", daemon=True).start()
+
+
 @app.on_event("shutdown")
 def _arreter_l_ecoute():
     ecouteur = getattr(app.state, "ecouteur", None)

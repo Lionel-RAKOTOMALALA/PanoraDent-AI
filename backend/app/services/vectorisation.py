@@ -87,6 +87,10 @@ class VectoriseurOllama:
                 raise VectorisationImpossible("Réponse d'Ollama illisible.") from exc
         return _verifier(vecteurs, len(textes), f"Le modèle « {self.modele} »")
 
+    def prechauffer(self) -> None:
+        """Charge le modèle de vectorisation (mêmes options que les questions)."""
+        self.vectoriser(["préchauffage"])
+
 
 # Mots vides : sans eux, deux phrases sans rapport se ressembleraient par
 # leurs « une », « est » ou « dans ».

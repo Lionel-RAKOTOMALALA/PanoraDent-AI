@@ -60,6 +60,9 @@ x-backend-env: &backend-env
   MODELE_LANGAGE: ${MODELE_LANGAGE:-qwen2.5:3b}
   # Attente maximale d'Ollama (s) ; voir backend/app/config.py.
   ASSISTANT_DELAI: ${ASSISTANT_DELAI:-600}
+  # Passages remis au modèle pour rédiger ; préchauffage au démarrage.
+  ASSISTANT_PASSAGES_REDACTION: ${ASSISTANT_PASSAGES_REDACTION:-3}
+  ASSISTANT_PRECHAUFFAGE: ${ASSISTANT_PRECHAUFFAGE:-true}
 
 services:
   db:
@@ -128,9 +131,11 @@ services:
     image: ollama/ollama:0.5.7
     profiles: ["assistant"]
     environment:
-      # Modèles gardés en mémoire 30 min après la dernière question (5 min par
-      # défaut) : sur processeur, les recharger coûte plusieurs minutes.
-      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+      # Modèles gardés en mémoire sans limite (-1) : les recharger coûte plus
+      # d'une minute. Le serveur les charge à son démarrage (préchauffage).
+      # Les deux tiennent : le modèle de langage dans la carte graphique (ou
+      # ~2 Go de mémoire), celui de vectorisation (~1,2 Go) sur le processeur.
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:--1}
       # Une question à la fois : le contexte n'est pas réservé quatre fois.
       OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
     volumes:
